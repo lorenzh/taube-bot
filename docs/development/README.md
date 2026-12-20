@@ -20,22 +20,25 @@ bun run dev
 | `web`    | http://localhost:4200 | Angular dev server; `proxy.conf.json` forwards `/api` to the server                              |
 | `server` | http://localhost:8080 | `bun --watch apps/server/src/main.ts`; `PORT` overrides the port; the agent API listens on :8081 |
 
+In dev mode the server keeps its data in the git-ignored `tmp/dev-data` unless `TAUBE_BOT_DATA` names another folder; E2E (the `server:start` target) uses `tmp/e2e-data`. On the host `DATA` defaults to `/srv/taube-bot`.
+
 The start page shows whether the server answers on `/api/health`.
 
 ## Server environment
 
 The server reads these variables once at start (`loadConfig` in `libs/platform/server-kit`). An invalid value stops the start and the message names the variable. An empty value counts as unset.
 
-| Variable            | Default                  | Meaning                                                                                                                                  |
-| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `TAUBE_BOT_DATA`    | `/srv/taube-bot`         | `DATA` directory on the host (spec §3.1); absolute path                                                                                  |
-| `TAUBE_BOT_SECRETS` | `/etc/taube-bot/secrets` | Directory of the vault key and launcher secret, outside `DATA`; absolute path                                                            |
-| `PORT`              | `8080`                   | App API port (network `edge`)                                                                                                            |
-| `AGENT_PORT`        | `8081`                   | Agent API port (network `agents`); must differ from `PORT`                                                                               |
-| `AGENT_SUBNET`      | none                     | CIDR of the `agents` network, e.g. `172.20.0.0/16`; required when `NODE_ENV=production`; without it only loopback may call the agent API |
-| `PUBLIC_ORIGIN`     | none                     | Public origin, e.g. `https://bot.example.com`; for origin checks and auth later                                                          |
-| `LOG_LEVEL`         | `info`                   | `debug`, `info`, `warn` or `error`                                                                                                       |
-| `NODE_ENV`          | `development`            | `development`, `test` or `production`                                                                                                    |
+| Variable               | Default                        | Meaning                                                                                                                                                      |
+| ---------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TAUBE_BOT_DATA`       | `/srv/taube-bot`               | `DATA` directory on the host (spec §3.1); absolute path                                                                                                      |
+| `TAUBE_BOT_SECRETS`    | `/etc/taube-bot/secrets`       | Directory of the vault key and launcher secret, outside `DATA`; absolute path                                                                                |
+| `TAUBE_BOT_MIGRATIONS` | the repository's `migrations/` | Folder of the SQL migrations the server applies at start; absolute path; required when `NODE_ENV=production`, because the compiled binary has no source tree |
+| `PORT`                 | `8080`                         | App API port (network `edge`)                                                                                                                                |
+| `AGENT_PORT`           | `8081`                         | Agent API port (network `agents`); must differ from `PORT`                                                                                                   |
+| `AGENT_SUBNET`         | none                           | CIDR of the `agents` network, e.g. `172.20.0.0/16`; required when `NODE_ENV=production`; without it only loopback may call the agent API                     |
+| `PUBLIC_ORIGIN`        | none                           | Public origin, e.g. `https://bot.example.com`; for origin checks and auth later                                                                              |
+| `LOG_LEVEL`            | `info`                         | `debug`, `info`, `warn` or `error`                                                                                                                           |
+| `NODE_ENV`             | `development`                  | `development`, `test` or `production`                                                                                                                        |
 
 ## Commands
 
@@ -49,6 +52,7 @@ Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
 | All unit tests                   | `bun run test`                       |
 | Server unit tests                | `bun nx test server`                 |
 | Tests of one library             | `bun nx test shared-contracts`       |
+| Migration after a schema change  | `bun run db:generate`                |
 | Import rules and architecture    | `bun nx test workspace-rules`        |
 | App unit tests                   | `bun nx test web`                    |
 | E2E tests                        | `bun run e2e`                        |
@@ -57,6 +61,17 @@ Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
 | Project graph                    | `bun nx graph`                       |
 
 Build output goes to `dist/`: the app to `dist/apps/web`, the server as a single executable to `dist/apps/server/server`.
+
+## Database and migrations
+
+The server keeps its data in SQLite at `DATA/db/taube-bot.sqlite` and talks to it through Drizzle on `bun:sqlite` (`libs/platform/db`).
+
+- **Schemas:** each domain declares its tables in `libs/<domain>/server-data/src/**/*.schema.ts`; tables of the platform itself go in `libs/platform/db/src/schema/*.schema.ts`. `drizzle.config.ts` collects every file that matches; a file with another name is not part of the database.
+- **Change a schema:** edit the `*.schema.ts` file, run `bun run db:generate` and commit the new SQL file in `migrations/` together with `migrations/meta/`. Give it a name with `bun run db:generate --name <what-changed>`.
+- **Never edit a checked-in migration.** A release may already have applied it. Fix a mistake with a new migration. Do not use `drizzle-kit push` outside of tests.
+- **Server start:** before the server takes requests, it applies pending migrations. It first copies the database to `DATA/backup/pre-migration-<UTC time>.sqlite` with `VACUUM INTO`, then runs all pending migrations in one transaction and checks foreign keys after each. When one fails, the database stays unchanged, only `/api/health` answers, with 503 and the failing migration, and the way back is the old server image plus that copy.
+- **CI:** runs `bun run db:generate` and fails when it writes anything to `migrations/`, that is when a schema and the migrations differ.
+- **Tests:** `openMemoryDatabase()` gives a fresh database in memory; `runMigrations()` builds a schema from a migrations folder.
 
 ## Before you propose a change
 
@@ -71,8 +86,9 @@ Build output goes to `dist/`: the app to `dist/apps/web`, the server as a single
 1. `bun install --frozen-lockfile`
 2. Playwright's Chromium with system dependencies
 3. `bun nx format:check`
-4. `bun nx run-many -t lint typecheck test build`
-5. `bun nx e2e web-e2e` with `CI=true`
+4. `bun run db:generate`; fails when it writes a new migration
+5. `bun nx run-many -t lint typecheck test build`
+6. `bun nx e2e web-e2e` with `CI=true`
 
 There is no Node.js setup step. Nx caches `build`, `test` and `typecheck` locally.
 

@@ -7,11 +7,11 @@
   "targets": {
     "serve": {
       "continuous": true,
-      "command": "bun --watch apps/server/src/main.ts"
+      "command": "TAUBE_BOT_DATA=${TAUBE_BOT_DATA:-$PWD/tmp/dev-data} bun --watch apps/server/src/main.ts"
     },
     "start": {
       "continuous": true,
-      "command": "bun apps/server/src/main.ts"
+      "command": "TAUBE_BOT_DATA=${TAUBE_BOT_DATA:-$PWD/tmp/e2e-data} bun apps/server/src/main.ts"
     },
     "build": {
       "command": "bun build apps/server/src/main.ts --compile --outfile dist/apps/server/server",
@@ -24,7 +24,10 @@
     },
     "test": {
       "command": "bun test",
-      "options": { "cwd": "apps/server" }
+      "options": {
+        "cwd": "apps/server"
+      },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
     },
     "typecheck": {
       "command": "tsc -p apps/server/tsconfig.app.json --noEmit"

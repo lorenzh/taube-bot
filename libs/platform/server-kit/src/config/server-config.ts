@@ -1,4 +1,5 @@
 import { ipRestriction } from 'hono/ip-restriction';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { SERVER_KIT_ERROR, type ServerKitErrorCode } from '../error-codes.constants';
 import { LOG_LEVELS } from '../logging/logger';
@@ -7,6 +8,11 @@ export const DEFAULT_DATA_DIR = '/srv/taube-bot';
 export const DEFAULT_SECRETS_DIR = '/etc/taube-bot/secrets';
 export const DEFAULT_PORT = 8080;
 export const DEFAULT_AGENT_PORT = 8081;
+/**
+ * `migrations/` of the repository, seen from this file, for runs from source. The compiled
+ * server binary has no source tree, so production must set `TAUBE_BOT_MIGRATIONS`.
+ */
+const SOURCE_MIGRATIONS_DIR = join(import.meta.dir, '../../../../../migrations');
 const MAX_PORT = 65_535;
 
 const absolutePath = z.string().startsWith('/', 'must be an absolute path');
@@ -31,12 +37,16 @@ const publicOrigin = z
   }, 'must be an origin without a path')
   .transform((value) => new URL(value).origin);
 
+/** Variables without a default that production must set. */
+const PRODUCTION_REQUIRED = ['AGENT_SUBNET', 'TAUBE_BOT_MIGRATIONS'] as const;
+
 /** Keys are the names of the environment variables, so issues name the variable to fix. */
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     TAUBE_BOT_DATA: absolutePath.default(DEFAULT_DATA_DIR),
     TAUBE_BOT_SECRETS: absolutePath.default(DEFAULT_SECRETS_DIR),
+    TAUBE_BOT_MIGRATIONS: absolutePath.optional(),
     PORT: port.default(DEFAULT_PORT),
     AGENT_PORT: port.default(DEFAULT_AGENT_PORT),
     AGENT_SUBNET: z.string().refine(isCidr, 'not a CIDR such as 172.20.0.0/16').optional(),
@@ -44,12 +54,10 @@ const envSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   })
   .superRefine((env, context) => {
-    if (env.NODE_ENV === 'production' && env.AGENT_SUBNET === undefined) {
-      context.addIssue({
-        code: 'custom',
-        path: ['AGENT_SUBNET'],
-        message: 'required in production',
-      });
+    for (const name of PRODUCTION_REQUIRED) {
+      if (env.NODE_ENV === 'production' && env[name] === undefined) {
+        context.addIssue({ code: 'custom', path: [name], message: 'required in production' });
+      }
     }
     if (env.PORT === env.AGENT_PORT) {
       context.addIssue({ code: 'custom', path: ['AGENT_PORT'], message: 'must differ from PORT' });
@@ -59,6 +67,7 @@ const envSchema = z
     environment: env.NODE_ENV,
     dataDir: env.TAUBE_BOT_DATA,
     secretsDir: env.TAUBE_BOT_SECRETS,
+    migrationsDir: env.TAUBE_BOT_MIGRATIONS ?? SOURCE_MIGRATIONS_DIR,
     port: env.PORT,
     agentPort: env.AGENT_PORT,
     // Left out when unset: the optional keys must not exist with the value `undefined`.
