@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { DEFAULT_FORMAT_PREFERENCES, type FormatSettings } from '@taube-bot/shared/contracts';
 import { formatDate, formatDateTime, formatTime } from './date-time';
+import { getSystemTimeZone, resolveDisplayZone } from './time-zone';
 
 // 2026-07-14 12:05 UTC is 14:05 in Berlin (CEST) and 08:05 in New York (EDT).
 const SUMMER = '2026-07-14T12:05:00Z';
@@ -90,6 +91,18 @@ describe('§11.3, E74: display time zone', () => {
 
   it('shows times in a fixed zone', () => {
     expect(formatTime(SUMMER, settings({ displayTimeZone: 'America/New_York' }))).toBe('08:05');
+  });
+
+  it('names the zone of this device, e.g. as default server zone on first start', () => {
+    expect(getSystemTimeZone()).toBe('Asia/Tokyo');
+  });
+
+  it('names the display zone for a label next to a time', () => {
+    expect(resolveDisplayZone(settings())).toBe('Europe/Berlin');
+    expect(resolveDisplayZone(settings({ displayTimeZone: 'device' }))).toBe('Asia/Tokyo');
+    expect(resolveDisplayZone(settings({ displayTimeZone: 'America/New_York' }))).toBe(
+      'America/New_York',
+    );
   });
 
   it('shows the date of the display zone when it differs from UTC', () => {

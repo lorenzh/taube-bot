@@ -1,4 +1,5 @@
 import type { FormatSettings, NumberFormat } from '@taube-bot/shared/contracts';
+import { cachedFormatter } from './formatter-cache';
 
 /** Digit options that callers may pass on; style and locale stay with the settings. */
 export type NumberOptions = Pick<
@@ -21,6 +22,11 @@ const SEPARATORS: Record<Exclude<NumberFormat, 'locale'>, Separators> = {
 // A fixed format replaces the separators of a neutral locale part by part.
 const NEUTRAL_LOCALE = 'en-US';
 
+function numberFormatter(locale: string, options: NumberOptions): Intl.NumberFormat {
+  const key = `number|${locale}|${options.minimumFractionDigits}|${options.maximumFractionDigits}`;
+  return cachedFormatter(key, () => new Intl.NumberFormat(locale, options));
+}
+
 /** Number in the chosen number format (spec §11.3, E74). */
 export function formatNumber(
   value: number,
@@ -28,10 +34,10 @@ export function formatNumber(
   options: NumberOptions = {},
 ): string {
   if (settings.numberFormat === 'locale') {
-    return new Intl.NumberFormat(settings.language, options).format(value);
+    return numberFormatter(settings.language, options).format(value);
   }
   const separators = SEPARATORS[settings.numberFormat];
-  return new Intl.NumberFormat(NEUTRAL_LOCALE, options)
+  return numberFormatter(NEUTRAL_LOCALE, options)
     .formatToParts(value)
     .map((part) =>
       part.type === 'group' || part.type === 'decimal' ? separators[part.type] : part.value,

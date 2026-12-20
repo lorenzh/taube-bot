@@ -46,7 +46,7 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 | `apps/web-e2e`          | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                                   |
 | `apps/server`           | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API (port 8081), `src/main.ts` serves both; tests with `bun:test`                      |
 | `libs/<domain>/<type>`  | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util` |
-| `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`, format functions); planned `ui`, `i18n`                             |
+| `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`, format functions); planned `ui`, `i18n`           |
 | `libs/platform/…`       | `server-kit` (config from the environment, JSON-line logger, injectable `Clock`, agent API subnet guard); planned: DB, Taube calls, launcher client, realtime     |
 | `tools/workspace-rules` | Tag scheme and import rules for ESLint, the domain-public-api rule, the architecture test                                                                         |
 

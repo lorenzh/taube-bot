@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'bun:test';
 import { ESLint } from 'eslint';
 import { join } from 'node:path';
+import { restrictionRules } from './format-restrictions.mjs';
 import { WORKSPACE_ROOT } from './workspace';
 
 // Lints synthetic code at paths of real projects with the real configs, so the
@@ -61,6 +62,7 @@ describe('§10.4, E74: formatting only through libs/shared/util', () => {
     ['date-fns', "export { format } from 'date-fns';"],
     ['a date-fns locale', "export { de } from 'date-fns/locale';"],
     ['@date-fns/tz', "export { TZDate } from '@date-fns/tz';"],
+    ['@date-fns/utc', "export { UTCDate } from '@date-fns/utc';"],
     ['DatePipe', "export { DatePipe } from '@angular/common';"],
     ['DecimalPipe', "export { DecimalPipe } from '@angular/common';"],
     [
@@ -95,6 +97,52 @@ describe('§10.4, E74: formatting only through libs/shared/util', () => {
         'export const day = new Date().toLocaleDateString();',
       ].join('\n');
       expect(await formatRulesFor(UTIL_FILE, code)).toEqual([]);
+    },
+    ESLINT_TIMEOUT_MS,
+  );
+});
+
+describe('§10.4, E74: later restrictions keep the format rules', () => {
+  const extended = new ESLint({
+    cwd: WORKSPACE_ROOT,
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ['**/*.js'],
+        rules: restrictionRules({
+          imports: { paths: [{ name: 'node:child_process', message: 'Synthetic extra rule.' }] },
+          syntax: [{ selector: 'DebuggerStatement', message: 'Synthetic extra rule.' }],
+          properties: [{ object: 'process', property: 'exit', message: 'Synthetic extra rule.' }],
+        }),
+      },
+    ],
+  });
+
+  const rulesFor = async (code: string): Promise<string[]> => {
+    const [result] = await extended.lintText(code, { filePath: join(WORKSPACE_ROOT, 'probe.js') });
+    return (result?.messages ?? []).map((message) => message.ruleId ?? 'parse-error');
+  };
+
+  it(
+    'reports both the extra and the format restriction of each rule',
+    async () => {
+      const code = [
+        "import { spawn } from 'node:child_process';",
+        "import { format } from 'date-fns';",
+        'debugger;',
+        'new Date().toLocaleString();',
+        'process.exit();',
+        "new Intl.NumberFormat('de');",
+        'export { spawn, format };',
+      ].join('\n');
+      expect(await rulesFor(code)).toEqual([
+        'no-restricted-imports',
+        'no-restricted-imports',
+        'no-restricted-syntax',
+        'no-restricted-syntax',
+        'no-restricted-properties',
+        'no-restricted-properties',
+      ]);
     },
     ESLINT_TIMEOUT_MS,
   );

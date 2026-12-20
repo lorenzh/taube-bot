@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isTimeZone } from './time-zone';
 
 // Device settings "Language and formats" (spec §11.3, E74). Each choice defaults
 // to `locale`, which follows the chosen language.
@@ -8,10 +9,8 @@ export const LANGUAGES = ['de', 'en'] as const;
 export const Language = z.enum(LANGUAGES);
 export type Language = z.infer<typeof Language>;
 
-/** An IANA time zone name that this runtime knows, e.g. `Europe/Berlin`. */
-export const TimeZone = z
-  .string()
-  .refine((zone) => Intl.supportedValuesOf('timeZone').includes(zone), 'Unknown time zone');
+/** An IANA time zone name that this runtime knows, e.g. `Europe/Berlin` or `Etc/UTC`. */
+export const TimeZone = z.string().refine(isTimeZone, 'Unknown time zone');
 export type TimeZone = z.infer<typeof TimeZone>;
 
 /** Display time zone: like the server, like this device, or a fixed IANA zone. */

@@ -8,6 +8,7 @@ import {
   differenceInWeeks,
   differenceInYears,
 } from 'date-fns';
+import { cachedFormatter } from './formatter-cache';
 import type { DateInput } from './locale';
 
 type Difference = (later: Date, earlier: Date) => number;
@@ -40,8 +41,9 @@ export function formatRelative(
   now: Date = new Date(),
 ): string {
   const [amount, unit] = largestUnit(new Date(value), now);
-  return new Intl.RelativeTimeFormat(settings.language, { style: 'short', numeric: 'auto' }).format(
-    amount,
-    unit,
+  const formatter = cachedFormatter(
+    `relative|${settings.language}`,
+    () => new Intl.RelativeTimeFormat(settings.language, { style: 'short', numeric: 'auto' }),
   );
+  return formatter.format(amount, unit);
 }

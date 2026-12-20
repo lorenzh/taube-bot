@@ -20,54 +20,87 @@ const ANGULAR_FORMATTING = [
 
 const INTL_FORMATTERS = ['DateTimeFormat', 'NumberFormat', 'RelativeTimeFormat'];
 
-/** Flat config entries for the root config; libs/shared/util turns them off again. */
+const FORMAT_IMPORT_PATHS = [
+  { name: '@angular/common', importNames: ANGULAR_FORMATTING, message: USE_FORMAT_FUNCTIONS },
+];
+
+const FORMAT_IMPORT_PATTERNS = [
+  {
+    group: [
+      'date-fns',
+      'date-fns/*',
+      '@date-fns/tz',
+      '@date-fns/tz/*',
+      '@date-fns/utc',
+      '@date-fns/utc/*',
+    ],
+    message: USE_FORMAT_FUNCTIONS,
+  },
+];
+
+const FORMAT_SYNTAX = [
+  {
+    selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
+    message: USE_FORMAT_FUNCTIONS,
+  },
+];
+
+const FORMAT_PROPERTIES = INTL_FORMATTERS.map((property) => ({
+  object: 'Intl',
+  property,
+  message: USE_FORMAT_FUNCTIONS,
+}));
+
+/**
+ * Options of `no-restricted-imports`, `no-restricted-syntax` and
+ * `no-restricted-properties` with the format restrictions included. A flat
+ * config entry that sets one of these rules replaces its options for the files
+ * it matches, so every later entry must build them here and pass its own
+ * restrictions as `extra`; otherwise it silently drops the format rules.
+ * `allowFormatting` leaves them out (libs/shared/util only).
+ *
+ * @param {{ imports?: { paths?: object[], patterns?: object[] }, syntax?: object[], properties?: object[] }} [extra]
+ * @param {{ allowFormatting?: boolean }} [options]
+ * @returns {import('eslint').Linter.RulesRecord}
+ */
+export function restrictionRules(extra = {}, { allowFormatting = false } = {}) {
+  const format = allowFormatting
+    ? { paths: [], patterns: [], syntax: [], properties: [] }
+    : {
+        paths: FORMAT_IMPORT_PATHS,
+        patterns: FORMAT_IMPORT_PATTERNS,
+        syntax: FORMAT_SYNTAX,
+        properties: FORMAT_PROPERTIES,
+      };
+  const imports = {
+    paths: [...format.paths, ...(extra.imports?.paths ?? [])],
+    patterns: [...format.patterns, ...(extra.imports?.patterns ?? [])],
+  };
+  const hasImports = imports.paths.length + imports.patterns.length > 0;
+  return {
+    'no-restricted-imports': hasImports ? ['error', imports] : 'off',
+    'no-restricted-syntax': listRule([...format.syntax, ...(extra.syntax ?? [])]),
+    'no-restricted-properties': listRule([...format.properties, ...(extra.properties ?? [])]),
+  };
+}
+
+// A rule given only a severity keeps the options of an earlier entry, so an
+// empty list must turn the rule off.
+/** @param {object[]} entries @returns {import('eslint').Linter.RuleEntry} */
+function listRule(entries) {
+  return entries.length > 0 ? ['error', ...entries] : 'off';
+}
+
+/** Flat config entries for the root config. */
 export const formatRestrictionConfigs = [
   {
     files: ['**/*.ts', '**/*.mts', '**/*.cts', '**/*.js', '**/*.mjs'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: '@angular/common',
-              importNames: ANGULAR_FORMATTING,
-              message: USE_FORMAT_FUNCTIONS,
-            },
-          ],
-          patterns: [
-            {
-              group: ['date-fns', 'date-fns/*', '@date-fns/tz', '@date-fns/tz/*'],
-              message: USE_FORMAT_FUNCTIONS,
-            },
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
-          message: USE_FORMAT_FUNCTIONS,
-        },
-      ],
-      'no-restricted-properties': [
-        'error',
-        ...INTL_FORMATTERS.map((property) => ({
-          object: 'Intl',
-          property,
-          message: USE_FORMAT_FUNCTIONS,
-        })),
-      ],
-    },
+    rules: restrictionRules(),
   },
 ];
 
 /** For libs/shared/util only: the one place that formats with these APIs. */
 export const formatFunctionsHomeConfig = {
   files: ['**/*.ts'],
-  rules: {
-    'no-restricted-imports': 'off',
-    'no-restricted-syntax': 'off',
-    'no-restricted-properties': 'off',
-  },
+  rules: restrictionRules({}, { allowFormatting: true }),
 };
