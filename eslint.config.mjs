@@ -1,5 +1,6 @@
 import nx from '@nx/eslint-plugin';
 import sonarjs from 'eslint-plugin-sonarjs';
+import { formatRestrictionConfigs } from './tools/workspace-rules/src/format-restrictions.mjs';
 import { moduleBoundaryConfigs } from './tools/workspace-rules/src/module-boundaries.mjs';
 
 // Shared rules for app and server (spec §10.4, E60). The numbers are starting values.
@@ -21,6 +22,8 @@ const eslintConfig = [
   },
   // Import rules from the tag scheme (spec §10.4); see tools/workspace-rules.
   ...moduleBoundaryConfigs,
+  // Formatting only through libs/shared/util (spec §10.4, E74).
+  ...formatRestrictionConfigs,
   {
     files: ['**/*.ts', '**/*.mts', '**/*.cts'],
     plugins: { sonarjs },

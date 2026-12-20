@@ -22,8 +22,8 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 | NgRx Signals                      | planned   | One `signalStore` per domain, `withEntities` for lists, `rxMethod` for the WebSocket     |
 | Transloco                         | planned   | i18n at runtime with one build; German first                                             |
 | Angular Service Worker and SwPush | planned   | Installable PWA, app shell cache, web push                                               |
-| date-fns, `@date-fns/tz`          | planned   | Date and time formatting with the locale of the chosen language and IANA time zones      |
-| `Intl.NumberFormat`               | planned   | Number formatting                                                                        |
+| date-fns, `@date-fns/tz`          | installed | Date and time formatting with the locale of the chosen language and IANA time zones      |
+| `Intl.NumberFormat`               | installed | Number formatting                                                                        |
 | DOMPurify                         | planned   | Sanitize Markdown from agent output; strict CSP and Trusted Types                        |
 | Web Workers                       | planned   | Work that blocks the main thread (Markdown rendering, merging delta streams, big lists)  |
 

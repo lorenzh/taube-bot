@@ -46,7 +46,7 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 | `apps/web-e2e`          | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                                   |
 | `apps/server`           | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API (port 8081), `src/main.ts` serves both; tests with `bun:test`                      |
 | `libs/<domain>/<type>`  | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util` |
-| `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`); planned `ui`, `i18n`                             |
+| `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`, format functions); planned `ui`, `i18n`           |
 | `libs/platform/…`       | `server-kit` (config from the environment, JSON-line logger, injectable `Clock`, agent API subnet guard); planned: DB, Taube calls, launcher client, realtime     |
 | `tools/workspace-rules` | Tag scheme and import rules for ESLint, the domain-public-api rule, the architecture test                                                                         |
 
@@ -59,7 +59,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 - Small functions with one task. Constants instead of magic values. Keep logic out of components: smart components in `web-feature`, dumb components in `web-ui`.
 - Angular: signals, `input()`/`output()`, `inject()`, new control flow, `ChangeDetectionStrategy.OnPush`. State in NgRx Signal Stores once added.
 - Server: routes stay thin (validate, call, answer); logic lives in domain code without HTTP or SQL.
-- Times are UTC in the API and DB; format dates and numbers only through the shared format functions once they exist.
+- Times are UTC in the API and DB; format dates and numbers only through the format functions of `@taube-bot/shared/util` (`formatDate`, `formatTime`, `formatDateTime`, `formatNumber`, `formatRelative`); lint forbids direct calls elsewhere.
 - UI: a choice from fixed values is a row with the current value and an arrow (e.g. `System ›`) that opens a bottom sheet. No dropdowns, no segmented controls. Checkboxes or switches only for on/off.
 - Tests: write the test first. Test only scenarios that can happen; no tests for impossible inputs and no defensive code for them. Coverage is reported, never a gate.
 - Chrome only: E2E runs desktop Chrome and a Pixel 7 viewport. No Firefox or Safari projects.
@@ -72,7 +72,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 
 ## Not Set Up Yet
 
-Spartan ng and Tailwind, NgRx Signals, Transloco, Drizzle with migrations, Better Auth with passkeys, PWA service worker, es-toolkit and date-fns are part of the design but not installed. Add each one with its first use, not ahead of it.
+Spartan ng and Tailwind, NgRx Signals, Transloco, Drizzle with migrations, Better Auth with passkeys, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
 
 ## Git
 
