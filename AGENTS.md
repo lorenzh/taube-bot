@@ -1,0 +1,66 @@
+# Agent Instructions
+
+Taube Bot is a self-hosted AI assistant for one user. It runs on a Raspberry Pi with Docker and drives coding agents through the Taube CLI. The UI is an Angular PWA used on Chrome (desktop and Android, Pixel 7); the API is Hono on Bun.
+
+## Package Manager
+
+- Use **Bun** (version in `package.json` `packageManager`): `bun install --frozen-lockfile`
+- Nx runs every task. Call it as `bun nx …`.
+
+## Commands
+
+| Task                                                                             | Command                                          |
+| -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| App and server in dev mode (app on :4200, `/api` proxied to the server on :8080) | `bun run dev`                                    |
+| All unit tests                                                                   | `bun run test`                                   |
+| Server unit tests                                                                | `bun nx test server` (or `bun test` in the root) |
+| App unit tests (Vitest)                                                          | `bun nx test web`                                |
+| E2E tests (Playwright, Chrome only)                                              | `bun run e2e`                                    |
+| Lint, typecheck and format check                                                 | `bun run check`                                  |
+| Format                                                                           | `bun run format`                                 |
+| Build app and server binary                                                      | `bun run build`                                  |
+| Server binary for the Pi                                                         | `bun nx build server -c pi`                      |
+
+Run `bun run check`, `bun run test` and `bun run e2e` before proposing a change.
+
+E2E starts the server and the app itself. On a machine with a preinstalled Chromium that does not match Playwright's build, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to that browser.
+
+## External References
+
+| Need                   | File              |
+| ---------------------- | ----------------- |
+| Contributing, PR rules | `CONTRIBUTING.md` |
+| Security policy        | `SECURITY.md`     |
+
+## Structure
+
+| Path                               | Content                                                                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`                         | Angular PWA (zoneless, standalone, OnPush), unit tests with Vitest                                                                                |
+| `apps/web-e2e`                     | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                   |
+| `apps/server`                      | Hono on Bun; `src/app.ts` builds the app, `src/main.ts` serves it; tests with `bun:test`                                                          |
+| `libs/<domain>/…`                  | Planned: one folder per domain with `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util` |
+| `libs/platform/…`, `libs/shared/…` | Planned: DB, Taube calls, launcher client, realtime; domain-free types, helpers, UI, i18n                                                         |
+
+Tags: `scope:web`, `scope:server`, `scope:shared` (plus `scope:<domain>` and `type:<kind>` for libs). `@nx/enforce-module-boundaries` checks them: web and server never import each other, both may import `scope:shared`.
+
+## Key Conventions
+
+- TypeScript is strict for app and server alike (`tsconfig.base.json`), including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. No `any`.
+- ESLint rules are shared by app and server (`eslint.config.mjs`): cognitive complexity 15, cyclomatic complexity 10, `max-depth` 3, `max-params` 4, 40 lines per function, 300 lines per file. Templates: cyclomatic complexity 5, conditional complexity 3; move complex conditions into `computed()`. Never loosen a limit to make code pass; split the code.
+- Small functions with one task. Constants instead of magic values. Keep logic out of components: smart components in `web-feature`, dumb components in `web-ui`.
+- Angular: signals, `input()`/`output()`, `inject()`, new control flow, `ChangeDetectionStrategy.OnPush`. State in NgRx Signal Stores once added.
+- Server: routes stay thin (validate, call, answer); logic lives in domain code without HTTP or SQL.
+- Times are UTC in the API and DB; format dates and numbers only through the shared format functions once they exist.
+- UI: a choice from fixed values is a row with the current value and an arrow (e.g. `System ›`) that opens a bottom sheet. No dropdowns, no segmented controls. Checkboxes or switches only for on/off.
+- Tests: write the test first. Test only scenarios that can happen; no tests for impossible inputs and no defensive code for them. Coverage is reported, never a gate.
+- Chrome only: E2E runs desktop Chrome and a Pixel 7 viewport. No Firefox or Safari projects.
+- Use synthetic data in tests, fixtures and screenshots.
+
+## Not Set Up Yet
+
+Spartan ng and Tailwind, NgRx Signals, Transloco, Zod, Drizzle with migrations, Better Auth with passkeys, PWA service worker, es-toolkit and date-fns are part of the design but not installed. Add each one with its first use, not ahead of it.
+
+## Git
+
+- PR title: `type(scope)!: description` (`feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`); `!` only for breaking changes.
