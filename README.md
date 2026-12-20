@@ -1,6 +1,6 @@
 # Taube Bot
 
-A self-hosted AI assistant for a single user. It runs on a Raspberry Pi (or any Linux host) with Docker and lets several long-lived agents work for you, each in its own container and workspace. The agents are coding agents (Claude, Codex or Grok) driven through the [Taube](https://github.com/lorenzh/taube) CLI; you talk to them from a mobile PWA.
+A self-hosted AI assistant for a single user. It runs on a Linux host with Docker and lets several long-lived agents work for you, each in its own container and workspace. The agents are coding agents (Claude, Codex or Grok) driven through the [Taube](https://github.com/lorenzh/taube) CLI; you talk to them from a mobile PWA.
 
 > **Status:** early. This is a personal project, built for one person's setup. You are welcome to use, fork or adapt it, but there is no support promise, no stable API and no release schedule yet. Right now the repository holds the workspace skeleton: an Angular app shell and a Hono server with a health check.
 

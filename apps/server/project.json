@@ -17,7 +17,7 @@
       "command": "bun build apps/server/src/main.ts --compile --outfile dist/apps/server/server",
       "outputs": ["{workspaceRoot}/dist/apps/server"],
       "configurations": {
-        "pi": {
+        "linux-arm64": {
           "command": "bun build apps/server/src/main.ts --compile --target=bun-linux-arm64 --outfile dist/apps/server/server-linux-arm64"
         }
       }

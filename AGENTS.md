@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Taube Bot is a self-hosted AI assistant for one user. It runs on a Raspberry Pi with Docker and drives coding agents through the Taube CLI. The UI is an Angular PWA used on Chrome (desktop and Android, Pixel 7); the API is Hono on Bun.
+Taube Bot is a self-hosted AI assistant for one user. It runs on a Linux host with Docker and drives coding agents through the Taube CLI. The UI is an Angular PWA used on Chrome (desktop and Android, Pixel 7); the API is Hono on Bun.
 
 ## Package Manager
 
@@ -19,7 +19,7 @@ Taube Bot is a self-hosted AI assistant for one user. It runs on a Raspberry Pi 
 | Lint, typecheck and format check                                                 | `bun run check`                                  |
 | Format                                                                           | `bun run format`                                 |
 | Build app and server binary                                                      | `bun run build`                                  |
-| Server binary for the Pi                                                         | `bun nx build server -c pi`                      |
+| Server binary for Linux on ARM64                                                 | `bun nx build server -c linux-arm64`             |
 
 Run `bun run check`, `bun run test` and `bun run e2e` before proposing a change.
 
