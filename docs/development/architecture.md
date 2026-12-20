@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell that checks the server), `apps/server` (Hono with `GET /api/health`), `libs/shared/contracts`, `libs/shared/util`, `libs/platform/server-kit` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
+> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design setting), `apps/server` (Hono with `GET /api/health`), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/settings/web-data-access` (design of this device), `libs/platform/server-kit` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
 
 ## Overview
 
@@ -126,7 +126,7 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 
 | Path                                                | Status  | Tags                                                    | Content                                                                                                   |
 | --------------------------------------------------- | ------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `apps/web`                                          | exists  | `scope:web` `type:app` `platform:web`                   | Angular PWA; today an app shell with a server status line                                                 |
+| `apps/web`                                          | exists  | `scope:web` `type:app` `platform:web`                   | Angular PWA; top bar and placeholder routes `/`, `/agents/:id`, `/settings`                               |
 | `apps/web-e2e`                                      | exists  | `scope:web` `type:e2e` `platform:server`                | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                          |
 | `apps/server`                                       | exists  | `scope:server` `type:app` `platform:server`             | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both |
 | `apps/launcher`                                     | planned | `scope:launcher` `type:app` `platform:server`           | Launcher API with the fixed container template                                                            |
@@ -137,6 +137,7 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `libs/<domain>/server-domain`                       | planned | `scope:<domain>` `type:server-domain` `platform:server` | Domain logic, without HTTP or SQL; its `index.ts` is the domain's API                                     |
 | `libs/<domain>/server-data`                         | planned | `scope:<domain>` `type:server-data` `platform:server`   | Drizzle schema and repositories                                                                           |
 | `libs/<domain>/web-data-access`                     | planned | `scope:<domain>` `type:web-data-access` `platform:web`  | NgRx Signal Store and API client                                                                          |
+| `libs/settings/web-data-access`                     | exists  | `scope:settings` `type:web-data-access` `platform:web`  | Design of this device (`ThemeStore`); the other device settings follow                                    |
 | `libs/<domain>/web-feature`                         | planned | `scope:<domain>` `type:web-feature` `platform:web`      | Smart components and routes                                                                               |
 | `libs/<domain>/web-ui`                              | planned | `scope:<domain>` `type:web-ui` `platform:web`           | Dumb components                                                                                           |
 | `libs/<domain>/util`                                | planned | `scope:<domain>` `type:util` `platform:<side>`          | Pure helpers and constants                                                                                |
@@ -144,7 +145,8 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `libs/platform/{db,taube,launcher-client,realtime}` | planned | `scope:platform` `type:platform` `platform:<side>`      | DB client and migrations, Taube calls, launcher client, WebSocket                                         |
 | `libs/shared/contracts`                             | exists  | `scope:shared` `type:contracts` `platform:shared`       | Branded IDs, result type, errors, input parsing, format settings                                          |
 | `libs/shared/util`                                  | exists  | `scope:shared` `type:util` `platform:shared`            | Domain-free helpers: `assertNever`, format functions                                                      |
-| `libs/shared/ui`                                    | planned | `scope:shared` `type:web-ui` `platform:web`             | Base UI components                                                                                        |
+| `libs/shared/ui`                                    | exists  | `scope:shared` `type:web-ui` `platform:web`             | Base UI components: `SelectRow` (choice from fixed values, E75)                                           |
+| `libs/shared/helm`                                  | exists  | `scope:shared` `type:web-ui` `platform:web`             | Spartan helm components (Nx project `ui-helm`), generated by the Spartan CLI                              |
 | `libs/shared/i18n`                                  | planned | `scope:shared` `type:util` `platform:web`               | Transloco setup                                                                                           |
 | `migrations/`                                       | planned | –                                                       | Drizzle migrations as SQL, checked in                                                                     |
 | `images/{server,launcher,agent}`                    | planned | –                                                       | Dockerfiles; the agent image is built on the host, never pulled                                           |

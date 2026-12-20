@@ -1,0 +1,21 @@
+{
+  "name": "shared-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/ui/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:web-ui", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/shared/ui/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/shared/ui/tsconfig.lib.json --noEmit && tsc -p libs/shared/ui/tsconfig.spec.json --noEmit"
+    }
+  }
+}

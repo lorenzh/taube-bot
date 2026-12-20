@@ -1,0 +1,54 @@
+<hlm-sheet side="bottom" (closed)="resetSearch()">
+  <button
+    type="button"
+    hlmSheetTrigger
+    class="hover:bg-muted focus-visible:ring-ring/50 flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start outline-none focus-visible:ring-3"
+  >
+    <span class="flex-1">{{ label() }}</span>
+    <span class="text-muted-foreground">{{ currentLabel() }}</span>
+    <span class="text-muted-foreground text-lg leading-none" aria-hidden="true">›</span>
+  </button>
+  <hlm-sheet-content
+    *hlmSheetPortal="let ctx"
+    [closeLabel]="closeLabel()"
+    class="max-h-[85dvh] pb-[env(safe-area-inset-bottom)]"
+  >
+    <hlm-sheet-header>
+      <h2 hlmSheetTitle>{{ label() }}</h2>
+    </hlm-sheet-header>
+    @if (searchable()) {
+    <div class="px-4">
+      <input
+        hlmInput
+        type="search"
+        [attr.aria-label]="searchLabel()"
+        [placeholder]="searchLabel()"
+        [value]="query()"
+        (input)="search($event)"
+      />
+    </div>
+    }
+    <ul class="overflow-y-auto pb-4">
+      @for (option of shownOptions(); track option.value) {
+      <li>
+        <button
+          type="button"
+          hlmSheetClose
+          data-testid="select-option"
+          class="hover:bg-muted focus-visible:bg-muted flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start outline-none"
+          [attr.aria-current]="option.value === value() ? 'true' : null"
+          (click)="choose(option.value)"
+        >
+          <span class="flex-1">
+            <span data-label class="block">{{ option.label }}</span>
+            <span class="text-muted-foreground block text-sm">{{ option.description }}</span>
+          </span>
+          @if (option.value === value()) {
+          <span class="text-lg leading-none" aria-hidden="true">✓</span>
+          }
+        </button>
+      </li>
+      }
+    </ul>
+  </hlm-sheet-content>
+</hlm-sheet>

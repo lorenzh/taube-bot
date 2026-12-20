@@ -1,0 +1,13 @@
+{
+  "name": "ui-helm",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/helm/src",
+  "prefix": "hlm",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:web-ui", "platform:web"],
+  "targets": {
+    "typecheck": {
+      "command": "tsc -p libs/shared/helm/tsconfig.lib.json --noEmit"
+    }
+  }
+}

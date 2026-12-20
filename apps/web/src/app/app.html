@@ -1,5 +1,17 @@
-<main class="shell">
-  <h1>Taube Bot</h1>
-  <p data-testid="server-status">Server: {{ statusLabel() }}</p>
-  <router-outlet />
-</main>
+<div class="flex min-h-dvh flex-col">
+  <header
+    class="bg-background sticky top-0 z-10 border-b pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
+  >
+    <div class="mx-auto flex h-14 w-full max-w-2xl items-center gap-2 px-4">
+      <h1 class="flex-1 text-lg font-semibold">
+        <a routerLink="/">Taube Bot</a>
+      </h1>
+      <a hlmBtn variant="ghost" size="icon" routerLink="/settings" aria-label="Einstellungen">
+        <ng-icon name="lucideSettings" aria-hidden="true" />
+      </a>
+    </div>
+  </header>
+  <main class="mx-auto w-full max-w-2xl flex-1 pb-[env(safe-area-inset-bottom)]">
+    <router-outlet />
+  </main>
+</div>

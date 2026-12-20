@@ -1,0 +1,19 @@
+<div class="space-y-6 py-4">
+  <h2 class="px-4 text-xl font-semibold">Einstellungen</h2>
+  <section aria-labelledby="settings-device" class="space-y-2">
+    <h3 id="settings-device" class="px-4 font-medium">Dieses Gerät</h3>
+    <p class="text-muted-foreground px-4 text-sm">Gespeichert nur auf diesem Gerät.</p>
+    <div class="border-y">
+      <ta-select-row
+        label="Design"
+        [options]="themeOptions"
+        [value]="theme()"
+        (valueChange)="setTheme($event)"
+      />
+    </div>
+  </section>
+  <section aria-labelledby="settings-server" class="space-y-2">
+    <h3 id="settings-server" class="px-4 font-medium">Server</h3>
+    <p class="text-muted-foreground px-4 text-sm">Gilt für alle Geräte.</p>
+  </section>
+</div>

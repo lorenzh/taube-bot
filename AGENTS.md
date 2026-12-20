@@ -40,15 +40,15 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 
 ## Structure
 
-| Path                    | Content                                                                                                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`              | Angular PWA (zoneless, standalone, OnPush), unit tests with Vitest                                                                                                |
-| `apps/web-e2e`          | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                                   |
-| `apps/server`           | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API (port 8081), `src/main.ts` serves both; tests with `bun:test`                      |
-| `libs/<domain>/<type>`  | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util` |
-| `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`, format functions); planned `ui`, `i18n`           |
-| `libs/platform/…`       | `server-kit` (config from the environment, JSON-line logger, injectable `Clock`, agent API subnet guard); planned: DB, Taube calls, launcher client, realtime     |
-| `tools/workspace-rules` | Tag scheme and import rules for ESLint, the domain-public-api rule, the architecture test                                                                         |
+| Path                    | Content                                                                                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`              | Angular PWA (zoneless, standalone, OnPush), unit tests with Vitest                                                                                                         |
+| `apps/web-e2e`          | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                                            |
+| `apps/server`           | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API (port 8081), `src/main.ts` serves both; tests with `bun:test`                               |
+| `libs/<domain>/<type>`  | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util`          |
+| `libs/shared/…`         | Domain-free code: `contracts` (IDs, `Result`, error catalog, `parseInput`), `util` (`assertNever`, format functions), `ui` (`SelectRow`), `helm` (Spartan); planned `i18n` |
+| `libs/platform/…`       | `server-kit` (config from the environment, JSON-line logger, injectable `Clock`, agent API subnet guard); planned: DB, Taube calls, launcher client, realtime              |
+| `tools/workspace-rules` | Tag scheme and import rules for ESLint, the domain-public-api rule, the architecture test                                                                                  |
 
 Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app's scope), `type:` (library type, `app`, `e2e`, `tool`) and `platform:` (`web`, `server`, `shared`). `@nx/enforce-module-boundaries` builds its rules from `tools/workspace-rules/src/tag-scheme.mjs`: web and server never import each other, a domain imports another only through its `contracts` or `server-domain` and only along the table in `docs/development/architecture.md`. Add a library as `docs/development/conventions.md` ("Add a library") says: tags, path alias `@taube-bot/<path below libs>`, and a row in the repository map; `bun nx test workspace-rules` fails otherwise.
 
@@ -72,7 +72,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 
 ## Not Set Up Yet
 
-Spartan ng and Tailwind, NgRx Signals, Transloco, Drizzle with migrations, Better Auth with passkeys, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
+NgRx Signals, Transloco, Drizzle with migrations, Better Auth with passkeys, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
 
 ## Git
 
