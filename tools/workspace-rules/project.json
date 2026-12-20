@@ -15,6 +15,7 @@
         "{workspaceRoot}/docs/development/architecture.md",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/**/project.json",
+        "{workspaceRoot}/**/eslint.config.mjs",
         {
           "externalDependencies": ["eslint", "nx", "@nx/eslint-plugin"]
         }

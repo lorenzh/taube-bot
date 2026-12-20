@@ -95,7 +95,10 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 - Times are UTC (ISO 8601) in the API and in the database. Format them only when you show them.
 - The server time zone applies to routines, to `TZ` in agent containers and to the system rules for agents. Routine times are always in the server time zone.
 - The display time zone, date, time and number formats are device settings.
-- Format dates, times and numbers only through the format functions in `libs/shared/util` (`formatDate`, `formatTime`, `formatDateTime`, `formatNumber`), once they exist. Lint forbids direct calls elsewhere.
+- Format dates, times and numbers only through the format functions of `@taube-bot/shared/util`: `formatDate`, `formatTime`, `formatDateTime`, `formatNumber` and `formatRelative` ("vor 5 Min.", for chat and sub-agent lists). Each takes a UTC ISO string or a `Date` and a `FormatSettings` object.
+- `FormatSettings` (Zod schema in `@taube-bot/shared/contracts`) is the device's `FormatPreferences` (language, display time zone `server`, `device` or an IANA zone, date, time and number format, each `locale` by default) plus the server time zone, which `server` resolves to. The server formats push texts with the preferences of the subscription.
+- The functions use date-fns with the locale of the language, `TZDate` of `@date-fns/tz` for the display zone and `Intl.NumberFormat` for numbers. A 12 h time uses the day period of the language (`2:05 PM`, `2:05 nachm.`); `1 234,5` groups with a no-break space.
+- Lint forbids the ways around them outside `libs/shared/util`: `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`, `Intl.DateTimeFormat`, `Intl.NumberFormat`, `Intl.RelativeTimeFormat`, imports of `date-fns` and `@date-fns/tz`, and the pipes and format functions of `@angular/common` (`DatePipe`, `DecimalPipe`, `PercentPipe`, `CurrencyPipe`, `CommonModule`, `formatDate`, `formatNumber`, …). No ESLint rule reads pipes in templates; without the import, `| date` and `| number` do not compile. The rules live in `tools/workspace-rules/src/format-restrictions.mjs`.
 
 ## Security
 
