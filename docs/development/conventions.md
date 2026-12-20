@@ -51,7 +51,7 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 
 1. Copy `libs/shared/contracts` (a TypeScript library without Angular) to `libs/<domain>/<type>`. For an Angular library run `bun nx g @nx/angular:library --directory=libs/<domain>/<type> --name=<domain>-<type> --importPath=@taube-bot/<domain>/<type> --tags=scope:<domain>,type:<type>,platform:web --unitTestRunner=none` (preview with `--dry-run`), remove the sample component and add `typecheck` and `test` targets like `apps/web` (the generator's `vitest-angular` option needs a buildable library).
 2. In `project.json` set `name` to `<domain>-<type>` (`shared-<name>`, `platform-<name>`), fix `sourceRoot` and the paths in the targets, and set the three tags. Every library has the targets `lint` (inferred), `typecheck` and `test`. TypeScript libraries test with `bun test`; Angular libraries with Vitest like `apps/web`.
-3. `tsconfig.lib.json` type-checks the library code with neither DOM nor Bun types, so code for `platform:shared` cannot use either; `tsconfig.json` adds Bun types for the tests and lets Bun resolve the path aliases. A `platform:web` library adds `"dom"` to `lib`.
+3. `tsconfig.lib.json` type-checks the library code with neither DOM nor Bun types, so code for `platform:shared` cannot use either; `tsconfig.json` adds Bun types for the tests and lets Bun resolve the path aliases. A `platform:web` library adds `"dom"` to `lib`; a `platform:server` library may use Bun types in `tsconfig.lib.json` as well (`libs/platform/server-kit` does, for `setTimeout`).
 4. Add the path alias to `tsconfig.base.json`: `"@taube-bot/<domain>/<type>": ["./libs/<domain>/<type>/src/index.ts"]`. Export the public API from `src/index.ts` only.
 5. Add a row to the repository map in [Architecture](architecture.md#repository-map) with path, status `exists`, tags and content. A new dependency between domains also needs a row in its dependency table and in `DOMAIN_DEPENDENCIES` of `tag-scheme.mjs`.
 6. Run `bun run check` and `bun run test`; `bun nx test workspace-rules` names any project that breaks the scheme or is missing from the map.
@@ -74,7 +74,9 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 
 - Routes stay thin: validate, call the domain, answer.
 - Domain logic has no HTTP and no SQL. Data access lives in `server-data`.
-- Logs are structured JSON lines. Never log environment variables, tokens, stdin or secret values.
+- Logs are structured JSON lines, written with `createLogger` from `@taube-bot/platform/server-kit`. Never log environment variables, tokens, stdin or secret values.
+- Read the environment once at start with `loadConfig`; pass the typed config on, never `process.env`.
+- Code that depends on time takes a `Clock` (`systemClock` in production, `createManualClock` in tests) instead of calling `Date` or `setTimeout`.
 - A checked-in migration is never changed; add a new one.
 
 ## UI

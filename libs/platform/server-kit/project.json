@@ -1,0 +1,16 @@
+{
+  "name": "platform-server-kit",
+  "$schema": "../../../node_modules/nx/schemas/nx-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/platform/server-kit/src",
+  "tags": ["scope:platform", "type:platform", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/platform/server-kit" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/platform/server-kit/tsconfig.lib.json --noEmit && tsc -p libs/platform/server-kit/tsconfig.json --noEmit"
+    }
+  }
+}
