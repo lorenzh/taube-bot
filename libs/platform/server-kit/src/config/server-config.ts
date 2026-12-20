@@ -1,0 +1,101 @@
+import { ipRestriction } from 'hono/ip-restriction';
+import { z } from 'zod';
+import { SERVER_KIT_ERROR, type ServerKitErrorCode } from '../error-codes.constants';
+import { LOG_LEVELS } from '../logging/logger';
+
+export const DEFAULT_DATA_DIR = '/srv/taube-bot';
+export const DEFAULT_SECRETS_DIR = '/etc/taube-bot/secrets';
+export const DEFAULT_PORT = 8080;
+export const DEFAULT_AGENT_PORT = 8081;
+const MAX_PORT = 65_535;
+
+const absolutePath = z.string().startsWith('/', 'must be an absolute path');
+const port = z.coerce.number().int().min(1).max(MAX_PORT);
+
+/** Hono's middleware parses the CIDR and throws on an invalid one. */
+function isCidr(value: string): boolean {
+  try {
+    ipRestriction(() => '', { allowList: [value] });
+    return value.includes('/');
+  } catch {
+    return false;
+  }
+}
+
+/** The origin of the public URL, for example `https://bot.example.com`; no path. */
+const publicOrigin = z
+  .url({ protocol: /^https?$/ })
+  .refine((value) => {
+    const url = new URL(value);
+    return url.pathname === '/' && url.search === '' && url.hash === '';
+  }, 'must be an origin without a path')
+  .transform((value) => new URL(value).origin);
+
+/** Keys are the names of the environment variables, so issues name the variable to fix. */
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    TAUBE_BOT_DATA: absolutePath.default(DEFAULT_DATA_DIR),
+    TAUBE_BOT_SECRETS: absolutePath.default(DEFAULT_SECRETS_DIR),
+    PORT: port.default(DEFAULT_PORT),
+    AGENT_PORT: port.default(DEFAULT_AGENT_PORT),
+    AGENT_SUBNET: z.string().refine(isCidr, 'not a CIDR such as 172.20.0.0/16').optional(),
+    PUBLIC_ORIGIN: publicOrigin.optional(),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+  })
+  .superRefine((env, context) => {
+    if (env.NODE_ENV === 'production' && env.AGENT_SUBNET === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['AGENT_SUBNET'],
+        message: 'required in production',
+      });
+    }
+    if (env.PORT === env.AGENT_PORT) {
+      context.addIssue({ code: 'custom', path: ['AGENT_PORT'], message: 'must differ from PORT' });
+    }
+  })
+  .transform((env) => ({
+    environment: env.NODE_ENV,
+    dataDir: env.TAUBE_BOT_DATA,
+    secretsDir: env.TAUBE_BOT_SECRETS,
+    port: env.PORT,
+    agentPort: env.AGENT_PORT,
+    // Left out when unset: the optional keys must not exist with the value `undefined`.
+    ...(env.AGENT_SUBNET === undefined ? {} : { agentSubnet: env.AGENT_SUBNET }),
+    ...(env.PUBLIC_ORIGIN === undefined ? {} : { publicOrigin: env.PUBLIC_ORIGIN }),
+    logLevel: env.LOG_LEVEL,
+  }));
+
+export type ServerConfig = z.output<typeof envSchema>;
+
+export interface ConfigError {
+  readonly ok: false;
+  readonly code: ServerKitErrorCode;
+  /** One line per invalid variable, such as `PORT: Too big`. */
+  readonly issues: readonly string[];
+}
+
+export type ConfigResult = { readonly ok: true; readonly value: ServerConfig } | ConfigError;
+
+/** A variable that is set to the empty string counts as not set. */
+function withoutEmptyValues(env: Readonly<Record<string, string | undefined>>) {
+  return Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+}
+
+/**
+ * Reads and checks the environment once at start (spec §3.1, §8.2). The result
+ * holds the typed configuration or, for an invalid value, the issues to print
+ * before the server stops.
+ */
+export function loadConfig(env: Readonly<Record<string, string | undefined>>): ConfigResult {
+  const parsed = envSchema.safeParse(withoutEmptyValues(env));
+  if (parsed.success) {
+    return { ok: true, value: parsed.data };
+  }
+  return {
+    ok: false,
+    code: SERVER_KIT_ERROR.configInvalid,
+    issues: parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
+  };
+}

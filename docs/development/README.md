@@ -15,12 +15,27 @@ bun run dev
 
 `bun run dev` starts both projects in watch mode:
 
-| Project  | URL                   | Notes                                                               |
-| -------- | --------------------- | ------------------------------------------------------------------- |
-| `web`    | http://localhost:4200 | Angular dev server; `proxy.conf.json` forwards `/api` to the server |
-| `server` | http://localhost:8080 | `bun --watch apps/server/src/main.ts`; `PORT` overrides the port    |
+| Project  | URL                   | Notes                                                                                            |
+| -------- | --------------------- | ------------------------------------------------------------------------------------------------ |
+| `web`    | http://localhost:4200 | Angular dev server; `proxy.conf.json` forwards `/api` to the server                              |
+| `server` | http://localhost:8080 | `bun --watch apps/server/src/main.ts`; `PORT` overrides the port; the agent API listens on :8081 |
 
 The start page shows whether the server answers on `/api/health`.
+
+## Server environment
+
+The server reads these variables once at start (`loadConfig` in `libs/platform/server-kit`). An invalid value stops the start and the message names the variable. An empty value counts as unset.
+
+| Variable            | Default                  | Meaning                                                                                                                                  |
+| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `TAUBE_BOT_DATA`    | `/srv/taube-bot`         | `DATA` directory on the host (spec §3.1); absolute path                                                                                  |
+| `TAUBE_BOT_SECRETS` | `/etc/taube-bot/secrets` | Directory of the vault key and launcher secret, outside `DATA`; absolute path                                                            |
+| `PORT`              | `8080`                   | App API port (network `edge`)                                                                                                            |
+| `AGENT_PORT`        | `8081`                   | Agent API port (network `agents`); must differ from `PORT`                                                                               |
+| `AGENT_SUBNET`      | none                     | CIDR of the `agents` network, e.g. `172.20.0.0/16`; required when `NODE_ENV=production`; without it only loopback may call the agent API |
+| `PUBLIC_ORIGIN`     | none                     | Public origin, e.g. `https://bot.example.com`; for origin checks and auth later                                                          |
+| `LOG_LEVEL`         | `info`                   | `debug`, `info`, `warn` or `error`                                                                                                       |
+| `NODE_ENV`          | `development`            | `development`, `test` or `production`                                                                                                    |
 
 ## Commands
 

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell that checks the server), `apps/server` (Hono with `GET /api/health`), `libs/shared/contracts`, `libs/shared/util` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
+> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell that checks the server), `apps/server` (Hono with `GET /api/health`), `libs/shared/contracts`, `libs/shared/util`, `libs/platform/server-kit` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
 
 ## Overview
 
@@ -124,29 +124,30 @@ The vault key and the launcher secret live outside `DATA` and outside the backup
 
 Every Nx project has a row here with its path, status `exists` and its tags; the architecture test in `tools/workspace-rules` fails otherwise. The tag scheme is explained in [Conventions](conventions.md#structure).
 
-| Path                                                | Status  | Tags                                                    | Content                                                                |
-| --------------------------------------------------- | ------- | ------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `apps/web`                                          | exists  | `scope:web` `type:app` `platform:web`                   | Angular PWA; today an app shell with a server status line              |
-| `apps/web-e2e`                                      | exists  | `scope:web` `type:e2e` `platform:server`                | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun       |
-| `apps/server`                                       | exists  | `scope:server` `type:app` `platform:server`             | Hono on Bun; `src/app.ts` builds the app, `src/main.ts` serves it      |
-| `apps/launcher`                                     | planned | `scope:launcher` `type:app` `platform:server`           | Launcher API with the fixed container template                         |
-| `apps/ta`                                           | planned | `scope:ta` `type:app` `platform:server`                 | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64         |
-| `tools/workspace-rules`                             | exists  | `scope:tools` `type:tool` `platform:server`             | Tag scheme and import rules for ESLint, their tests, architecture test |
-| `libs/<domain>/contracts`                           | planned | `scope:<domain>` `type:contracts` `platform:shared`     | Zod schemas, types and error catalog of a domain (app, server, `ta`)   |
-| `libs/<domain>/server-api`                          | planned | `scope:<domain>` `type:server-api` `platform:server`    | Hono routes: validate, call, answer                                    |
-| `libs/<domain>/server-domain`                       | planned | `scope:<domain>` `type:server-domain` `platform:server` | Domain logic, without HTTP or SQL; its `index.ts` is the domain's API  |
-| `libs/<domain>/server-data`                         | planned | `scope:<domain>` `type:server-data` `platform:server`   | Drizzle schema and repositories                                        |
-| `libs/<domain>/web-data-access`                     | planned | `scope:<domain>` `type:web-data-access` `platform:web`  | NgRx Signal Store and API client                                       |
-| `libs/<domain>/web-feature`                         | planned | `scope:<domain>` `type:web-feature` `platform:web`      | Smart components and routes                                            |
-| `libs/<domain>/web-ui`                              | planned | `scope:<domain>` `type:web-ui` `platform:web`           | Dumb components                                                        |
-| `libs/<domain>/util`                                | planned | `scope:<domain>` `type:util` `platform:<side>`          | Pure helpers and constants                                             |
-| `libs/platform/{db,taube,launcher-client,realtime}` | planned | `scope:platform` `type:platform` `platform:<side>`      | DB client and migrations, Taube calls, launcher client, WebSocket      |
-| `libs/shared/contracts`                             | exists  | `scope:shared` `type:contracts` `platform:shared`       | Branded IDs, result type, error catalog pattern, input parsing         |
-| `libs/shared/util`                                  | exists  | `scope:shared` `type:util` `platform:shared`            | Domain-free helpers (`assertNever`; format functions planned)          |
-| `libs/shared/ui`                                    | planned | `scope:shared` `type:web-ui` `platform:web`             | Base UI components                                                     |
-| `libs/shared/i18n`                                  | planned | `scope:shared` `type:util` `platform:web`               | Transloco setup                                                        |
-| `migrations/`                                       | planned | –                                                       | Drizzle migrations as SQL, checked in                                  |
-| `images/{server,launcher,agent}`                    | planned | –                                                       | Dockerfiles; the agent image is built on the host, never pulled        |
+| Path                                                | Status  | Tags                                                    | Content                                                                                                   |
+| --------------------------------------------------- | ------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `apps/web`                                          | exists  | `scope:web` `type:app` `platform:web`                   | Angular PWA; today an app shell with a server status line                                                 |
+| `apps/web-e2e`                                      | exists  | `scope:web` `type:e2e` `platform:server`                | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                          |
+| `apps/server`                                       | exists  | `scope:server` `type:app` `platform:server`             | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both |
+| `apps/launcher`                                     | planned | `scope:launcher` `type:app` `platform:server`           | Launcher API with the fixed container template                                                            |
+| `apps/ta`                                           | planned | `scope:ta` `type:app` `platform:server`                 | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                            |
+| `tools/workspace-rules`                             | exists  | `scope:tools` `type:tool` `platform:server`             | Tag scheme and import rules for ESLint, their tests, architecture test                                    |
+| `libs/<domain>/contracts`                           | planned | `scope:<domain>` `type:contracts` `platform:shared`     | Zod schemas, types and error catalog of a domain (app, server, `ta`)                                      |
+| `libs/<domain>/server-api`                          | planned | `scope:<domain>` `type:server-api` `platform:server`    | Hono routes: validate, call, answer                                                                       |
+| `libs/<domain>/server-domain`                       | planned | `scope:<domain>` `type:server-domain` `platform:server` | Domain logic, without HTTP or SQL; its `index.ts` is the domain's API                                     |
+| `libs/<domain>/server-data`                         | planned | `scope:<domain>` `type:server-data` `platform:server`   | Drizzle schema and repositories                                                                           |
+| `libs/<domain>/web-data-access`                     | planned | `scope:<domain>` `type:web-data-access` `platform:web`  | NgRx Signal Store and API client                                                                          |
+| `libs/<domain>/web-feature`                         | planned | `scope:<domain>` `type:web-feature` `platform:web`      | Smart components and routes                                                                               |
+| `libs/<domain>/web-ui`                              | planned | `scope:<domain>` `type:web-ui` `platform:web`           | Dumb components                                                                                           |
+| `libs/<domain>/util`                                | planned | `scope:<domain>` `type:util` `platform:<side>`          | Pure helpers and constants                                                                                |
+| `libs/platform/server-kit`                          | exists  | `scope:platform` `type:platform` `platform:server`      | Server config from the environment, JSON-line logger, injectable clock, subnet guard for the agent API    |
+| `libs/platform/{db,taube,launcher-client,realtime}` | planned | `scope:platform` `type:platform` `platform:<side>`      | DB client and migrations, Taube calls, launcher client, WebSocket                                         |
+| `libs/shared/contracts`                             | exists  | `scope:shared` `type:contracts` `platform:shared`       | Branded IDs, result type, error catalog pattern, input parsing                                            |
+| `libs/shared/util`                                  | exists  | `scope:shared` `type:util` `platform:shared`            | Domain-free helpers (`assertNever`; format functions planned)                                             |
+| `libs/shared/ui`                                    | planned | `scope:shared` `type:web-ui` `platform:web`             | Base UI components                                                                                        |
+| `libs/shared/i18n`                                  | planned | `scope:shared` `type:util` `platform:web`               | Transloco setup                                                                                           |
+| `migrations/`                                       | planned | –                                                       | Drizzle migrations as SQL, checked in                                                                     |
+| `images/{server,launcher,agent}`                    | planned | –                                                       | Dockerfiles; the agent image is built on the host, never pulled                                           |
 
 Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `search`, `push`, `settings`, `backup`, `logins`, `launcher`. A domain gets only the libraries it needs.
 
