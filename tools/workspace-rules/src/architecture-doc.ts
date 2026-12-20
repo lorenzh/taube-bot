@@ -46,3 +46,10 @@ export function readDomainDependencies(markdown: string): Record<string, string[
     ]),
   );
 }
+
+/** Paths of rows with status `exists` that no Nx project has as its root. */
+export function missingProjects(rows: readonly MapRow[], roots: readonly string[]): string[] {
+  return rows
+    .filter(({ status, path }) => status === 'exists' && !roots.includes(path))
+    .map(({ path }) => path);
+}
