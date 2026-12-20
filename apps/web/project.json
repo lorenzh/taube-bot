@@ -4,7 +4,7 @@
   "projectType": "application",
   "prefix": "ta",
   "sourceRoot": "apps/web/src",
-  "tags": ["scope:web", "type:app"],
+  "tags": ["scope:web", "type:app", "platform:web"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",

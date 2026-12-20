@@ -1,5 +1,6 @@
 import nx from '@nx/eslint-plugin';
 import sonarjs from 'eslint-plugin-sonarjs';
+import { moduleBoundaryConfigs } from './tools/workspace-rules/src/module-boundaries.mjs';
 
 // Shared rules for app and server (spec §10.4, E60). The numbers are starting values.
 const SIZE_AND_COMPLEXITY = {
@@ -18,26 +19,8 @@ const eslintConfig = [
   {
     ignores: ['**/dist', '**/out-tsc', '**/test-output', '**/playwright-report', '**/test-results'],
   },
-  {
-    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    rules: {
-      '@nx/enforce-module-boundaries': [
-        'error',
-        {
-          enforceBuildableLibDependency: true,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
-          depConstraints: [
-            { sourceTag: 'scope:web', onlyDependOnLibsWithTags: ['scope:web', 'scope:shared'] },
-            {
-              sourceTag: 'scope:server',
-              onlyDependOnLibsWithTags: ['scope:server', 'scope:shared'],
-            },
-            { sourceTag: 'scope:shared', onlyDependOnLibsWithTags: ['scope:shared'] },
-          ],
-        },
-      ],
-    },
-  },
+  // Import rules from the tag scheme (spec §10.4); see tools/workspace-rules.
+  ...moduleBoundaryConfigs,
   {
     files: ['**/*.ts', '**/*.mts', '**/*.cts'],
     plugins: { sonarjs },

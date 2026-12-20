@@ -33,6 +33,8 @@ Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
 | Format all files                 | `bun run format`                     |
 | All unit tests                   | `bun run test`                       |
 | Server unit tests                | `bun nx test server`                 |
+| Tests of one library             | `bun nx test shared-contracts`       |
+| Import rules and architecture    | `bun nx test workspace-rules`        |
 | App unit tests                   | `bun nx test web`                    |
 | E2E tests                        | `bun run e2e`                        |
 | Build app and server binary      | `bun run build`                      |

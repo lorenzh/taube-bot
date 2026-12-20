@@ -1,0 +1,16 @@
+{
+  "name": "shared-util",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/shared/util/src",
+  "tags": ["scope:shared", "type:util", "platform:shared"],
+  "targets": {
+    "test": {
+      "command": "bun test --pass-with-no-tests",
+      "options": { "cwd": "libs/shared/util" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/shared/util/tsconfig.lib.json --noEmit && tsc -p libs/shared/util/tsconfig.json --noEmit"
+    }
+  }
+}

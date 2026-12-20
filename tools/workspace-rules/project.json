@@ -1,0 +1,27 @@
+{
+  "name": "workspace-rules",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/workspace-rules/src",
+  "tags": ["scope:tools", "type:tool", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": {
+        "cwd": "tools/workspace-rules"
+      },
+      "inputs": [
+        "default",
+        "{workspaceRoot}/docs/development/architecture.md",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/**/project.json",
+        {
+          "externalDependencies": ["eslint", "nx", "@nx/eslint-plugin"]
+        }
+      ]
+    },
+    "typecheck": {
+      "command": "tsc -p tools/workspace-rules/tsconfig.json --noEmit"
+    }
+  }
+}

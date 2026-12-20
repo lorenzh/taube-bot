@@ -40,15 +40,17 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 
 ## Structure
 
-| Path                               | Content                                                                                                                                           |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`                         | Angular PWA (zoneless, standalone, OnPush), unit tests with Vitest                                                                                |
-| `apps/web-e2e`                     | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                   |
-| `apps/server`                      | Hono on Bun; `src/app.ts` builds the app, `src/main.ts` serves it; tests with `bun:test`                                                          |
-| `libs/<domain>/…`                  | Planned: one folder per domain with `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util` |
-| `libs/platform/…`, `libs/shared/…` | Planned: DB, Taube calls, launcher client, realtime; domain-free types, helpers, UI, i18n                                                         |
+| Path                    | Content                                                                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`              | Angular PWA (zoneless, standalone, OnPush), unit tests with Vitest                                                                                                |
+| `apps/web-e2e`          | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                                   |
+| `apps/server`           | Hono on Bun; `src/app.ts` builds the app, `src/main.ts` serves it; tests with `bun:test`                                                                          |
+| `libs/<domain>/<type>`  | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util` |
+| `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`); planned `ui`, `i18n`                             |
+| `libs/platform/…`       | Planned: DB, Taube calls, launcher client, realtime                                                                                                               |
+| `tools/workspace-rules` | Tag scheme and import rules for ESLint, the domain-public-api rule, the architecture test                                                                         |
 
-Tags: `scope:web`, `scope:server`, `scope:shared` (plus `scope:<domain>` and `type:<kind>` for libs). `@nx/enforce-module-boundaries` checks them: web and server never import each other, both may import `scope:shared`.
+Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app's scope), `type:` (library type, `app`, `e2e`, `tool`) and `platform:` (`web`, `server`, `shared`). `@nx/enforce-module-boundaries` builds its rules from `tools/workspace-rules/src/tag-scheme.mjs`: web and server never import each other, a domain imports another only through its `contracts` or `server-domain` and only along the table in `docs/development/architecture.md`. Add a library as `docs/development/conventions.md` ("Add a library") says: tags, path alias `@taube-bot/<path below libs>`, and a row in the repository map; `bun nx test workspace-rules` fails otherwise.
 
 ## Key Conventions
 
@@ -70,7 +72,7 @@ Tags: `scope:web`, `scope:server`, `scope:shared` (plus `scope:<domain>` and `ty
 
 ## Not Set Up Yet
 
-Spartan ng and Tailwind, NgRx Signals, Transloco, Zod, Drizzle with migrations, Better Auth with passkeys, PWA service worker, es-toolkit and date-fns are part of the design but not installed. Add each one with its first use, not ahead of it.
+Spartan ng and Tailwind, NgRx Signals, Transloco, Drizzle with migrations, Better Auth with passkeys, PWA service worker, es-toolkit and date-fns are part of the design but not installed. Add each one with its first use, not ahead of it.
 
 ## Git
 

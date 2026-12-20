@@ -5,6 +5,8 @@
 | Level              | Tool                                             | Where                       | What                                                     |
 | ------------------ | ------------------------------------------------ | --------------------------- | -------------------------------------------------------- |
 | Server unit        | `bun:test`                                       | `*.spec.ts` beside the code | Domain logic, config, routes through `app.request()`     |
+| Library unit       | `bun:test`                                       | `*.spec.ts` beside the code | Libraries without Angular: contracts, util, server code  |
+| Workspace rules    | `bun:test`                                       | `tools/workspace-rules`     | Import rules on a fixture workspace, architecture map    |
 | App unit/component | Vitest through `@angular/build:unit-test`, jsdom | `*.spec.ts` beside the code | Stores, helpers, components with `HttpTestingController` |
 | Server integration | `bun:test` with a Taube test adapter             | planned                     | Server with database and a fake agent backend            |
 | E2E                | Playwright                                       | `apps/web-e2e/src`          | Main flows in the real app against the real server       |
