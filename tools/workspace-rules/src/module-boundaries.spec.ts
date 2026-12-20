@@ -58,6 +58,75 @@ const ALLOWED = {
   'data-to-platform': ['chat/server-data', 'platform/db'],
 } as const;
 
+/** Every way to name a module in TypeScript; each form is its own file so one report cannot hide another. */
+const IMPORT_FORMS: Record<string, (specifier: string) => string> = {
+  require: (specifier) => `export const value = require('${specifier}');\n`,
+  'import-equals': (specifier) => `import value = require('${specifier}');\nexport { value };\n`,
+  'type-import': (specifier) => `export type Value = typeof import('${specifier}');\n`,
+  'dynamic-import': (specifier) => `export const value = import('${specifier}');\n`,
+};
+
+/** `libs/<source>/src/<form>-<case>.ts` per form: `<case>` is `forbidden` or `allowed`. */
+const formImports = (source: string, target: string, kind: string): FixtureImport[] =>
+  Object.entries(IMPORT_FORMS).map(([form, code]) => ({
+    file: `libs/${source}/src/${form}-${kind}.ts`,
+    from: `@taube-bot/${target}`,
+    code,
+  }));
+
+const FORM_SOURCE = 'chat/server-domain';
+const FORM_FILES = Object.keys(IMPORT_FORMS);
+
+describe('§10.4: domain-public-api sees every form of import', () => {
+  let reported: Map<string, string[]>;
+  const rulesFor = (form: string, kind: string) =>
+    reported.get(`libs/${FORM_SOURCE}/src/${form}-${kind}.ts`) ?? ['not linted'];
+
+  beforeAll(() => {
+    reported = lintFixture(LIBRARIES, [
+      ...formImports(FORM_SOURCE, 'agents/server-data', 'forbidden'),
+      ...formImports(FORM_SOURCE, 'agents/contracts', 'allowed'),
+    ]);
+  }, NX_TIMEOUT_MS);
+
+  it('fails on require, import = require, typeof import and import() of another domain server-data', () => {
+    for (const form of FORM_FILES) {
+      expect({ form, rules: rulesFor(form, 'forbidden') }).toEqual({
+        form,
+        rules: expect.arrayContaining([PUBLIC_API]),
+      });
+    }
+  });
+
+  it('allows the same forms for the contracts of another domain', () => {
+    for (const form of FORM_FILES) {
+      const rules = rulesFor(form, 'allowed');
+      expect({
+        form,
+        reported: rules.includes(PUBLIC_API) || rules.includes('not linted'),
+      }).toEqual({ form, reported: false });
+    }
+  });
+});
+
+describe('§10.4: domain-public-api finds the source domain below the workspace root', () => {
+  it(
+    'uses libs/<domain> of the workspace, not one in a parent folder of the checkout',
+    () => {
+      // A checkout under /…/libs/chat/… must not turn libs/agents/… files into chat files.
+      const source = 'agents/server-domain';
+      const reported = lintFixture(
+        LIBRARIES,
+        [{ file: `libs/${source}/src/forbidden.ts`, from: '@taube-bot/chat/server-data' }],
+        { rootFolder: 'libs/chat/checkout' },
+      );
+
+      expect(reported.get(`libs/${source}/src/forbidden.ts`)).toContain(PUBLIC_API);
+    },
+    NX_TIMEOUT_MS,
+  );
+});
+
 describe('§10.4: import rules of the tag scheme', () => {
   let reported: Map<string, string[]>;
   const rulesFor = (name: string, source: string) =>

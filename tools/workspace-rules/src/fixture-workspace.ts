@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { WORKSPACE_ROOT } from './workspace';
+import { runBun, WORKSPACE_ROOT } from './workspace';
 
 // Builds a throwaway Nx workspace with synthetic libraries, so the real ESLint
 // and the real Nx project graph check the import rules of tag-scheme.mjs.
@@ -18,6 +18,13 @@ export interface FixtureLibrary {
 export interface FixtureImport {
   readonly file: string;
   readonly from: string;
+  /** Source of the file for the specifier; defaults to `export * from '<from>'`. */
+  readonly code?: (specifier: string) => string;
+}
+
+export interface FixtureOptions {
+  /** Folder below the temporary directory that holds the workspace root, e.g. `libs/chat/checkout`. */
+  readonly rootFolder?: string;
 }
 
 const ESLINT_CONFIG = `import nx from '@nx/eslint-plugin';
@@ -56,17 +63,10 @@ function writeWorkspace(root: string, libraries: readonly FixtureLibrary[]): voi
   libraries.forEach((library) => writeLibrary(root, library));
 }
 
-/** Environment without the variables of a surrounding Nx run, so Nx sees the fixture only. */
-function fixtureEnv(): Record<string, string | undefined> {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('NX_')),
-  );
-  return { ...env, NX_DAEMON: 'false', NX_NO_CLOUD: 'true' };
-}
-
+/** Runs a Node script of the real workspace with Bun in the fixture; a crash throws with its stderr. */
 function run(root: string, args: readonly string[]): string {
-  const result = Bun.spawnSync(['bun', ...args], { cwd: root, env: fixtureEnv() });
-  return result.stdout.toString();
+  // ESLint exits with 1 when it reports problems; any other code is a crash.
+  return runBun(root, args, [0, 1]);
 }
 
 interface EslintResult {
@@ -78,11 +78,16 @@ interface EslintResult {
 export function lintFixture(
   libraries: readonly FixtureLibrary[],
   imports: readonly FixtureImport[],
+  { rootFolder = '' }: FixtureOptions = {},
 ): Map<string, string[]> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'taube-bot-boundaries-')));
+  const temporary = realpathSync(mkdtempSync(join(tmpdir(), 'taube-bot-boundaries-')));
+  const root = join(temporary, rootFolder);
   try {
+    mkdirSync(root, { recursive: true });
     writeWorkspace(root, libraries);
-    imports.forEach(({ file, from }) => write(root, file, `export * from '${from}';\n`));
+    imports.forEach(({ file, from, code = (specifier) => `export * from '${specifier}';\n` }) =>
+      write(root, file, code(from)),
+    );
     run(root, ['node_modules/nx/dist/bin/nx.js', 'show', 'projects']);
     const output = run(root, ['node_modules/eslint/bin/eslint.js', '--format', 'json', 'libs']);
     const results = JSON.parse(output) as EslintResult[];
@@ -93,6 +98,6 @@ export function lintFixture(
       ]),
     );
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(temporary, { recursive: true, force: true });
   }
 }
