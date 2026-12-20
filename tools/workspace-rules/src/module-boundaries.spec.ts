@@ -1,0 +1,106 @@
+import { beforeAll, describe, expect, it } from 'bun:test';
+import { type FixtureImport, type FixtureLibrary, lintFixture } from './fixture-workspace';
+
+const BOUNDARIES = '@nx/enforce-module-boundaries';
+const PUBLIC_API = 'taube-bot/domain-public-api';
+const NX_TIMEOUT_MS = 120_000;
+
+const library = (path: string, platform: string): FixtureLibrary => {
+  const [scope, type] = path.split('/');
+  return { path, tags: [`scope:${scope}`, `type:${type}`, `platform:${platform}`] };
+};
+
+const LIBRARIES: readonly FixtureLibrary[] = [
+  library('agents/contracts', 'shared'),
+  library('agents/server-domain', 'server'),
+  library('agents/server-data', 'server'),
+  library('agents/web-feature', 'web'),
+  library('chat/contracts', 'shared'),
+  library('chat/util', 'shared'),
+  library('chat/server-api', 'server'),
+  library('chat/server-domain', 'server'),
+  library('chat/server-data', 'server'),
+  library('chat/web-feature', 'web'),
+  library('chat/web-ui', 'web'),
+  library('chat/web-data-access', 'web'),
+  library('audit/contracts', 'shared'),
+  { path: 'shared/util', tags: ['scope:shared', 'type:util', 'platform:shared'] },
+  { path: 'platform/db', tags: ['scope:platform', 'type:platform', 'platform:server'] },
+];
+
+/** One file per case: `libs/<source>/src/<case>.ts` imports `@taube-bot/<target>`. */
+const imports = (cases: Record<string, readonly [string, string]>): FixtureImport[] =>
+  Object.entries(cases).map(([name, [source, target]]) => ({
+    file: `libs/${source}/src/${name}.ts`,
+    from: `@taube-bot/${target}`,
+  }));
+
+const FORBIDDEN = {
+  'feature-to-other-feature': ['chat/web-feature', 'agents/web-feature'],
+  'ui-to-data-access': ['chat/web-ui', 'chat/web-data-access'],
+  'api-to-data': ['chat/server-api', 'chat/server-data'],
+  'domain-not-in-table': ['chat/server-domain', 'audit/contracts'],
+  'reverse-domain-dependency': ['agents/server-domain', 'chat/contracts'],
+  'server-into-web': ['chat/web-data-access', 'platform/db'],
+  'other-domain-data': ['chat/server-domain', 'agents/server-data'],
+  'cycle-out': ['chat/util', 'chat/contracts'],
+  'cycle-back': ['chat/contracts', 'chat/util'],
+} as const;
+
+const ALLOWED = {
+  'api-to-domain': ['chat/server-api', 'chat/server-domain'],
+  'domain-to-data': ['chat/server-domain', 'chat/server-data'],
+  'domain-to-other-domain': ['chat/server-domain', 'agents/server-domain'],
+  'contracts-of-other-domain': ['chat/web-feature', 'agents/contracts'],
+  'feature-to-ui': ['chat/web-feature', 'chat/web-ui'],
+  'feature-to-data-access': ['chat/web-feature', 'chat/web-data-access'],
+  'feature-to-shared': ['chat/web-feature', 'shared/util'],
+  'data-to-platform': ['chat/server-data', 'platform/db'],
+} as const;
+
+describe('§10.4: import rules of the tag scheme', () => {
+  let reported: Map<string, string[]>;
+  const rulesFor = (name: string, source: string) =>
+    reported.get(`libs/${source}/src/${name}.ts`) ?? ['not linted'];
+
+  beforeAll(() => {
+    reported = lintFixture(LIBRARIES, imports({ ...FORBIDDEN, ...ALLOWED }));
+  }, NX_TIMEOUT_MS);
+
+  it('fails on an import from libs/chat/web-feature into libs/agents/web-feature', () => {
+    const [source] = FORBIDDEN['feature-to-other-feature'];
+    expect(rulesFor('feature-to-other-feature', source)).toContain(BOUNDARIES);
+  });
+
+  it('fails on an import from web-data-access into web-ui', () => {
+    expect(rulesFor('ui-to-data-access', 'chat/web-ui')).toEqual([BOUNDARIES]);
+  });
+
+  it('fails on an import from server-data into server-api', () => {
+    expect(rulesFor('api-to-data', 'chat/server-api')).toEqual([BOUNDARIES]);
+  });
+
+  it('fails on a domain dependency that is not in the table', () => {
+    expect(rulesFor('domain-not-in-table', 'chat/server-domain')).toEqual([BOUNDARIES]);
+    expect(rulesFor('reverse-domain-dependency', 'agents/server-domain')).toEqual([BOUNDARIES]);
+  });
+
+  it('fails on an import of a server library into a web library', () => {
+    expect(rulesFor('server-into-web', 'chat/web-data-access')).toEqual([BOUNDARIES]);
+  });
+
+  it('fails on a cycle', () => {
+    expect(rulesFor('cycle-out', 'chat/util')).toEqual([BOUNDARIES]);
+    expect(rulesFor('cycle-back', 'chat/contracts')).toEqual([BOUNDARIES]);
+  });
+
+  it('fails on another domain reached past its contracts and server-domain', () => {
+    expect(rulesFor('other-domain-data', 'chat/server-domain')).toEqual([PUBLIC_API]);
+  });
+
+  it('allows imports along the rules', () => {
+    for (const [name, [source]] of Object.entries(ALLOWED)) {
+      expect({ name, rules: rulesFor(name, source) }).toEqual({ name, rules: [] });
+    }
+  });
+});

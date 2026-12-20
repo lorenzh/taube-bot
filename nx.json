@@ -42,6 +42,19 @@
     "build": {
       "cache": true,
       "inputs": ["production", "^production"]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{projectRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/workspace-rules/src/*.mjs",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     }
   },
   "generators": {

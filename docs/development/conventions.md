@@ -5,8 +5,8 @@ These rules apply to the app, the server and every library. `bun run check` enfo
 ## TypeScript
 
 - One `tsconfig.base.json` for app and server: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noUnusedLocals`, `noUnusedParameters`.
-- No `any`. Derive types from Zod schemas once Zod is installed.
-- Branded IDs (`AgentId`, `TaubeSessionId`, `RequestId`, `VaultEntryId`) so IDs cannot be mixed up.
+- No `any`. Derive types from Zod schemas.
+- Branded IDs (`AgentId`, `TaubeSessionId`, `RequestId`, `VaultEntryId` in `@taube-bot/shared/contracts`) so IDs cannot be mixed up.
 - Exhaustive `switch` with a `never` check instead of branches for cases that cannot happen.
 - Errors are typed results with codes from a catalog per domain in its `contracts` library, not thrown strings. The server sends codes; the app translates them.
 
@@ -30,9 +30,36 @@ These rules apply to the app, the server and every library. `bun run check` enfo
 
 ## Structure
 
-- New code goes into a library under `libs/<domain>/…` or `libs/shared/…`, not into an app. Apps only wire routes, layout and startup.
-- Each library has one task and one tag pair: `scope:<domain>` and `type:<kind>`. See the dependency rules in [Architecture](architecture.md#dependency-rules).
-- Name every new library in the repository map of [Architecture](architecture.md#repository-map) in the same change.
+- New code goes into a library under `libs/<domain>/…`, `libs/platform/…` or `libs/shared/…`, not into an app. Apps only wire routes, layout and startup.
+- Each library has one task. The import rules are in [Architecture](architecture.md#dependency-rules); `bun run check` enforces them.
+
+### Tags
+
+Every Nx project has exactly three tags, one per dimension. `tools/workspace-rules/src/tag-scheme.mjs` defines them; ESLint builds its import rules from that file and the architecture test checks every `project.json` against it.
+
+| Dimension   | Values                                                                                                                                             | Meaning                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `scope:`    | a domain (`auth`, `agents`, `chat`, …), `shared`, `platform`; for apps, E2E and tools `web`, `server`, `ta`, `tools` (`apps/launcher`: `launcher`) | Who owns the code; decides which domains it may import               |
+| `type:`     | `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util`, `platform`; `app`, `e2e`, `tool`    | What the code is; decides which kinds of library it may import       |
+| `platform:` | `web`, `server`, `shared`                                                                                                                          | Where the code runs: browser, Bun, or both; web and server never mix |
+
+- A domain library lives in `libs/<domain>/<type>` and its folder name is its type. `contracts` is always `platform:shared`, `server-*` always `platform:server`, `web-*` always `platform:web`; `util` and `platform` libraries pick the side they run on.
+- `libs/shared/<name>` has `scope:shared` and the type that fits (`contracts`, `util`, `web-ui`). `libs/platform/<name>` has `scope:platform` and `type:platform`.
+- The path alias is `@taube-bot/` plus the path below `libs/`, for example `@taube-bot/chat/contracts` for `libs/chat/contracts`. The rule `taube-bot/domain-public-api` reads domain and type from it.
+
+### Add a library
+
+1. Copy `libs/shared/contracts` (a TypeScript library without Angular) to `libs/<domain>/<type>`. For an Angular library run `bun nx g @nx/angular:library --directory=libs/<domain>/<type> --name=<domain>-<type> --importPath=@taube-bot/<domain>/<type> --tags=scope:<domain>,type:<type>,platform:web --unitTestRunner=none` (preview with `--dry-run`), remove the sample component and add `typecheck` and `test` targets like `apps/web` (the generator's `vitest-angular` option needs a buildable library).
+2. In `project.json` set `name` to `<domain>-<type>` (`shared-<name>`, `platform-<name>`), fix `sourceRoot` and the paths in the targets, and set the three tags. Every library has the targets `lint` (inferred), `typecheck` and `test`. TypeScript libraries test with `bun test`; Angular libraries with Vitest like `apps/web`.
+3. `tsconfig.lib.json` type-checks the library code with neither DOM nor Bun types, so code for `platform:shared` cannot use either; `tsconfig.json` adds Bun types for the tests and lets Bun resolve the path aliases. A `platform:web` library adds `"dom"` to `lib`.
+4. Add the path alias to `tsconfig.base.json`: `"@taube-bot/<domain>/<type>": ["./libs/<domain>/<type>/src/index.ts"]`. Export the public API from `src/index.ts` only.
+5. Add a row to the repository map in [Architecture](architecture.md#repository-map) with path, status `exists`, tags and content. A new dependency between domains also needs a row in its dependency table and in `DOMAIN_DEPENDENCIES` of `tag-scheme.mjs`.
+6. Run `bun run check` and `bun run test`; `bun nx test workspace-rules` names any project that breaks the scheme or is missing from the map.
+
+### Results and errors
+
+- Shared types and helpers live in `@taube-bot/shared/contracts`: branded IDs (`brandedId`, `AgentId`, …), `Result` with `ok()` and `err()`, `parseInput()` for input from outside, and the `ErrorCatalog` type.
+- A domain's error codes are an `as const` object in its `contracts` library, in an `error-codes.constants.ts` file: `export const CHAT_ERROR = { notFound: 'chat.not-found' } as const satisfies ErrorCatalog<'chat'>;`. Every code starts with the domain name. Functions return `Result<Value, ErrorCode<typeof CHAT_ERROR>>`.
 
 ## Angular
 
