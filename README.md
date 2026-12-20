@@ -14,11 +14,11 @@ A self-hosted AI assistant for a single user. It runs on a Linux host with Docke
 
 ## Stack
 
-Nx workspace with Bun · Angular (zoneless, signals) · Hono on Bun · Vitest, `bun:test` and Playwright · ESLint and Prettier.
+Nx workspace on Bun (no Node.js) · Angular (zoneless, signals) · Hono on Bun · Vitest, `bun:test` and Playwright · ESLint and Prettier.
 
 ## Start
 
-Requirements: [Bun](https://bun.sh) (version in `package.json`) and Node.js 22.
+Requirements: [Bun](https://bun.sh) (version in `package.json`). Node.js is not needed: `bunfig.toml` runs Nx, Angular and Playwright on Bun.
 
 ```sh
 bun install --frozen-lockfile

@@ -6,6 +6,7 @@ Taube Bot is a self-hosted AI assistant for one user. It runs on a Linux host wi
 
 - Use **Bun** (version in `package.json` `packageManager`): `bun install --frozen-lockfile`
 - Nx runs every task. Call it as `bun nx …`.
+- Bun is the only runtime. `bunfig.toml` (`[run] bun = true`) runs Nx, the Angular builder, Vitest and Playwright on Bun even where Node is installed; do not add Node-only steps or `node` calls.
 
 ## Commands
 

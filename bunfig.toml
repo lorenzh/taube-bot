@@ -1,3 +1,7 @@
+# Run package scripts and tool binaries (nx, ng, playwright) on Bun, not Node.
+[run]
+bun = true
+
 # `bun test` only runs the server tests; the web app uses Vitest through `nx test web`.
 [test]
 root = "apps/server"
