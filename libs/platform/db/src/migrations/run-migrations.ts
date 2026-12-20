@@ -1,8 +1,15 @@
-import { SQLiteError, type Database as SqliteClient } from 'bun:sqlite';
-import { ok, type Err, type Ok } from '@taube-bot/shared/contracts';
-import { DB_ERROR, type DbErrorCode } from '../error-codes.constants';
+import type { Database as SqliteClient } from 'bun:sqlite';
+import { ok, type Ok } from '@taube-bot/shared/contracts';
+import { DB_ERROR } from '../error-codes.constants';
 import type { Database } from '../open-database';
 import { backUpBeforeMigration } from './backup';
+import {
+  attempt,
+  ForeignKeyViolation,
+  MIGRATION_STEP,
+  migrationFailure,
+  type MigrationFailure,
+} from './migration-failure';
 import { readMigrationFiles, type MigrationFile } from './migration-files';
 
 export interface MigrationOptions {
@@ -20,50 +27,50 @@ export interface MigrationReport {
   readonly backupFile: string | null;
 }
 
-export interface MigrationFailure extends Err<DbErrorCode> {
-  /** Tag of the migration that failed. */
-  readonly migration: string;
-  /** SQLite error code, e.g. `SQLITE_ERROR`. */
-  readonly cause: string;
-  readonly backupFile: string;
-}
-
 export type MigrationOutcome = Ok<MigrationReport> | MigrationFailure;
 
-// Same table and columns as Drizzle's own migrator, so either can continue the other's work.
+// Same table, columns and rows as Drizzle's own migrator, so either can continue the other's work.
 const MIGRATIONS_TABLE = '__drizzle_migrations';
 const CREATE_MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS ${MIGRATIONS_TABLE} (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)`;
-const FOREIGN_KEY_CAUSE = 'SQLITE_CONSTRAINT_FOREIGNKEY';
 
-/** Thrown inside the transaction when a migration leaves rows that point to missing rows. */
-class ForeignKeyViolation extends Error {}
-
-function lastAppliedAt(client: SqliteClient): number | undefined {
+/**
+ * Hashes of the applied migrations. Pending means "hash not applied", not "newer than the
+ * last one": a migration generated earlier on another branch may be merged later.
+ */
+function appliedHashes(client: SqliteClient): Set<string> {
   const table = client
     .query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
     .get(MIGRATIONS_TABLE);
-  if (table === null) return undefined;
-  const last = client
-    .query<{ created_at: number }, []>(
-      `SELECT created_at FROM ${MIGRATIONS_TABLE} ORDER BY created_at DESC LIMIT 1`,
-    )
-    .get();
-  return last === null ? undefined : Number(last.created_at);
+  if (table === null) return new Set();
+  const rows = client.query<{ hash: string }, []>(`SELECT hash FROM ${MIGRATIONS_TABLE}`).all();
+  return new Set(rows.map(({ hash }) => hash));
 }
 
-function applyMigration(client: SqliteClient, migration: MigrationFile): void {
+/** Rows whose parent row is missing, one string each, to compare before and after. */
+function foreignKeyViolations(client: SqliteClient): Set<string> {
+  return new Set(
+    client
+      .query('PRAGMA foreign_key_check')
+      .all()
+      .map((row) => JSON.stringify(row)),
+  );
+}
+
+/** Fails only on violations the migration added, so old orphan rows do not block every update. */
+function applyMigration(
+  client: SqliteClient,
+  migration: MigrationFile,
+  knownViolations: ReadonlySet<string>,
+): void {
   for (const statement of migration.statements) client.run(statement);
-  if (client.query('PRAGMA foreign_key_check').all().length > 0) throw new ForeignKeyViolation();
+  const violations = [...foreignKeyViolations(client)];
+  if (violations.some((violation) => !knownViolations.has(violation))) {
+    throw new ForeignKeyViolation();
+  }
   client.run(`INSERT INTO ${MIGRATIONS_TABLE} (hash, created_at) VALUES (?, ?)`, [
     migration.hash,
     migration.when,
   ]);
-}
-
-function causeOf(error: unknown): string {
-  if (error instanceof ForeignKeyViolation) return FOREIGN_KEY_CAUSE;
-  if (error instanceof SQLiteError) return error.code ?? error.name;
-  throw error;
 }
 
 function applyAll(
@@ -71,23 +78,26 @@ function applyAll(
   pending: readonly MigrationFile[],
   backupFile: string,
 ): MigrationOutcome {
-  let current = '';
+  let step: string = MIGRATION_STEP.setup;
   // Table rebuilds drop and recreate tables that others refer to, and SQLite ignores
   // `PRAGMA foreign_keys` inside a transaction; so switch it off around the transaction
   // and check the keys after each migration instead (https://sqlite.org/lang_altertable.html).
   client.run('PRAGMA foreign_keys = OFF');
   try {
-    client.transaction(() => {
-      client.run(CREATE_MIGRATIONS_TABLE);
-      for (const migration of pending) {
-        current = migration.tag;
-        applyMigration(client, migration);
-      }
-    })();
+    client
+      .transaction(() => {
+        client.run(CREATE_MIGRATIONS_TABLE);
+        const knownViolations = foreignKeyViolations(client);
+        for (const migration of pending) {
+          step = migration.tag;
+          applyMigration(client, migration, knownViolations);
+        }
+        step = MIGRATION_STEP.commit;
+      })
+      .immediate();
     return ok({ applied: pending.map(({ tag }) => tag), backupFile });
   } catch (error) {
-    const cause = causeOf(error);
-    return { ok: false, code: DB_ERROR.migrationFailed, migration: current, cause, backupFile };
+    return migrationFailure(DB_ERROR.migrationFailed, step, error, backupFile);
   } finally {
     client.run('PRAGMA foreign_keys = ON');
   }
@@ -95,16 +105,22 @@ function applyAll(
 
 /**
  * Applies pending migrations at server start (spec §10.4, §14.2): first a copy of the
- * database with `VACUUM INTO`, then all pending migrations in one transaction. When one
- * fails, the transaction rolls back and the database stays as it was.
+ * database with `VACUUM INTO`, then all pending migrations in journal order in one
+ * transaction. When one fails, the transaction rolls back and the database stays as it
+ * was. Every failure comes back as a result, so the server can report it on `/api/health`.
  */
 export function runMigrations(db: Database, options: MigrationOptions): MigrationOutcome {
   const client = db.$client;
-  const appliedAt = lastAppliedAt(client);
-  const pending = readMigrationFiles(options.migrationsFolder).filter(
-    ({ when }) => appliedAt === undefined || when > appliedAt,
-  );
+  const files = attempt(() => readMigrationFiles(options.migrationsFolder));
+  if (!files.ok) {
+    return migrationFailure(DB_ERROR.migrationsUnreadable, MIGRATION_STEP.read, files.error, null);
+  }
+  const applied = appliedHashes(client);
+  const pending = files.value.filter(({ hash }) => !applied.has(hash));
   if (pending.length === 0) return ok({ applied: [], backupFile: null });
-  const backupFile = backUpBeforeMigration(client, options.backupDir, options.now());
-  return applyAll(client, pending, backupFile);
+  const backup = attempt(() => backUpBeforeMigration(client, options.backupDir, options.now()));
+  if (!backup.ok) {
+    return migrationFailure(DB_ERROR.backupFailed, MIGRATION_STEP.backup, backup.error, null);
+  }
+  return applyAll(client, pending, backup.value);
 }
