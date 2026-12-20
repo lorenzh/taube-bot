@@ -52,4 +52,29 @@ describe('createLogger', () => {
 
     expect(JSON.parse(lines[0] ?? '').error).toEqual({ name: 'RangeError', message: 'too big' });
   });
+
+  it('§10.4: writes a fallback line for a cyclic field instead of throwing', () => {
+    const { lines, logger } = setup();
+    const cyclic: Record<string, unknown> = {};
+    cyclic['self'] = cyclic;
+
+    logger.info('state changed', { cyclic });
+
+    expect(lines.map((line) => JSON.parse(line))).toEqual([
+      {
+        level: 'info',
+        time: '2026-03-01T10:00:00.000Z',
+        msg: 'state changed',
+        logError: 'fields could not be serialized',
+      },
+    ]);
+  });
+
+  it('§10.4: writes a fallback line for a BigInt field instead of throwing', () => {
+    const { lines, logger } = setup();
+
+    logger.warn('counter', { total: 10n });
+
+    expect(JSON.parse(lines[0] ?? '').logError).toBe('fields could not be serialized');
+  });
 });

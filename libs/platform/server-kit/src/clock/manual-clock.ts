@@ -2,7 +2,7 @@ import type { Clock } from './clock';
 
 /** A clock for tests: time stands still until `advance` moves it. */
 export interface ManualClock extends Clock {
-  /** Moves time forward and runs every timer that falls due, earliest first. */
+  /** Moves time forward (never back) and runs every timer that falls due, earliest first. */
   advance(ms: number): void;
 }
 
@@ -33,7 +33,8 @@ export function createManualClock(start: Date): ManualClock {
   return {
     now: () => new Date(current),
     setTimer(callback, delayMs) {
-      const timer = { id: nextId++, dueAt: current + delayMs, callback };
+      // Like `setTimeout`, a negative delay counts as 0, so time never runs backwards.
+      const timer = { id: nextId++, dueAt: current + Math.max(0, delayMs), callback };
       pending.push(timer);
       return {
         cancel() {
@@ -45,6 +46,9 @@ export function createManualClock(start: Date): ManualClock {
       };
     },
     advance(ms) {
+      if (ms < 0) {
+        throw new RangeError('A clock cannot go back in time');
+      }
       const target = current + ms;
       for (let due = takeNextDue(pending, target); due; due = takeNextDue(pending, target)) {
         // Inside a callback the clock shows the moment the timer was due.

@@ -59,4 +59,21 @@ describe('createManualClock', () => {
 
     expect(fired).toEqual([]);
   });
+
+  it('§13: fires a timer with a negative delay at the current time, like setTimeout', () => {
+    const clock = createManualClock(START);
+    const seen: string[] = [];
+    clock.setTimer(() => seen.push(clock.now().toISOString()), -500);
+
+    clock.advance(100);
+
+    expect(seen).toEqual(['2026-03-01T10:00:00.000Z']);
+    expect(clock.now().toISOString()).toBe('2026-03-01T10:00:00.100Z');
+  });
+
+  it('§13: refuses to advance by a negative amount', () => {
+    const clock = createManualClock(START);
+
+    expect(() => clock.advance(-1)).toThrow(RangeError);
+  });
 });

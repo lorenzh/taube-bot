@@ -34,6 +34,15 @@ function serializeValue(_key: string, value: unknown): unknown {
   return value instanceof Error ? { name: value.name, message: value.message } : value;
 }
 
+/** `JSON.stringify` throws on a cyclic object or a BigInt; a log call must never fail the caller. */
+function serializeLine(line: object, core: object): string {
+  try {
+    return JSON.stringify(line, serializeValue);
+  } catch {
+    return JSON.stringify({ ...core, logError: 'fields could not be serialized' });
+  }
+}
+
 export function createLogger({ level, clock, write }: LoggerOptions): Logger {
   const threshold = LOG_LEVELS.indexOf(level);
   const log = (lineLevel: LogLevel, msg: string, fields: LogFields = {}): void => {
@@ -42,8 +51,7 @@ export function createLogger({ level, clock, write }: LoggerOptions): Logger {
     }
     const core = { level: lineLevel, time: clock.now().toISOString(), msg };
     // The core keys come first in the line and are set again last, so a field cannot overwrite them.
-    const line = { ...core, ...fields, ...core };
-    write(JSON.stringify(line, serializeValue));
+    write(serializeLine({ ...core, ...fields, ...core }, core));
   };
   return {
     debug: (msg, fields) => log('debug', msg, fields),
