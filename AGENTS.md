@@ -28,10 +28,15 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 
 ## External References
 
-| Need                   | File              |
-| ---------------------- | ----------------- |
-| Contributing, PR rules | `CONTRIBUTING.md` |
-| Security policy        | `SECURITY.md`     |
+| Need                                                              | File                               |
+| ----------------------------------------------------------------- | ---------------------------------- |
+| Development guide, commands, CI                                   | `docs/development/README.md`       |
+| Services, rights, container lifecycle, repo map, dependency rules | `docs/development/architecture.md` |
+| Tools and libraries, installed and planned                        | `docs/development/tech-stack.md`   |
+| Code, Angular, server, UI, time and format rules                  | `docs/development/conventions.md`  |
+| Test levels, which tests to write, E2E                            | `docs/development/testing.md`      |
+| Contributing, PR rules                                            | `CONTRIBUTING.md`                  |
+| Security policy                                                   | `SECURITY.md`                      |
 
 ## Structure
 
@@ -57,6 +62,11 @@ Tags: `scope:web`, `scope:server`, `scope:shared` (plus `scope:<domain>` and `ty
 - Tests: write the test first. Test only scenarios that can happen; no tests for impossible inputs and no defensive code for them. Coverage is reported, never a gate.
 - Chrome only: E2E runs desktop Chrome and a Pixel 7 viewport. No Firefox or Safari projects.
 - Use synthetic data in tests, fixtures and screenshots.
+
+## Docs
+
+- Name every new library in the repository map of `docs/development/architecture.md`, and every new dependency between domains in its dependency table, in the same change.
+- Keep `docs/` in step with the code: when a planned part becomes real, change its status there.
 
 ## Not Set Up Yet
 

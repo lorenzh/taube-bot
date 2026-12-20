@@ -35,6 +35,10 @@ bun run test    # unit tests (Vitest for the app, bun:test for the server)
 bun run e2e     # Playwright, Chrome desktop and Pixel 7
 ```
 
+## Documentation
+
+The [docs](docs/README.md) describe the architecture, tech stack, conventions and tests.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Agent and contributor rules are in [AGENTS.md](AGENTS.md). Report security issues as described in [SECURITY.md](SECURITY.md).

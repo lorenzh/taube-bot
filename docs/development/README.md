@@ -1,0 +1,69 @@
+# Development Guide
+
+## Requirements
+
+- [Bun](https://bun.sh) in the version that `package.json` names in `packageManager`.
+- Chrome or Chromium for the E2E tests. Playwright installs its own build with `bunx --bun playwright install chromium`.
+- Node.js is not needed. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angular builder, Vitest and Playwright run on Bun even where Node.js is installed.
+
+## Setup
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+`bun run dev` starts both projects in watch mode:
+
+| Project  | URL                   | Notes                                                               |
+| -------- | --------------------- | ------------------------------------------------------------------- |
+| `web`    | http://localhost:4200 | Angular dev server; `proxy.conf.json` forwards `/api` to the server |
+| `server` | http://localhost:8080 | `bun --watch apps/server/src/main.ts`; `PORT` overrides the port    |
+
+The start page shows whether the server answers on `/api/health`.
+
+## Commands
+
+Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
+
+| Task                             | Command                              |
+| -------------------------------- | ------------------------------------ |
+| Dev mode (app and server)        | `bun run dev`                        |
+| Lint, typecheck and format check | `bun run check`                      |
+| Format all files                 | `bun run format`                     |
+| All unit tests                   | `bun run test`                       |
+| Server unit tests                | `bun nx test server`                 |
+| App unit tests                   | `bun nx test web`                    |
+| E2E tests                        | `bun run e2e`                        |
+| Build app and server binary      | `bun run build`                      |
+| Server binary for Linux on ARM64 | `bun nx build server -c linux-arm64` |
+| Project graph                    | `bun nx graph`                       |
+
+Build output goes to `dist/`: the app to `dist/apps/web`, the server as a single executable to `dist/apps/server/server`.
+
+## Before you propose a change
+
+1. Write the test first (see [Testing](testing.md)).
+2. Run `bun run check`, `bun run test` and `bun run e2e`.
+3. Use a Conventional Commits title: `type(scope)!: description` with `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci` or `chore`. `!` only for breaking changes.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and on every pull request:
+
+1. `bun install --frozen-lockfile`
+2. Playwright's Chromium with system dependencies
+3. `bun nx format:check`
+4. `bun nx run-many -t lint typecheck test build`
+5. `bun nx e2e web-e2e` with `CI=true`
+
+There is no Node.js setup step. Nx caches `build`, `test` and `typecheck` locally.
+
+## Troubleshooting
+
+| Symptom                                                                | Fix                                                              |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Playwright cannot start its browser on a machine with its own Chromium | Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to that browser        |
+| Nx reports a database or `FOREIGN KEY` error after killed processes    | `bun nx reset`                                                   |
+| `nx format:check` fails without a `main` branch                        | Run it inside the git checkout; Nx compares against `main`       |
+| Port 8080 or 4200 is busy                                              | Stop the old dev server; locally Playwright reuses a running one |
