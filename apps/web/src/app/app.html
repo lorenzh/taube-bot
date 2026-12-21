@@ -4,7 +4,7 @@
   >
     <div class="mx-auto flex h-14 w-full max-w-2xl items-center gap-2 px-4">
       <h1 class="flex-1 text-lg font-semibold">
-        <a routerLink="/">Taube Bot</a>
+        <a routerLink="/">{{ 'app.title' | transloco }}</a>
       </h1>
       <a
         hlmBtn
@@ -12,7 +12,7 @@
         size="icon"
         class="size-11"
         routerLink="/settings"
-        aria-label="Einstellungen"
+        [attr.aria-label]="'app.settings' | transloco"
       >
         <ng-icon name="lucideSettings" aria-hidden="true" />
       </a>

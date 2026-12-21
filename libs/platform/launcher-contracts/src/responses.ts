@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { ContainerName } from './container-name';
 import { ExecId } from './exec-id';
 import { Role } from './requests';

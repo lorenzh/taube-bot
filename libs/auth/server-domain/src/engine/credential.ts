@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /** Body of `/passkey/verify-authentication` and `/passkey/verify-registration`. */
 const CeremonyBody = z.object({ response: z.object({ id: z.string() }) });

@@ -1,5 +1,5 @@
 import { AgentId, VaultEntryId } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import { AuditRecord } from './audit-event';
 import { AUDIT_EVENT_TYPE } from './event-types.constants';
 

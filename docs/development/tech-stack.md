@@ -22,7 +22,7 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 | Spartan ng (brain and helm)       | installed | UI components with the default Spartan theme (neutral), mobile first, dark mode by the `dark` class on `<html>`; helm code in `libs/shared/helm`, settings in `components.json` |
 | ng-icons (Lucide)                 | installed | Icons of the Spartan helm components and the app                                                                                                                                |
 | NgRx Signals                      | planned   | One `signalStore` per domain, `withEntities` for lists, `rxMethod` for the WebSocket                                                                                            |
-| Transloco                         | planned   | i18n at runtime with one build; German first                                                                                                                                    |
+| Transloco (`@jsverse/transloco`)  | installed | i18n at runtime with one build; German start and fallback language, English second; set up in `libs/shared/i18n`, lint against fixed texts with `@angular-eslint/template/i18n` |
 | Angular Service Worker and SwPush | planned   | Installable PWA, app shell cache, web push                                                                                                                                      |
 | date-fns, `@date-fns/tz`          | installed | Date and time formatting with the locale of the chosen language and IANA time zones                                                                                             |
 | `Intl.NumberFormat`               | installed | Number formatting                                                                                                                                                               |
@@ -41,7 +41,7 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 | es-toolkit                | planned   | Small helpers instead of hand-written utilities                                                           |
 | `@losoft/taube/contract`  | planned   | Types of the Taube CLI, in the same version as the CLI in the agent image                                 |
 | Docker Engine API         | installed | The launcher calls API v1.44 over `/var/run/docker.sock` with Bun's `fetch`; exec hijacks a raw socket    |
-| Docker, built on the host | planned   | Images for server, launcher and agent; the agent image is never pulled from a registry                    |
+| Docker, built on the host | installed | Images for server, launcher and agent; the agent image is never pulled from a registry                    |
 
 ## Quality
 

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# taube-bot-setup global|agent (spec §3.4): runs the global setup script
+# (/root/.agents/setup.sh) or the agent's (/workspace/setup.sh). The server starts
+# it through the launcher, enforces the time limit and stores the hash after
+# exit 0. A missing script counts as done.
+set -uo pipefail
+
+case "${1:-}" in
+  global) script=/root/.agents/setup.sh ;;
+  agent) script=/workspace/setup.sh ;;
+  *)
+    echo 'usage: taube-bot-setup global|agent' >&2
+    exit 64
+    ;;
+esac
+
+if [ ! -f "$script" ]; then
+  echo "taube-bot-setup: no $script, nothing to do"
+  exit 0
+fi
+
+cd /workspace && exec bash "$script"

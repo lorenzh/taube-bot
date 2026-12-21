@@ -1,6 +1,7 @@
+import { LAUNCHER_PORT } from '@taube-bot/platform/launcher-contracts';
 import { ipRestriction } from 'hono/ip-restriction';
 import { join } from 'node:path';
-import { z } from 'zod';
+import * as z from 'zod';
 import { SERVER_KIT_ERROR, type ServerKitErrorCode } from '../error-codes.constants';
 import { LOG_LEVELS } from '../logging/logger';
 
@@ -8,6 +9,8 @@ export const DEFAULT_DATA_DIR = '/srv/taube-bot';
 export const DEFAULT_SECRETS_DIR = '/etc/taube-bot/secrets';
 export const DEFAULT_PORT = 8080;
 export const DEFAULT_AGENT_PORT = 8081;
+/** The launcher in the network `control` (spec §8.1). */
+export const DEFAULT_LAUNCHER_URL = `http://launcher:${LAUNCHER_PORT}`;
 /**
  * `migrations/` of the repository, seen from this file, for runs from source. The compiled
  * server binary has no source tree, so production must set `TAUBE_BOT_MIGRATIONS`.
@@ -30,8 +33,8 @@ function isCidr(value: string): boolean {
   }
 }
 
-/** The origin of the public URL, for example `https://bot.example.com`; no path. */
-const publicOrigin = z
+/** An origin such as `https://bot.example.com` or `http://launcher:9000`; no path. */
+const httpOrigin = z
   .url({ protocol: /^https?$/ })
   .refine((value) => {
     const url = new URL(value);
@@ -64,11 +67,14 @@ const envSchema = z
     TAUBE_BOT_DATA: absolutePath.default(DEFAULT_DATA_DIR),
     TAUBE_BOT_SECRETS: absolutePath.default(DEFAULT_SECRETS_DIR),
     TAUBE_BOT_MIGRATIONS: absolutePath.optional(),
+    /** Built web app (`dist/apps/web/browser`); unset in dev mode, where the app's dev server serves it. */
+    TAUBE_BOT_WEB: absolutePath.optional(),
     PORT: port.default(DEFAULT_PORT),
     AGENT_PORT: port.default(DEFAULT_AGENT_PORT),
     AGENT_SUBNET: cidr.optional(),
     EDGE_SUBNET: cidr.optional(),
-    PUBLIC_ORIGIN: publicOrigin.optional(),
+    PUBLIC_ORIGIN: httpOrigin.optional(),
+    LAUNCHER_URL: httpOrigin.default(DEFAULT_LAUNCHER_URL),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   })
   .superRefine((env, context) => {
@@ -93,8 +99,10 @@ const envSchema = z
     dataDir: env.TAUBE_BOT_DATA,
     secretsDir: env.TAUBE_BOT_SECRETS,
     migrationsDir: env.TAUBE_BOT_MIGRATIONS ?? SOURCE_MIGRATIONS_DIR,
+    ...(env.TAUBE_BOT_WEB === undefined ? {} : { webDir: env.TAUBE_BOT_WEB }),
     port: env.PORT,
     agentPort: env.AGENT_PORT,
+    launcherUrl: env.LAUNCHER_URL,
     // Left out when unset: the optional keys must not exist with the value `undefined`.
     ...(env.AGENT_SUBNET === undefined ? {} : { agentSubnet: env.AGENT_SUBNET }),
     ...(env.EDGE_SUBNET === undefined ? {} : { edgeSubnet: env.EDGE_SUBNET }),

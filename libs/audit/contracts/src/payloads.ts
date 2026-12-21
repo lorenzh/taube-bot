@@ -1,5 +1,5 @@
 import { brandedId, VaultEntryId } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import { AUDIT_LIMITS } from './limits.constants';
 import { utf8Length } from './utf8';
 

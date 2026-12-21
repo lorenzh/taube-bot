@@ -1,6 +1,6 @@
 import type { Clock } from '@taube-bot/platform/server-kit';
 import { ok } from '@taube-bot/shared/contracts';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import {
   DockerContainer,
   DockerContainerSummary,

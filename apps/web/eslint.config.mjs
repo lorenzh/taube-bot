@@ -1,5 +1,6 @@
 import nx from '@nx/eslint-plugin';
 import baseConfig from '../../eslint.config.mjs';
+import { noFixedTextConfigs } from '../../tools/workspace-rules/src/template-text.mjs';
 
 const eslintConfig = [
   ...nx.configs['flat/angular'],
@@ -34,6 +35,8 @@ const eslintConfig = [
       '@angular-eslint/template/conditional-complexity': ['error', { maxComplexity: 3 }],
     },
   },
+  // Texts only through Transloco keys (spec §10.4).
+  ...noFixedTextConfigs,
 ];
 
 export default eslintConfig;

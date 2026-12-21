@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { isTimeZone } from './time-zone';
 
 // Device settings "Language and formats" (spec §11.3, E74). Each choice defaults

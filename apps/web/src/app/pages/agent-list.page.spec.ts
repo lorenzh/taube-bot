@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideI18n } from '@taube-bot/shared/i18n';
 import AgentListPage from './agent-list.page';
 import { HEALTH_URL } from './server-status';
 
@@ -8,7 +9,7 @@ describe('AgentListPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AgentListPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideI18n()],
     }).compileComponents();
   });
 
@@ -24,8 +25,8 @@ describe('AgentListPage', () => {
     http.expectOne(HEALTH_URL).flush({ status: 'ok' });
     await fixture.whenStable();
 
-    expect(element.querySelector('[data-testid="server-status"]')?.textContent).toContain(
-      'erreichbar',
+    expect(element.querySelector('[data-testid="server-status"]')?.textContent?.trim()).toBe(
+      'Server: erreichbar',
     );
   });
 
@@ -35,8 +36,8 @@ describe('AgentListPage', () => {
     http.expectOne(HEALTH_URL).flush(null, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
 
-    expect(element.querySelector('[data-testid="server-status"]')?.textContent).toContain(
-      'nicht erreichbar',
+    expect(element.querySelector('[data-testid="server-status"]')?.textContent?.trim()).toBe(
+      'Server: nicht erreichbar',
     );
   });
 });

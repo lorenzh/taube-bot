@@ -24,6 +24,25 @@ const FORMAT_IMPORT_PATHS = [
   { name: '@angular/common', importNames: ANGULAR_FORMATTING, message: USE_FORMAT_FUNCTIONS },
 ];
 
+// Not a format rule, but it lives here because `restrictionRules` owns the options of
+// `no-restricted-syntax` (`no-restricted-imports` cannot allow `import * as z` while it
+// forbids the name `z`): the named `z` export of zod defeats tree-shaking of zod in the app
+// build (initial bundle 852 kB instead of 508 kB). It applies in every project,
+// libs/shared/util included.
+const USE_ZOD_NAMESPACE =
+  "Import zod as a namespace: `import * as z from 'zod'` (docs/development/conventions.md).";
+
+const ZOD_SYNTAX = [
+  {
+    selector: "ImportDeclaration[source.value='zod'] > ImportSpecifier[imported.name='z']",
+    message: USE_ZOD_NAMESPACE,
+  },
+  {
+    selector: "ExportNamedDeclaration[source.value='zod'] > ExportSpecifier[local.name='z']",
+    message: USE_ZOD_NAMESPACE,
+  },
+];
+
 const FORMAT_IMPORT_PATTERNS = [
   {
     group: [
@@ -68,6 +87,7 @@ const FORMAT_PROPERTIES = INTL_FORMATTERS.map((property) => ({
  * restrictions as `extra`; otherwise it silently drops the format rules.
  * `allowFormatting` leaves them out (libs/shared/util only). The ban on test helper
  * imports is included too; `allowTestHelpers` leaves it out (spec files only).
+ * The zod import rule always applies.
  *
  * @param {{ imports?: { paths?: object[], patterns?: object[] }, syntax?: object[], properties?: object[] }} [extra]
  * @param {{ allowFormatting?: boolean, allowTestHelpers?: boolean }} [options]
@@ -96,7 +116,7 @@ export function restrictionRules(
   const hasImports = imports.paths.length + imports.patterns.length > 0;
   return {
     'no-restricted-imports': hasImports ? ['error', imports] : 'off',
-    'no-restricted-syntax': listRule([...format.syntax, ...(extra.syntax ?? [])]),
+    'no-restricted-syntax': listRule([...ZOD_SYNTAX, ...format.syntax, ...(extra.syntax ?? [])]),
     'no-restricted-properties': listRule([...format.properties, ...(extra.properties ?? [])]),
   };
 }

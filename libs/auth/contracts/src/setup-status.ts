@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /**
  * `GET /api/auth/setup`: whether no passkey exists yet. Then the app shows the setup

@@ -1,7 +1,8 @@
 /**
  * `localStorage` key of the settings of this device (§11.3). The value is JSON of the shape
- * `{ "theme": "system" | "light" | "dark" }`; the inline script in apps/web/src/index.html reads
- * the same key before Angular starts. Change both together, and bump the version on a breaking change.
+ * `{ "theme": "system" | "light" | "dark", "language": "de" | "en" }`; the inline script in
+ * apps/web/src/index.html reads the same key before Angular starts. Change both together, and
+ * bump the version on a breaking change.
  */
 export const DEVICE_SETTINGS_KEY = 'taube-bot.device.v1';
 
