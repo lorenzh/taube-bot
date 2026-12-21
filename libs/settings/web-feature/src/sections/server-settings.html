@@ -5,7 +5,11 @@
     </h3>
     <p class="text-muted-foreground px-4 text-sm">{{ 'settings.server.hint' | transloco }}</p>
   </div>
-  @if (store.settings()) {
+  @if(push.status()?.approvals===false){
+  <p data-testid="push-warning" role="status" class="px-4 text-sm">
+    {{'settings.push.warning'|transloco}}
+  </p>
+  } @if (store.settings()) {
   <div class="space-y-2">
     <h4 class="text-muted-foreground px-4 text-sm font-medium">
       {{ 'settings.server.operation' | transloco }}

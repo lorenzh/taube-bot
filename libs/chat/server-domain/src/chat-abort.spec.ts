@@ -24,6 +24,25 @@ async function runningTurn(t: ChatTest, text = 'Half an ans') {
 }
 
 describe('chat aborts', () => {
+  it('§11.6: completion after a real turn notifies once', async () => {
+    const events: string[] = [];
+    test = setupChat({ onAnswer: (_agent, kind) => events.push(kind) });
+    await runningTurn(test);
+    test.fake.finish('run-1');
+    await until(() => answers(test).length === 1);
+    expect(events).toEqual(['finished']);
+  });
+  it('§11.6: a refused login becomes a chat hint and a login notification', async () => {
+    const events: string[] = [];
+    test = setupChat({
+      taube: { authRequired: true },
+      onAnswer: (_agent, kind) => events.push(kind),
+    });
+    test.chat.send(AGENT, { content: 'Hello', mode: 'continue' });
+    await until(() => answers(test).length === 1);
+    expect(answers(test)[0]?.errorCode).toBe(CHAT_ERROR.loginExpired);
+    expect(events).toEqual(['loginExpired']);
+  });
   it('§2.3: "Stopp" stops the run, keeps the text so far and runs the waiting message next', async () => {
     test = setupChat();
     const first = await runningTurn(test);
