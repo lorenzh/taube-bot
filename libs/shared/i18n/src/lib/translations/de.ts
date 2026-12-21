@@ -112,6 +112,27 @@ export const de = {
       'invalid-event': 'Dieses Audit-Ereignis ist ungültig und wurde nicht aufgezeichnet.',
       'secret-field-change': 'Geheime Werte werden nie im Audit aufgezeichnet.',
     },
+    vault: {
+      'not-found': 'Diesen Vault-Eintrag gibt es nicht.',
+      'name-taken': 'Ein Vault-Eintrag mit diesem Namen existiert schon.',
+      'field-name-taken': 'Ein offenes Feld kann nicht wie ein geheimes Feld heißen.',
+      'field-not-found': 'Dieser Eintrag hat kein geheimes Feld mit diesem Namen.',
+      'value-missing': 'Ein geheimer Wert dieses Eintrags fehlt noch.',
+      'key-lost':
+        'Dieser Wert wurde mit einem verlorenen Vault-Schlüssel gespeichert. Bitte neu setzen.',
+      'key-missing': 'Der Vault-Schlüssel fehlt auf dem Server. Der Vault ist nicht verfügbar.',
+      'decrypt-failed': 'Ein gespeicherter Wert ließ sich nicht entschlüsseln. Bitte neu setzen.',
+      'rules-changed':
+        'Der Agent hat Typ, Host, Programme oder offene Felder geändert. Bitte prüfe sie und setze den Wert erneut.',
+      'rules-locked': 'Host, Typ und Programme änderst nach dem Setzen nur du.',
+      'interpreter-not-allowed': 'Nur du kannst eine Shell oder einen Interpreter erlauben.',
+      'interpreter-needs-confirmation':
+        'Bitte bestätige, dass eine Shell oder ein Interpreter diesen Wert nutzen darf.',
+      'entry-limit': 'Dieser Agent hat schon 50 Vault-Einträge.',
+      'daily-limit': 'Dieser Agent hat in 24 Stunden 10 Vault-Einträge angelegt.',
+      'not-requested': 'Nur eine offene Anfrage kann abgelehnt werden.',
+      'agent-not-found': 'Diesen Agent gibt es nicht.',
+    },
     runtime: {
       'memory-over-budget': 'Der Speicher der Container übersteigt das Budget der Agents.',
       'invalid-memory-input': 'Die Speicherangabe ist keine brauchbare Zahl.',

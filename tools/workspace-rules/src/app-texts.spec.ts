@@ -12,6 +12,7 @@ import { TAUBE_ERROR } from '@taube-bot/platform/taube';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
 import { RUNTIME_ERROR } from '@taube-bot/runtime/contracts';
 import { LANGUAGES, SHARED_ERROR } from '@taube-bot/shared/contracts';
+import { VAULT_ERROR } from '@taube-bot/vault/contracts';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,6 +34,8 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/queue/contracts/src/error-codes.constants.ts': QUEUE_ERROR,
   // Answers of the chat API and the codes of failed turns and notices on chat messages.
   'libs/chat/contracts/src/error-codes.constants.ts': CHAT_ERROR,
+  // The vault pages show why a change was refused (spec §5.2).
+  'libs/vault/contracts/src/error-codes.constants.ts': VAULT_ERROR,
   // Memory settings of the runtime are checked while the user edits them.
   'libs/runtime/contracts/src/error-codes.constants.ts': RUNTIME_ERROR,
   // A failed migration stops the server, and /health reports the code (spec §10.4).

@@ -111,6 +111,26 @@ export const en: Messages<typeof de> = {
       'invalid-event': 'This audit event is invalid and was not recorded.',
       'secret-field-change': 'Secret values are never recorded in the audit.',
     },
+    vault: {
+      'not-found': 'This vault entry does not exist.',
+      'name-taken': 'A vault entry with this name already exists.',
+      'field-name-taken': 'An open field cannot take the name of a secret field.',
+      'field-not-found': 'This entry has no secret field of that name.',
+      'value-missing': 'A secret value of this entry is not set yet.',
+      'key-lost': 'This value was saved with a vault key that is gone. Please set it again.',
+      'key-missing': 'The vault key is missing on the server. The vault is unavailable.',
+      'decrypt-failed': 'A stored value could not be decrypted. Please set it again.',
+      'rules-changed':
+        'The agent changed type, host, programs or open fields. Please review them and set the value again.',
+      'rules-locked': 'Only you can change host, type and programs once a value is set.',
+      'interpreter-not-allowed': 'Only you can allow a shell or interpreter.',
+      'interpreter-needs-confirmation':
+        'Please confirm that a shell or interpreter may use this value.',
+      'entry-limit': 'This agent already has 50 vault entries.',
+      'daily-limit': 'This agent created 10 vault entries within 24 hours.',
+      'not-requested': 'Only an open request can be rejected.',
+      'agent-not-found': 'This agent does not exist.',
+    },
     runtime: {
       'memory-over-budget': 'The container memory exceeds the agent budget.',
       'invalid-memory-input': 'The memory input is not a usable number.',

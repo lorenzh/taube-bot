@@ -47,15 +47,22 @@
     {
       "idx": 6,
       "version": "6",
-      "when": 1797829742434,
-      "tag": "0006_chat",
+      "when": 1797827494385,
+      "tag": "0006_vault",
       "breakpoints": true
     },
     {
       "idx": 7,
       "version": "6",
-      "when": 1797829742709,
-      "tag": "0007_deleted_agent_ids",
+      "when": 1797831249179,
+      "tag": "0007_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797831249447,
+      "tag": "0008_deleted_agent_ids",
       "breakpoints": true
     }
   ]

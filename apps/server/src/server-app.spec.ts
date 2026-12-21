@@ -11,11 +11,11 @@ import {
   REALTIME_PATH,
 } from '@taube-bot/platform/realtime/contracts';
 import { createLogger, createManualClock, loadConfig } from '@taube-bot/platform/server-kit';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startDatabase } from './database';
-import { registerDeletionHooks, startServerApp } from './server-app';
+import { agentDeletionHooks, startServerApp } from './server-app';
 
 const PUBLIC_ORIGIN = 'https://bot.example.com';
 let dataDir: string | undefined;
@@ -27,9 +27,17 @@ afterEach(() => {
   if (dataDir !== undefined) rmSync(dataDir, { recursive: true, force: true });
 });
 
-function startServer() {
+/** `vaultKey` writes a synthetic `vault.key`; without it the secrets folder is empty. */
+function startServer({ vaultKey = false } = {}) {
   dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-server-'));
-  const config = loadConfig({ TAUBE_BOT_DATA: dataDir, PUBLIC_ORIGIN });
+  const secretsDir = join(dataDir, 'secrets');
+  mkdirSync(secretsDir);
+  if (vaultKey) writeFileSync(join(secretsDir, 'vault.key'), `${'07'.repeat(32)}\n`);
+  const config = loadConfig({
+    TAUBE_BOT_DATA: dataDir,
+    TAUBE_BOT_SECRETS: secretsDir,
+    PUBLIC_ORIGIN,
+  });
   if (!config.ok) throw new Error(config.issues.join('\n'));
   const clock = createManualClock(new Date('2026-03-01T10:00:00.000Z'));
   const logLines: string[] = [];
@@ -164,18 +172,32 @@ describe('startServerApp', () => {
     expect(archived.status).toBe(200);
   });
 
-  it('§9.1: the chat cleans up first and the queue last when an agent is deleted', async () => {
-    const order: string[] = [];
-    const hook = (name: string) => ({ onAgentDeleted: () => void order.push(name) });
-    const hooks: ((id: never) => unknown)[] = [];
+  it('§1.1: the vault routes refuse a request without a session', async () => {
+    const { app } = startServer({ vaultKey: true });
 
-    registerDeletionHooks(
-      { onDelete: (registered) => void hooks.push(registered) },
-      { queue: hook('queue'), runtime: hook('runtime'), chat: hook('chat') },
-    );
-    for (const registered of hooks) await registered('mira' as never);
+    const response = await createBrowser(app, { origin: PUBLIC_ORIGIN }).get('/api/vault');
 
-    expect(order).toEqual(['chat', 'runtime', 'queue']);
+    expect(response.status).toBe(401);
+  });
+
+  it('§5.4: with vault.key the vault routes answer a signed-in session', async () => {
+    const server = startServer({ vaultKey: true });
+    const { browser } = await signedInBrowser(server);
+
+    const response = await browser.get('/api/vault');
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([]);
+  });
+
+  it('§5.4: without vault.key the vault answers vault.key-missing', async () => {
+    const server = startServer();
+    const { browser } = await signedInBrowser(server);
+
+    const response = await browser.get('/api/vault');
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ code: 'vault.key-missing' });
   });
 
   it('§11.4: the health check stays open', async () => {
@@ -209,5 +231,22 @@ describe('startServerApp', () => {
 
     expect(await client.closed).toBe(REALTIME_CLOSE.sessionEnded);
     expect(client.messages).toEqual([{ kind: 'hello', stream: expect.any(String), seq: 0 }]);
+  });
+});
+
+describe('agent deletion hooks', () => {
+  it('§9.1: runs the chat first, then container and queue, and the vault hook last', () => {
+    const hook = () => ({ onAgentDeleted: () => undefined });
+    const [chat, runtime, queue, vault] = [hook(), hook(), hook(), hook()];
+
+    const hooks = agentDeletionHooks({ queue, vault, runtime, chat });
+
+    expect(hooks).toEqual([
+      chat.onAgentDeleted,
+      runtime.onAgentDeleted,
+      queue.onAgentDeleted,
+      vault.onAgentDeleted,
+    ]);
+    expect(hooks.at(-1)).toBe(vault.onAgentDeleted);
   });
 });
