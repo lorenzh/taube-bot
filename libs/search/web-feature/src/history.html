@@ -1,24 +1,29 @@
 @let chat = value();
 <h2 class="text-xl font-semibold tracking-tight wrap-anywhere">{{ chat.target.name }}</h2>
-@for (line of lines(); track line.id) {
-<article [attr.data-match]="line.selected ? true : null" class="wrap-anywhere">
-  <header
-    class="text-muted-foreground mb-1 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums"
-  >
-    <span
-      >{{ line.label ? (line.label | transloco) : chat.target.name }} · {{ date(line.at) }}</span
+<div class="divide-y border-y">
+  @for (line of lines(); track line.id) {
+  <article [attr.data-match]="line.selected ? true : null" class="space-y-1.5 py-4 wrap-anywhere">
+    <header class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <strong class="min-w-0 text-sm font-semibold"
+        >{{ line.label ? (line.label | transloco) : chat.target.name }}</strong
+      >
+      @if (line.selected) {
+      <span class="bg-primary text-primary-foreground rounded-md px-2 py-0.5 text-xs font-medium"
+        >{{ 'search.match' | transloco }}</span
+      >
+      }
+      <time [attr.datetime]="line.at" class="text-muted-foreground ms-auto text-xs tabular-nums"
+        >{{ date(line.at) }}</time
+      >
+    </header>
+    <p
+      class="whitespace-pre-wrap text-[15px] leading-[23px] [&_mark]:rounded-xs [&_mark]:bg-primary/15 dark:[&_mark]:bg-primary/20"
     >
-    @if (line.fallback) {
-    <span class="text-foreground text-xs font-medium">{{ 'search.match' | transloco }}</span>
-    }
-  </header>
-  <p class="whitespace-pre-wrap text-[15px] leading-[23px]">
-    @for (part of line.parts; track $index) {@if (part.match) {<mark
-      class="bg-primary/15 text-foreground rounded-xs dark:bg-primary/20"
-      >{{ part.text }}</mark
-    >} @else {<span>{{ part.text }}</span>}}
-  </p>
-</article>
-} @if (!chat.target.archived) {
+      <ta-search-text [parts]="line.parts" />
+    </p>
+  </article>
+  }
+</div>
+@if (!chat.target.archived) {
 <a hlmBtn class="h-11" [routerLink]="['/agents',chat.target.agent]">{{'search.open'|transloco}}</a>
 }

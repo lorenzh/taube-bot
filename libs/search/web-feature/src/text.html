@@ -1,0 +1,4 @@
+@for (part of parts(); track $index) { @if (part.match) {<mark
+  class="text-foreground bg-transparent font-semibold"
+  >{{ part.text }}</mark
+>} @else {<span>{{ part.text }}</span>} }

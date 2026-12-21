@@ -11,19 +11,30 @@ test('§11.2: opens the matching message in its conversation', async ({ page }) 
       messages: [
         { role: 'user', text: 'When do we meet?', createdAt },
         { role: 'agent', text: 'Wednesday in Copenhagen', createdAt },
+        { role: 'user', text: 'What time in Copenhagen?', createdAt: '2026-03-01T10:01:00Z' },
+        { role: 'agent', text: 'At noon.', createdAt: '2026-03-01T10:02:00Z' },
       ],
     },
   ]);
   await page.getByRole('link', { name: 'Suche' }).click();
   await page.getByRole('searchbox').fill('Copenhagen');
   await page.getByRole('button', { name: 'Suchen', exact: true }).click();
-  await page
-    .getByRole('button', { name: new RegExp(agent.name) })
-    .first()
-    .click();
+  const hits = page.getByRole('button').filter({ hasText: agent.name });
+  await expect(hits).toHaveCount(2);
+  await expect(hits.locator('mark')).toHaveText(['Copenhagen', 'Copenhagen']);
+  await expect(hits.locator('time')).toHaveCount(2);
+  await hits.filter({ hasText: 'Wednesday in Copenhagen' }).click();
   await expect(page.getByText('When do we meet?')).toBeVisible();
   await expect(page.getByText('Wednesday in Copenhagen')).toBeVisible();
+  const entries = page.locator('ta-search-history article');
+  await expect(entries).toHaveCount(4);
+  await expect(entries.locator('header strong')).toHaveText(['Du', agent.name, 'Du', agent.name]);
+  await expect(entries.locator('time')).toHaveCount(4);
+  await expect(entries.first()).toHaveCSS('border-bottom-width', '1px');
+  await expect(entries.getByText('Treffer', { exact: true })).toHaveCount(1);
+  await expect(entries.locator('mark')).toHaveCount(1);
   const match = page.locator('[data-match]');
+  await expect(match.getByText('Treffer', { exact: true })).toBeVisible();
   await expect(match.locator('mark')).toHaveText(['Copenhagen']);
   await expect(match.locator('p')).toHaveText('Wednesday in Copenhagen');
   await expect(match).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -61,6 +72,7 @@ test.describe('§11.2: sub-agent result', () => {
     await page.getByRole('button', { name: /Reports/ }).click();
     const selected = page.locator('[data-match]');
     await expect(selected.locator('header')).toContainText('Ergebnis eines Sub-Agents');
+    await expect(selected.getByText('Treffer', { exact: true })).toBeVisible();
     await expect(selected.locator('p')).toHaveText(target.excerpt);
     await expect(selected.locator('b')).toHaveCount(0);
     await expect(page.locator('mark')).toHaveText(['Café', 'CAFE']);

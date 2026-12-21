@@ -1,20 +1,33 @@
 <ul class="divide-y">
-  @for(row of rows();track row.id){
+  @for (result of results(); track result.hit.id) { @let row = result.hit;
   <li>
     <button
       type="button"
-      class="hover:bg-muted/60 focus-visible:ring-ring/50 -mx-3 block w-[calc(100%+1.5rem)] space-y-1.5 rounded-lg px-3 py-4 text-start wrap-anywhere outline-none focus-visible:ring-3 focus-visible:ring-inset"
+      class="hover:bg-muted/60 focus-visible:ring-ring/50 -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 py-4 text-start wrap-anywhere outline-none focus-visible:ring-3 focus-visible:ring-inset"
       (click)="pick.emit(row)"
     >
-      <span class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <strong class="min-w-0 font-semibold">{{row.name}}</strong
-        ><span class="text-muted-foreground text-xs tabular-nums">{{date(row.at)}}</span>
+      <span class="min-w-0 flex-1 space-y-1.5">
+        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <strong class="min-w-0 font-semibold">{{ row.name }}</strong>
+          @if (row.archived) {
+          <span class="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs"
+            >{{ 'search.archive' | transloco }}</span
+          >
+          }
+          <time [attr.datetime]="row.at" class="text-muted-foreground ms-auto text-xs tabular-nums"
+            >{{ date(row.at) }}</time
+          >
+        </span>
+        <ta-search-text
+          class="text-muted-foreground block text-[15px] leading-[23px]"
+          [parts]="result.parts"
+        />
       </span>
-      @if(row.archived){<span
-        class="bg-muted text-muted-foreground inline-block rounded-md px-2 py-0.5 text-xs"
-        >{{'search.archive'|transloco}}</span
-      >}
-      <span class="block text-[15px] leading-relaxed">{{row.excerpt}}</span>
+      <ng-icon
+        aria-hidden="true"
+        name="lucideChevronRight"
+        class="text-muted-foreground shrink-0 text-base"
+      />
     </button>
   </li>
   } @empty {

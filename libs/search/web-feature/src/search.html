@@ -33,6 +33,7 @@
   } @if(results();as rows){
   <ta-search-results
     [rows]="rows"
+    [query]="query()"
     [offset]="offset()"
     (pick)="select($event)"
     (find)="find($event)"

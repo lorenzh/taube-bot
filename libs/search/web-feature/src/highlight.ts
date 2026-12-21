@@ -22,3 +22,7 @@ export function highlight(text: string, query: string) {
   if (start < text.length) parts.push({ text: text.slice(start), match: false });
   return parts;
 }
+
+export function previews<T extends { excerpt: string }>(hits: T[], query: string) {
+  return hits.map((hit) => ({ hit, parts: highlight(hit.excerpt, query) }));
+}

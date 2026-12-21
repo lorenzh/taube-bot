@@ -16,7 +16,9 @@ import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
 import { HlmInput } from '@taube-bot/shared/helm/input';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { formatDateTime } from '@taube-bot/shared/util';
-import { highlight } from './highlight';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronRight } from '@ng-icons/lucide';
+import { highlight, previews } from './highlight';
 import { injectFormatSettings } from './format-settings';
 import { type Observable, type Subscription, timeout } from 'rxjs';
 
@@ -37,8 +39,17 @@ const PAGE = 25;
 export const canSearch = (text: string) => /[\p{L}\p{N}]/u.test(text) && text.length <= 160;
 
 @Component({
+  selector: 'ta-search-text',
+  templateUrl: './text.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class SearchText {
+  readonly parts = input.required<ReturnType<typeof highlight>>();
+}
+
+@Component({
   selector: 'ta-search-history',
-  imports: [HlmButton, RouterLink, TranslocoPipe],
+  imports: [SearchText, HlmButton, RouterLink, TranslocoPipe],
   templateUrl: './history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block space-y-3' },
@@ -65,7 +76,6 @@ class History {
         selected,
         parts,
         label: role === 'child' ? 'search.child' : role === 'user' ? 'search.user' : null,
-        fallback: selected && !parts.some((part) => part.match),
       };
     });
   });
@@ -76,13 +86,16 @@ class History {
 }
 @Component({
   selector: 'ta-search-results',
-  imports: [HlmButton, TranslocoPipe],
+  imports: [NgIcon, SearchText, HlmButton, TranslocoPipe],
+  providers: [provideIcons({ lucideChevronRight })],
   host: { class: 'block' },
   templateUrl: './results.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Results {
   readonly rows = input.required<Hit[]>();
+  readonly query = input.required<string>();
+  protected readonly results = computed(() => previews(this.rows(), this.query()));
   readonly offset = input.required<number>();
   readonly pick = output<Hit>();
   readonly find = output<number>();

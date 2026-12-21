@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { highlight } from './highlight';
+import { highlight, previews } from './highlight';
 
 describe('§11.2: text in the selected search result', () => {
   it('marks each complete search term in any order and keeps the original spelling', () => {
@@ -39,4 +39,19 @@ describe('§11.2: text in the selected search result', () => {
       expect(highlight('unrelated', query)).toEqual([{ text: 'unrelated', match: false }]);
     }
   });
+});
+
+it('§11.2: highlights a page of separate excerpts, including repeated and clipped hits', () => {
+  const page = [
+    { excerpt: '… Zürich in the morning' },
+    { excerpt: 'ZURICH – Zürich' },
+    { excerpt: '… other words …' },
+  ];
+  const rows = previews(page, 'zurich');
+  expect(rows.map((row) => row.hit)).toEqual(page);
+  expect(rows.map(({ parts }) => parts.filter((p) => p.match).map((p) => p.text))).toEqual([
+    ['Zürich'],
+    ['ZURICH', 'Zürich'],
+    [],
+  ]);
 });
