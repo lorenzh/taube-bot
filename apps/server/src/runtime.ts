@@ -18,7 +18,10 @@ import { getSystemTimeZone } from '@taube-bot/shared/util';
 
 /** The container control as the server uses it; a stub stands in without a launcher. */
 export type ServerRuntime = ChatRuntime &
-  Pick<ContainerControl, 'isTurnRunning' | 'onAgentDeleted' | 'close' | 'reconcile'>;
+  Pick<
+    ContainerControl,
+    'isTurnRunning' | 'onAgentDeleted' | 'close' | 'reconcile' | 'verifyToken'
+  >;
 
 export interface RuntimeStart {
   readonly db: Database;
@@ -59,6 +62,8 @@ const stoppedRuntime: ServerRuntime = {
   onAgentDeleted: async () => undefined,
   close: () => undefined,
   reconcile: async () => undefined,
+  // No container runs, so no token was ever issued.
+  verifyToken: () => undefined,
 };
 
 /**

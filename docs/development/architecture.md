@@ -306,6 +306,17 @@ Two kinds (spec §11.3), each with its own place to store and its own screen are
 - **Server settings in the app** (`@taube-bot/settings/web-data-access/server`, a second entry point so that the lazy settings route carries it): `ServerSettingsStore` (values, `editable`, `failure`), `ServerSettingsLive` (opens `/ws`, reloads after a gap, tells the store whether the device is connected) and `ServerSettingsApi`. Without a connection or while the browser is offline the area is read-only and shows the last values. The session check of the live connection is provided by `apps/web/src/app/settings.routes.ts`, because a domain may not import the data access of another.
 - **Device settings** (`@taube-bot/settings/web-data-access`): one JSON object in `localStorage` under `taube-bot.device.v1`, checked with a Zod schema field by field (an invalid field falls back to its default, the others stay). `DeviceSettingsStore` holds it; `ThemeStore` and `LanguageStore` read from it. `FormatSettingsStore` (the `FormatSettings` of `@taube-bot/shared/contracts`) is in the entry `/formats`, because the format functions bring date-fns, which the initial bundle must not carry. The chat options `toolCallsCollapsed` and `enterSends` are part of it.
 
+## Agent API and `ta`
+
+`libs/agent-api/{contracts,server-domain,server-api}` and `apps/ta` (spec §4, §8.2). The server mounts the routes at `/agent/v1` on the agent port (`apps/server/src/agent-api.ts`, `src/agent-app.ts`), behind the subnet check; `ta` is the only client.
+
+- **Token:** every route needs `Authorization: Bearer <token>`. A header over 128 characters or with characters outside base64url is refused before it is looked up; the control's `verifyToken` finds the agent by the token's SHA-256. A stopped, deleted or recreated container has no valid token, and without the launcher no token exists at all, so every call is `401 agent-api.unauthorized`.
+- **Rules per route:** a body cap (8 KiB for `notify`, 256 KiB for the vault, 1 KiB where no body is used yet; over it is `413` before reading), strict Zod schemas for body, query and path parameters, `Cache-Control: no-store`, errors as `{"error", "code"}`. No route returns a vault value; `vault run` (T72) is not part of this API yet.
+- **Taube only:** `ta agents …`, `ta global …` and `ta chat history` call `requireTaube` first, so another agent gets `agent-api.forbidden` before its input is read. `ta chat history` cuts each text at 4,000 characters and marks it `truncated`; the proposal commands answer Taube `agent-api.not-available` until the proposals of spec §4.3 exist.
+- **`ta notify`:** at most 30 per agent and hour in a sliding window; a refused call is not counted; sub-agents share their main agent's count. The push domain does not exist yet: the server logs the notification without its text (`startAgentApi`).
+- **Vault audit:** `ta vault list|get|create|update` go to the vault's agent commands with a `TurnKey` that the server derives: the agent's `sent` queue entry gives the turn ID (its request ID) and the Taube session; nothing of the request does. `observeTurnEnds` hooks `markDone` and `markFailed` of the queue, so every end of a turn (run end, "Stopp", time limit, failed dispatch, restart reconcile) flushes the turn's bundle with a link to the turn. Calls made while no turn runs, for example by a sub-agent after the main turn, share one bundle per agent that the next turn's end writes without a link. A server restart loses open bundles.
+- **`ta`:** a Bun binary (`bun nx build ta`, `-c linux-arm64`, `-c linux-x64`; the agent image builds it for its own platform). It reads the token from `/run/taube-bot/token` and the address from `TAUBE_BOT_API` (`http://server:8081`, set in the agent image). It prints one JSON document on stdout, exit 0; a failure is `{"error", "code"}` on stdout with exit 1, a wrong command line exit 2. It validates every answer against the contracts, sends no redirect-followed token, gives up after 30 s and refuses an answer over 8 MiB.
+
 ## Realtime
 
 The server pushes domain events to the app over one WebSocket at `/ws` on the app port (spec §11.5): `libs/platform/realtime/{contracts,server,web}`. The chat publishes its events; the chat pages of the app open the socket (see Chat, app).
@@ -342,7 +353,8 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `apps/web-e2e`             | exists  | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                           |
 | `apps/server`              | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both  |
 | `apps/launcher`            | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                     |
-| `apps/ta`                  | planned | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                             |
+| `apps/ta`                  | exists  | `ta` CLI, compiled with Bun for Linux on ARM64 and x64 (`vault run` follows)                               |
+| `libs/agent-api/*`         | exists  | Agent API for `ta`: container token check, notify limit, vault calls, commands only Taube may use          |
 | `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                            |
 | `libs/audit/*`             | exists  | Append-only audit events and their API                                                                     |
 | `libs/chat/*`              | exists  | Chat of a main agent: sessions, handover, turns, stop; agent list and chat pages of the app                |
@@ -375,14 +387,15 @@ A domain gets only the library types it needs: `contracts`, `server-api`, `serve
 - Apps, E2E and tools (`type:app`, `type:e2e`, `type:tool`) may import every library they wire, within their platform.
 - `libs/launcher/*` holds the Docker client and is private to the launcher: only `apps/launcher` and the launcher libraries import it (`PRIVATE_SCOPES` in `tag-scheme.mjs`). The server and every other app use `libs/platform/launcher-contracts` and the launcher API (spec §1.1).
 
-| Domain      | May depend on                |
-| ----------- | ---------------------------- |
-| `chat`      | `agents`, `queue`, `runtime` |
-| `subagents` | `agents`, `chat`             |
-| `routines`  | `agents`, `chat`             |
-| `vault`     | `audit`                      |
-| `runtime`   | `agents`, `queue`            |
-| `settings`  | `runtime`                    |
-| `search`    | `chat`, `subagents`          |
+| Domain      | May depend on                                          |
+| ----------- | ------------------------------------------------------ |
+| `chat`      | `agents`, `queue`, `runtime`                           |
+| `subagents` | `agents`, `chat`                                       |
+| `routines`  | `agents`, `chat`                                       |
+| `vault`     | `audit`                                                |
+| `runtime`   | `agents`, `queue`                                      |
+| `settings`  | `runtime`                                              |
+| `search`    | `chat`, `subagents`                                    |
+| `agent-api` | `agents`, `audit`, `chat`, `queue`, `runtime`, `vault` |
 
 Add a row here and in `DOMAIN_DEPENDENCIES` of `tools/workspace-rules/src/tag-scheme.mjs` in the same change; the architecture test fails when they differ.
