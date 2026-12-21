@@ -25,7 +25,8 @@ export class PushSettings {
   readonly topics = this.device.settings;
   constructor() {
     if (!this.http) return;
-    void this.initialize();
+    this.busy.set(true);
+    void this.initialize().finally(() => this.busy.set(false));
     effect(() => {
       const sub = this.subscription();
       const current = this.device.settings();

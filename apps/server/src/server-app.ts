@@ -102,14 +102,8 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   return { agents, chat, agentApi };
 }
 
-/**
- * Wires the domains into the app API and the agent API. Every route of the app API sits
- * behind the session check (spec §11.4); only `/api/health` and the login under `/api/auth`
- * stay open. The WebSocket at `/ws` checks the session on upgrade and at every heartbeat
- * (spec §11.5). Every route of the agent API checks the container token (spec §8.2).
- */
-export function startServerApp({ db, config, clock, logger, launcher }: ServerAppStart) {
-  const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
+function startServices({ db, config, clock, logger, launcher }: ServerAppStart) {
+  const { secretsDir, publicOrigin } = config;
   const auth = createAuthDomain({ db, clock, publicOrigin, logger });
   auth.announceSetupToken();
   const guard = requireSession(auth.engine);
@@ -128,20 +122,23 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     subject: publicOrigin,
     onFailure: () => logger.warn('push delivery failed', {}),
   });
-  const shared = {
-    notify: push.notify,
-    db,
-    dataDir,
-    launcher,
-    clock,
-    logger,
-    guard,
-    turns,
-    vault,
-    audit,
-  };
+  return { auth, turns, audit, vault, realtime, settings, push, guard };
+}
+
+/**
+ * Wires the domains into the app API and the agent API. Every route of the app API sits
+ * behind the session check (spec §11.4); only `/api/health` and the login under `/api/auth`
+ * stay open. The WebSocket at `/ws` checks the session on upgrade and at every heartbeat
+ * (spec §11.5). Every route of the agent API checks the container token (spec §8.2).
+ */
+export function startServerApp(start: ServerAppStart) {
+  const { db, config, clock, logger, launcher } = start;
+  const { dataDir, publicOrigin, edgeSubnet, webDir } = config;
+  const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
+  const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
   const { agents, chat, agentApi } = startAgentsAndChat({
     ...shared,
+    notify: push.notify,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });

@@ -21,6 +21,9 @@ async function expectTouchTarget(locator: Locator) {
 test('§11.3: design "Dunkel" stays after a reload and applies before the app renders', async ({
   page,
 }) => {
+  // The cold-load assertions below must intercept the bundle even after the shell was cached.
+  const session = await page.context().newCDPSession(page);
+  await session.send('Network.setBypassServiceWorker', { bypass: true });
   const html = page.locator('html');
   await page.goto('/settings');
   await expect(html).not.toHaveClass(/\bdark\b/);

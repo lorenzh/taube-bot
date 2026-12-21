@@ -6,7 +6,7 @@ const service = {
   remove: () => undefined,
 };
 it('§11.6: requires a session for every operation', async () => {
-  const app = createPushRoutes(service, (c) => c.body(null, 401));
+  const app = createPushRoutes(service, async (c) => c.body(null, 401));
   for (const method of ['GET', 'PUT', 'DELETE'])
     expect((await app.request('/', { method })).status).toBe(401);
 });
