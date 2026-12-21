@@ -157,7 +157,7 @@ function reconcile(control: TurnControl, containers: Promise<void>): Promise<voi
   return control.reconciled.promise;
 }
 
-export function createChatService(ports: ChatDependencies): ChatService {
+function turnControl(ports: ChatDependencies) {
   const deps = { ...ports, publish: checkedPublish(ports.publish, ports.logger) };
   const turns = createTurnRegistry((agentId, error) =>
     deps.logger.error('a chat task failed', { agentId, cause: String(error) }),
@@ -169,6 +169,12 @@ export function createChatService(ports: ChatDependencies): ChatService {
     requestAbort: (agentId, reason) => requestAbort(control, agentId, reason),
     reconciled: { promise: Promise.resolve() },
   };
+  return control;
+}
+
+export function createChatService(ports: ChatDependencies): ChatService {
+  const control = turnControl(ports);
+  const { deps, turns } = control;
   return {
     systemLine: (agent, text) => systemLine(deps, agent, text),
     send: (agentId, input) =>

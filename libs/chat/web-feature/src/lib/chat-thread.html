@@ -27,7 +27,8 @@
   <p class="text-muted-foreground text-center text-sm" data-testid="empty-chat">
     {{ 'chat.history.empty' | transloco }}
   </p>
-  } @if(store.agent()?.id===taube){<ta-proposal-cards />}
+  }
+  <ng-container *ngComponentOutlet="proposals()" />
   <ta-waiting-list
     [entries]="store.waiting()"
     [total]="waitingTotal()"

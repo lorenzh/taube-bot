@@ -44,7 +44,6 @@ import { injectScrollToEnd } from './scroll-end';
 @Component({
   selector: 'ta-chat-thread',
   imports: [
-    ProposalCards,
     ChildView,
 
     NgComponentOutlet,
@@ -63,7 +62,9 @@ export class ChatThread {
   readonly request = input<string>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(ChatStore);
-  protected readonly taube = TAUBE_AGENT_ID;
+  protected readonly proposals = computed(() =>
+    this.store.agent()?.id === TAUBE_AGENT_ID ? ProposalCards : null,
+  );
   protected readonly cards = inject(VAULT_REQUESTS, { optional: true });
   protected readonly cardInputs = computed(() => ({ agent: this.store.agent()?.id }));
   protected readonly format = injectFormatSettings();

@@ -78,7 +78,8 @@ type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'
  * the container control, and every deletion hook runs when an agent is deleted (spec §9.1).
  * The agent API needs both, and the container control for its tokens (spec §8.2).
  */
-function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAndChatStart) {
+function startAgentsAndChat(start: AgentsAndChatStart) {
+  const { vault, audit, turns, launcher, ...rest } = start;
   const { db, dataDir, clock, logger, guard } = rest;
   const { queue } = turns;
   // The control answers once it exists; no turn runs before.
@@ -99,8 +100,19 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
+  const { agentApi, routines } = startCommands(start, agents, chat, proposals.submit);
+  return { agents, chat, agentApi, proposalRoutes, routines };
+}
+
+function startCommands(
+  { vault, audit, turns, launcher, db, clock, logger, guard, notify }: AgentsAndChatStart,
+  agents: ReturnType<typeof startAgents>,
+  chat: ReturnType<typeof startChat>,
+  submitProposal: Parameters<typeof startAgentApi>[0]['submitProposal'],
+) {
+  const { queue } = turns;
   const routines = startRoutines({
-    notify: rest.notify,
+    notify,
     logger,
     db,
     clock,
@@ -113,10 +125,10 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   void chat.ready.then(routines.start);
   const agentApi = startAgentApi({
     routines: routines.command,
-    notify: rest.notify,
+    notify,
     agents: agents.service,
     chat: chat.service,
-    submitProposal: proposals.submit,
+    submitProposal,
     subagents: chat.subagents.summary,
     queue,
     runtime: chat.runtime,
@@ -127,7 +139,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
     clock,
     logger,
   });
-  return { agents, chat, agentApi, proposalRoutes, routines };
+  return { agentApi, routines };
 }
 
 function startServices({ db, config, clock, logger, launcher }: ServerAppStart) {
