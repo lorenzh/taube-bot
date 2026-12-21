@@ -1,5 +1,5 @@
 import type { TaubeSessionId } from '@taube-bot/shared/contracts';
-import type { FailureCause, TurnAbortReason } from './container-status';
+import type { FailureCause, StartId, TurnAbortReason } from './container-status';
 
 /**
  * Work that a transition asks for, as data. The supervisor handles slots, retry timers and
@@ -9,8 +9,11 @@ import type { FailureCause, TurnAbortReason } from './container-status';
 export type ContainerEffect =
   /** Ask the supervisor for one of the `maxRunning` slots (spec §8.4). */
   | { readonly type: 'requestSlot' }
-  /** Create or reuse the container, start it and run Taube configuration and setup. */
-  | { readonly type: 'startContainer' }
+  /**
+   * Create or reuse the container, start it and run Taube configuration and setup. Every
+   * event of this start carries `startId`.
+   */
+  | { readonly type: 'startContainer'; readonly startId: StartId }
   /** Revoke the container token, then stop the container (spec §2.1). */
   | { readonly type: 'stopContainer' }
   /** Send the next queue entry as the main agent's turn. */

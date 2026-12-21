@@ -15,6 +15,15 @@ export interface IdleTracker {
   /** Records activity now and restarts the agent's idle timer (spec §2.1). */
   touch(agentId: AgentId): void;
   lastActivityAt(agentId: AgentId): Date | undefined;
+  /**
+   * Measures every agent again against its current idle time: an agent idle that long
+   * already is reported at once, the others get their timer for the rest.
+   */
+  refresh(): void;
+  /** Takes the last activity stored before a restart and measures it at once (spec §2.4). */
+  restore(agentId: AgentId, lastActivityAt: Date | null): void;
+  /** Drops the last activity; the caller cancels the agent's timers. */
+  forget(agentId: AgentId): void;
 }
 
 /**
@@ -31,7 +40,7 @@ export function createIdleTracker(deps: IdleTrackerDependencies): IdleTracker {
   }
 
   function onTimer(agentId: AgentId, since: Date) {
-    // The agent's idle time may have grown since the timer was set.
+    // The agent's idle time may have changed since the timer was set.
     if (isIdleFor(since, deps.clock.now(), deps.idleMinutesOf(agentId))) {
       deps.onIdle(agentId);
     } else {
@@ -46,5 +55,14 @@ export function createIdleTracker(deps: IdleTrackerDependencies): IdleTracker {
       arm(agentId, now);
     },
     lastActivityAt: (agentId) => lastActivity.get(agentId),
+    refresh() {
+      [...lastActivity].forEach(([agentId, since]) => onTimer(agentId, since));
+    },
+    restore(agentId, lastActivityAt) {
+      if (lastActivityAt === null) return;
+      lastActivity.set(agentId, lastActivityAt);
+      onTimer(agentId, lastActivityAt);
+    },
+    forget: (agentId) => void lastActivity.delete(agentId),
   };
 }

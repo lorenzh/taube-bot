@@ -5,12 +5,19 @@ import { hasActivityBesideTurn } from './from-running';
 export interface EvictionCandidate {
   readonly agentId: AgentId;
   readonly status: ContainerStatus;
-  readonly lastActivityAt: Date;
+  /** `null` when unknown, e.g. restored without one; such an agent makes room last. */
+  readonly lastActivityAt: Date | null;
 }
 
 /** Only a ready container without sub-agents or `vault run` may make room (spec §8.4). */
 function evictable(status: ContainerStatus): boolean {
   return status.state === 'ready' && !hasActivityBesideTurn(status);
+}
+
+/** Whether `candidate` has been idle longer than `current`; unknown activity counts as newest. */
+function idleLonger(candidate: EvictionCandidate, current: EvictionCandidate): boolean {
+  if (candidate.lastActivityAt === null) return false;
+  return current.lastActivityAt === null || candidate.lastActivityAt < current.lastActivityAt;
 }
 
 /**
@@ -22,9 +29,7 @@ export function chooseEviction(candidates: readonly EvictionCandidate[]): AgentI
     .filter(({ status }) => evictable(status))
     .reduce<EvictionCandidate | undefined>(
       (oldest, candidate) =>
-        oldest === undefined || candidate.lastActivityAt < oldest.lastActivityAt
-          ? candidate
-          : oldest,
+        oldest === undefined || idleLonger(candidate, oldest) ? candidate : oldest,
       undefined,
     )?.agentId;
 }

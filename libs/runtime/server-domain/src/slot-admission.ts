@@ -43,29 +43,38 @@ export function nextSlotStep({ waiting, agents, maxRunning }: SlotState): SlotSt
 export interface Admission {
   readonly agents: () => readonly EvictionCandidate[];
   readonly maxRunning: number;
-  /** Applies `evicted` or `slotGranted` to an agent. */
-  readonly apply: (agentId: AgentId, event: { type: 'evicted' | 'slotGranted' }) => void;
+  readonly evict: (agentId: AgentId) => void;
+  readonly grant: (agentId: AgentId) => void;
 }
 
 export interface SlotQueue {
   request(agentId: AgentId): void;
+  forget(agentId: AgentId): void;
   /** Grants free slots and evicts idle agents until no waiting start can go on. */
   admit(admission: Admission): void;
 }
 
+const isWaiting = (status: ContainerStatus) =>
+  status.state === 'starting' && status.phase === 'waiting-for-slot';
+
 /** Starts that wait for a slot, served in the order they asked (spec §8.4). */
 export function createSlotQueue(): SlotQueue {
-  const waiting: AgentId[] = [];
+  let waiting: AgentId[] = [];
+  const nextStep = ({ agents, maxRunning }: Admission) => {
+    const current = agents();
+    // An agent that left `waiting-for-slot` some other way (restored, deleted) waits no more.
+    waiting = waiting.filter((agentId) =>
+      current.some((agent) => agent.agentId === agentId && isWaiting(agent.status)),
+    );
+    return nextSlotStep({ waiting, agents: current, maxRunning });
+  };
   return {
     request: (agentId) => void waiting.push(agentId),
-    admit({ agents, maxRunning, apply }) {
-      for (
-        let step = nextSlotStep({ waiting, agents: agents(), maxRunning });
-        step !== undefined;
-        step = nextSlotStep({ waiting, agents: agents(), maxRunning })
-      ) {
+    forget: (agentId) => void (waiting = waiting.filter((waiter) => waiter !== agentId)),
+    admit(admission) {
+      for (let step = nextStep(admission); step !== undefined; step = nextStep(admission)) {
         if (step.type === 'grant') waiting.shift();
-        apply(step.agentId, { type: step.type === 'grant' ? 'slotGranted' : 'evicted' });
+        (step.type === 'grant' ? admission.grant : admission.evict)(step.agentId);
       }
     },
   };

@@ -4,6 +4,7 @@ import {
   type ContainerEvent,
   type FailureCause,
   type QueueEntryKind,
+  type StartId,
   type StatusOf,
 } from '@taube-bot/runtime/contracts';
 import {
@@ -14,8 +15,6 @@ import {
   unchanged,
   type Transition,
 } from './transition-result';
-
-const START_CONTAINER = { type: 'startContainer' } as const;
 
 /**
  * A failed start stops the container and schedules the next automatic retry; after the
@@ -39,26 +38,54 @@ function onEntry(status: StatusOf<'starting'>, kind: QueueEntryKind): Transition
   return { status, effects: [kind === 'subagent' ? DISCARD_ENTRY : RESET_IDLE] };
 }
 
-export function fromStarting(status: StatusOf<'starting'>, event: ContainerEvent): Transition {
+/** Events that belong to one start and carry its ID (spec §2.2). */
+type StartEvent = Extract<
+  ContainerEvent,
+  { type: 'startProgressed' | 'setupDone' | 'startFailed' | 'containerExited' }
+>;
+
+function onStartEvent(status: StatusOf<'starting'>, event: StartEvent): Transition {
+  // An event of an earlier container, such as its late `die`, says nothing about this start.
+  if (event.startId !== status.startId) return unchanged(status);
   switch (event.type) {
-    case 'slotGranted':
-      return { status: { ...status, phase: 'creating' }, effects: [START_CONTAINER] };
     case 'startProgressed':
       return { status: { ...status, phase: event.phase }, effects: [] };
-    case 'entryQueued':
-      return onEntry(status, event.kind);
     case 'setupDone':
       return {
         status: {
           state: event.nextEntry === null ? 'ready' : 'working',
+          startId: event.startId,
           subagents: [],
           vaultRuns: 0,
         },
         effects: [...nextTurnIf(event.nextEntry !== null), RESET_IDLE],
       };
+    default:
+      return failStart(status.attempt, event.cause);
+  }
+}
+
+/** Only a start that waits gets a slot; a second grant would start the container twice. */
+function onSlotGranted(status: StatusOf<'starting'>, startId: StartId): Transition {
+  return status.phase === 'waiting-for-slot'
+    ? {
+        status: { ...status, phase: 'creating', startId },
+        effects: [{ type: 'startContainer', startId }],
+      }
+    : unchanged(status);
+}
+
+export function fromStarting(status: StatusOf<'starting'>, event: ContainerEvent): Transition {
+  switch (event.type) {
+    case 'slotGranted':
+      return onSlotGranted(status, event.startId);
+    case 'entryQueued':
+      return onEntry(status, event.kind);
+    case 'startProgressed':
+    case 'setupDone':
     case 'startFailed':
     case 'containerExited':
-      return failStart(status.attempt, event.cause);
+      return onStartEvent(status, event);
     default:
       return unchanged(status);
   }

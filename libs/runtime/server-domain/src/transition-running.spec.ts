@@ -4,8 +4,9 @@ import { TaubeSessionId } from '@taube-bot/shared/contracts';
 import { transition } from './transition';
 
 const STOPPED: ContainerStatus = { state: 'stopped' };
-const READY: StatusOf<'ready'> = { state: 'ready', subagents: [], vaultRuns: 0 };
-const WORKING: StatusOf<'working'> = { state: 'working', subagents: [], vaultRuns: 0 };
+const START_ID = 7;
+const READY: StatusOf<'ready'> = { state: 'ready', startId: START_ID, subagents: [], vaultRuns: 0 };
+const WORKING: StatusOf<'working'> = { ...READY, state: 'working' };
 const SUB_A = TaubeSessionId.parse('sub-a');
 const SUB_B = TaubeSessionId.parse('sub-b');
 const SUB_C = TaubeSessionId.parse('sub-c');
@@ -69,7 +70,7 @@ describe('transition in ready', () => {
     (cause) => {
       const subagents = { ...READY, subagents: [SUB_A] };
 
-      expect(transition(subagents, { type: 'containerExited', cause })).toEqual({
+      expect(transition(subagents, { type: 'containerExited', startId: START_ID, cause })).toEqual({
         status: { state: 'error', cause, during: 'run', nextAttempt: null },
         effects: [{ type: 'abortSubagents', subagents: [SUB_A] }, { type: 'stopContainer' }],
       });
@@ -167,7 +168,9 @@ describe('transition in working', () => {
   it('§2: an OOM with three sub-agents aborts turn and sub-agents, without a retry', () => {
     const subagents = { ...WORKING, subagents: [SUB_A, SUB_B, SUB_C] };
 
-    expect(transition(subagents, { type: 'containerExited', cause: 'memory' })).toEqual({
+    expect(
+      transition(subagents, { type: 'containerExited', startId: START_ID, cause: 'memory' }),
+    ).toEqual({
       status: { state: 'error', cause: 'memory', during: 'run', nextAttempt: null },
       effects: [
         { type: 'abortRunningTurn', reason: 'memory' },
@@ -179,7 +182,13 @@ describe('transition in working', () => {
   });
 
   it('§2.1: a container that exits during a turn aborts the turn', () => {
-    expect(transition(WORKING, { type: 'containerExited', cause: 'container-exited' })).toEqual({
+    expect(
+      transition(WORKING, {
+        type: 'containerExited',
+        startId: START_ID,
+        cause: 'container-exited',
+      }),
+    ).toEqual({
       status: { state: 'error', cause: 'container-exited', during: 'run', nextAttempt: null },
       effects: [
         { type: 'abortRunningTurn', reason: 'container-exited' },
@@ -191,6 +200,22 @@ describe('transition in working', () => {
 });
 
 describe('transition with late events', () => {
+  it('§2.1: the late exit of the container before a restart leaves the new one running', () => {
+    expect(
+      transition(READY, { type: 'containerExited', startId: 6, cause: 'container-exited' }),
+    ).toEqual({
+      status: READY,
+      effects: [],
+    });
+  });
+
+  it('§2.4: a vault run end reported twice does not count below zero', () => {
+    expect(transition(READY, { type: 'vaultRunEnded' })).toEqual({
+      status: READY,
+      effects: [{ type: 'resetIdle' }],
+    });
+  });
+
   it('§2.1: the turn end Taube reports after "Stopp" changes nothing', () => {
     expect(transition(READY, { type: 'turnEnded', nextEntry: null })).toEqual({
       status: READY,
@@ -199,7 +224,13 @@ describe('transition with late events', () => {
   });
 
   it('§2.1: the exit event of a container the server stopped changes nothing', () => {
-    expect(transition(STOPPED, { type: 'containerExited', cause: 'container-exited' })).toEqual({
+    expect(
+      transition(STOPPED, {
+        type: 'containerExited',
+        startId: START_ID,
+        cause: 'container-exited',
+      }),
+    ).toEqual({
       status: STOPPED,
       effects: [],
     });

@@ -64,9 +64,11 @@ export function fromRunning(status: RunningStatus, event: ContainerEvent): Trans
     case 'vaultRunStarted':
       return withActivity({ ...status, vaultRuns: status.vaultRuns + 1 });
     case 'vaultRunEnded':
-      return withActivity({ ...status, vaultRuns: status.vaultRuns - 1 });
+      // A snapshot after a restart can report an end the server already counted (§2.4).
+      return withActivity({ ...status, vaultRuns: Math.max(0, status.vaultRuns - 1) });
     case 'containerExited':
-      return failRun(status, event.cause);
+      // The late `die` of the container before a restart is not this container's end.
+      return event.startId === status.startId ? failRun(status, event.cause) : unchanged(status);
     default:
       return unchanged(status);
   }

@@ -3,10 +3,16 @@ import type { ContainerStatus, StatusOf } from '@taube-bot/runtime/contracts';
 import { transition } from './transition';
 
 const STOPPED: ContainerStatus = { state: 'stopped' };
-const WAITING_FOR_SLOT = { state: 'starting', phase: 'waiting-for-slot', attempt: 0 } as const;
-const SETUP = { state: 'starting', phase: 'setup-agent', attempt: 0 } as const;
-const READY: StatusOf<'ready'> = { state: 'ready', subagents: [], vaultRuns: 0 };
-const WORKING: StatusOf<'working'> = { state: 'working', subagents: [], vaultRuns: 0 };
+const WAITING_FOR_SLOT = {
+  state: 'starting',
+  phase: 'waiting-for-slot',
+  attempt: 0,
+  startId: null,
+} as const;
+const START_ID = 7;
+const SETUP = { state: 'starting', phase: 'setup-agent', attempt: 0, startId: START_ID } as const;
+const READY: StatusOf<'ready'> = { state: 'ready', startId: START_ID, subagents: [], vaultRuns: 0 };
+const WORKING: StatusOf<'working'> = { ...READY, state: 'working' };
 
 function startError(nextAttempt: number | null): StatusOf<'error'> {
   return { state: 'error', cause: 'setup-agent', during: 'start', nextAttempt };
@@ -33,30 +39,50 @@ describe('transition from stopped', () => {
 
 describe('transition in starting', () => {
   it('§8.4: a granted slot creates and starts the container', () => {
-    expect(transition(WAITING_FOR_SLOT, { type: 'slotGranted' })).toEqual({
-      status: { state: 'starting', phase: 'creating', attempt: 0 },
-      effects: [{ type: 'startContainer' }],
+    expect(transition(WAITING_FOR_SLOT, { type: 'slotGranted', startId: START_ID })).toEqual({
+      status: { state: 'starting', phase: 'creating', attempt: 0, startId: START_ID },
+      effects: [{ type: 'startContainer', startId: START_ID }],
+    });
+  });
+
+  it('§8.4: a second slot for a start that has one changes nothing', () => {
+    expect(transition(SETUP, { type: 'slotGranted', startId: 8 })).toEqual({
+      status: SETUP,
+      effects: [],
+    });
+  });
+
+  it('§2.2: the exit of an earlier container is no failure of this start', () => {
+    expect(
+      transition(SETUP, { type: 'containerExited', startId: 6, cause: 'container-exited' }),
+    ).toEqual({
+      status: SETUP,
+      effects: [],
     });
   });
 
   it('§2.2: a reported phase becomes the sub-phase', () => {
-    const creating = { state: 'starting', phase: 'creating', attempt: 0 } as const;
+    const creating = { ...SETUP, phase: 'creating' } as const;
 
-    expect(transition(creating, { type: 'startProgressed', phase: 'setup-global' })).toEqual({
-      status: { state: 'starting', phase: 'setup-global', attempt: 0 },
+    expect(
+      transition(creating, { type: 'startProgressed', startId: START_ID, phase: 'setup-global' }),
+    ).toEqual({
+      status: { ...SETUP, phase: 'setup-global' },
       effects: [],
     });
   });
 
   it('§2.1: setup done with an empty queue goes to ready and resets the idle timer', () => {
-    expect(transition(SETUP, { type: 'setupDone', nextEntry: null })).toEqual({
+    expect(transition(SETUP, { type: 'setupDone', startId: START_ID, nextEntry: null })).toEqual({
       status: READY,
       effects: [{ type: 'resetIdle' }],
     });
   });
 
   it('§2.1: setup done with a waiting entry goes to working and runs it', () => {
-    expect(transition(SETUP, { type: 'setupDone', nextEntry: 'message' })).toEqual({
+    expect(
+      transition(SETUP, { type: 'setupDone', startId: START_ID, nextEntry: 'message' }),
+    ).toEqual({
       status: WORKING,
       effects: [{ type: 'runNextTurn' }, { type: 'resetIdle' }],
     });
@@ -85,32 +111,38 @@ describe('transition in starting', () => {
     'login-missing',
     'session-mode-missing',
   ] as const)('§2.2: a start error (%s) stops the container and retries after 30 s', (cause) => {
-    expect(transition(SETUP, { type: 'startFailed', cause })).toEqual({
+    expect(transition(SETUP, { type: 'startFailed', startId: START_ID, cause })).toEqual({
       status: { state: 'error', cause, during: 'start', nextAttempt: 1 },
       effects: [{ type: 'stopContainer' }, { type: 'scheduleRetry', attempt: 1, delayMs: 30_000 }],
     });
   });
 
   it('§2.2: a container that exits while starting is a start error', () => {
-    expect(transition(SETUP, { type: 'containerExited', cause: 'memory' })).toEqual({
+    expect(
+      transition(SETUP, { type: 'containerExited', startId: START_ID, cause: 'memory' }),
+    ).toEqual({
       status: { state: 'error', cause: 'memory', during: 'start', nextAttempt: 1 },
       effects: [{ type: 'stopContainer' }, { type: 'scheduleRetry', attempt: 1, delayMs: 30_000 }],
     });
   });
 
   it('§2.2: the first retry that fails schedules the second after 2 min', () => {
-    const retry = { state: 'starting', phase: 'setup-agent', attempt: 1 } as const;
+    const retry = { ...SETUP, attempt: 1 } as const;
 
-    expect(transition(retry, { type: 'startFailed', cause: 'setup-agent' })).toEqual({
+    expect(
+      transition(retry, { type: 'startFailed', startId: START_ID, cause: 'setup-agent' }),
+    ).toEqual({
       status: startError(2),
       effects: [{ type: 'stopContainer' }, { type: 'scheduleRetry', attempt: 2, delayMs: 120_000 }],
     });
   });
 
   it('§2.2: the second retry that fails sends a push and retries no more', () => {
-    const retry = { state: 'starting', phase: 'setup-agent', attempt: 2 } as const;
+    const retry = { ...SETUP, attempt: 2 } as const;
 
-    expect(transition(retry, { type: 'startFailed', cause: 'setup-agent' })).toEqual({
+    expect(
+      transition(retry, { type: 'startFailed', startId: START_ID, cause: 'setup-agent' }),
+    ).toEqual({
       status: startError(null),
       effects: [{ type: 'stopContainer' }, { type: 'notifyPush', cause: 'setup-agent' }],
     });
@@ -120,7 +152,7 @@ describe('transition in starting', () => {
 describe('transition from error', () => {
   it('§2.2: the scheduled automatic retry starts the container again', () => {
     expect(transition(startError(2), { type: 'retryDue' })).toEqual({
-      status: { state: 'starting', phase: 'waiting-for-slot', attempt: 2 },
+      status: { ...WAITING_FOR_SLOT, attempt: 2 },
       effects: [{ type: 'requestSlot' }, { type: 'resetIdle' }],
     });
   });

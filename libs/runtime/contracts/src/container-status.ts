@@ -27,10 +27,19 @@ export type TurnAbortReason = z.infer<typeof TurnAbortReason>;
 const Attempt = z.int().min(0);
 
 /**
+ * Identifies one start of a container. Events of the start script, the setup and the
+ * launcher carry it, so a late event of an earlier container (such as its `die` after an
+ * idle stop and a quick restart) is not taken for one of the current start.
+ */
+export const StartId = z.int().min(1);
+export type StartId = z.infer<typeof StartId>;
+
+/**
  * What runs beside the main agent's turn and keeps the container from stopping
  * (spec §2.1): sub-agents that run or that Taube queued, and `vault run` calls.
  */
 const RunningContainer = {
+  startId: StartId,
   subagents: z.array(TaubeSessionId).readonly(),
   vaultRuns: z.int().min(0),
 };
@@ -38,7 +47,13 @@ const RunningContainer = {
 /** State of one agent's container as the server keeps and the app shows it (spec §2.1). */
 export const ContainerStatus = z.discriminatedUnion('state', [
   z.object({ state: z.literal('stopped') }),
-  z.object({ state: z.literal('starting'), phase: StartPhase, attempt: Attempt }),
+  z.object({
+    state: z.literal('starting'),
+    phase: StartPhase,
+    attempt: Attempt,
+    /** `null` while the start waits for a slot; the slot comes with the ID. */
+    startId: StartId.nullable(),
+  }),
   z.object({ state: z.literal('ready'), ...RunningContainer }),
   z.object({ state: z.literal('working'), ...RunningContainer }),
   z.object({

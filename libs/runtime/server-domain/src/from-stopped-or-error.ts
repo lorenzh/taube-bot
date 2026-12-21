@@ -11,7 +11,7 @@ const CANCEL_RETRY = { type: 'cancelRetry' } as const;
 
 function startAttempt(attempt: number): Transition {
   return {
-    status: { state: 'starting', phase: 'waiting-for-slot', attempt },
+    status: { state: 'starting', phase: 'waiting-for-slot', attempt, startId: null },
     effects: [REQUEST_SLOT, RESET_IDLE],
   };
 }

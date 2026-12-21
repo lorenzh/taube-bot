@@ -13,6 +13,10 @@ export interface AgentMutex {
   /**
    * Runs `task` once every earlier task of the same agent has settled (spec §2.3: create,
    * start, stop and recreate of a container run under one mutex per agent).
+   *
+   * Not reentrant: a task that calls `run` for its own agent and awaits it waits for itself
+   * forever. A task that never settles blocks every later task of the agent; callers that
+   * must not hang pass `waitTimeoutMs`, and tasks should bound their own calls.
    */
   run<Value>(
     agentId: AgentId,

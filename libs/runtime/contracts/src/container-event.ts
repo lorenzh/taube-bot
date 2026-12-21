@@ -1,5 +1,11 @@
 import type { TaubeSessionId } from '@taube-bot/shared/contracts';
-import type { FailureCause, QueueEntryKind, StartPhase, TurnAbortReason } from './container-status';
+import type {
+  FailureCause,
+  QueueEntryKind,
+  StartId,
+  StartPhase,
+  TurnAbortReason,
+} from './container-status';
 
 /** Causes of a failed start step; a container that exits on its own sends `containerExited`. */
 export type StartFailureCause = Exclude<FailureCause, 'container-exited'>;
@@ -19,14 +25,15 @@ export type ContainerEvent =
   /** A queue entry arrived or, for kind `subagent`, fell due (spec §2.3). */
   | { readonly type: 'entryQueued'; readonly kind: QueueEntryKind }
   /** The slot the agent asked for with `requestSlot` is free (spec §8.4). */
-  | { readonly type: 'slotGranted' }
+  | { readonly type: 'slotGranted'; readonly startId: StartId }
   | {
       readonly type: 'startProgressed';
+      readonly startId: StartId;
       readonly phase: Exclude<StartPhase, 'waiting-for-slot' | 'creating'>;
     }
   /** The start script reported `init-fertig` and both setups finished (spec §2.2). */
-  | { readonly type: 'setupDone'; readonly nextEntry: NextEntry }
-  | { readonly type: 'startFailed'; readonly cause: StartFailureCause }
+  | { readonly type: 'setupDone'; readonly startId: StartId; readonly nextEntry: NextEntry }
+  | { readonly type: 'startFailed'; readonly startId: StartId; readonly cause: StartFailureCause }
   /** The timer of a `scheduleRetry` effect fired. */
   | { readonly type: 'retryDue' }
   /** The user pressed "Erneut versuchen" (spec §2.1). */
@@ -38,7 +45,7 @@ export type ContainerEvent =
       readonly reason: Extract<TurnAbortReason, 'user' | 'time-limit'>;
       readonly nextEntry: NextEntry;
     }
-  | { readonly type: 'containerExited'; readonly cause: ExitCause }
+  | { readonly type: 'containerExited'; readonly startId: StartId; readonly cause: ExitCause }
   /** A sub-agent appeared, queued or running (spec §9.5). */
   | { readonly type: 'subagentStarted'; readonly subagent: TaubeSessionId }
   | { readonly type: 'subagentEnded'; readonly subagent: TaubeSessionId }

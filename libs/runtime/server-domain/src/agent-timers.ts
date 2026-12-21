@@ -7,6 +7,8 @@ export interface AgentTimers {
   /** Sets the agent's timer of this kind and cancels the one it replaces. */
   set(kind: TimerKind, agentId: AgentId, callback: () => void, delayMs: number): void;
   cancel(kind: TimerKind, agentId: AgentId): void;
+  /** Cancels every timer of the agent. */
+  forget(agentId: AgentId): void;
 }
 
 /** At most one timer of each kind per agent. */
@@ -19,6 +21,10 @@ export function createAgentTimers(clock: Clock): AgentTimers {
   };
   return {
     cancel,
+    forget(agentId) {
+      cancel('idle', agentId);
+      cancel('retry', agentId);
+    },
     set(kind, agentId, callback, delayMs) {
       cancel(kind, agentId);
       timers.set(key(kind, agentId), clock.setTimer(callback, delayMs));

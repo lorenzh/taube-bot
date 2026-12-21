@@ -9,6 +9,7 @@ import { createAgentTimers, type AgentTimers } from './agent-timers';
 import type { EvictionCandidate } from './eviction';
 import { createIdleTracker, type IdleTracker } from './idle-tracker';
 import { createSlotQueue, type SlotQueue } from './slot-admission';
+import { createStartIds, type StartIds } from './start-ids';
 import { transition } from './transition';
 
 /**
@@ -38,12 +39,24 @@ export interface ContainerSupervisor {
   dispatch(agentId: AgentId, event: ContainerEvent): void;
   status(agentId: AgentId): ContainerStatus;
   lastActivityAt(agentId: AgentId): Date | undefined;
+  /**
+   * Call after a settings change: a lowered idle time applies at once instead of when the
+   * timer set for the old one fires, and a raised `maxRunning` lets waiting starts go on.
+   */
+  reevaluate(): void;
+  /**
+   * Takes an agent's status and last activity from the database after a server restart
+   * (spec §2.4). Call `reevaluate` once every agent is restored.
+   */
+  restore(agentId: AgentId, status: ContainerStatus, lastActivityAt: Date | null): void;
+  /** Drops a deleted agent: its status, its place in the slot queue and its timers. */
+  forget(agentId: AgentId): void;
 }
 
 const STOPPED: ContainerStatus = { state: 'stopped' };
 const RETRY_DUE: ContainerEvent = { type: 'retryDue' };
-/** Only an agent that never was active lacks a last activity; it is never evictable. */
-const NEVER = new Date(0);
+const IDLE_TIME_REACHED: ContainerEvent = { type: 'idleTimeReached' };
+const EVICTED: ContainerEvent = { type: 'evicted' };
 
 interface OwnEffectParts {
   readonly slots: SlotQueue;
@@ -77,8 +90,35 @@ function candidates(
   return [...statuses].map(([agentId, status]) => ({
     agentId,
     status,
-    lastActivityAt: idle.lastActivityAt(agentId) ?? NEVER,
+    lastActivityAt: idle.lastActivityAt(agentId) ?? null,
   }));
+}
+
+interface RegistryParts extends Omit<OwnEffectParts, 'dispatch'> {
+  readonly statuses: Map<AgentId, ContainerStatus>;
+  readonly startIds: StartIds;
+  readonly admit: () => void;
+}
+
+/** `restore` and `forget`: agents that enter or leave the supervisor without an event. */
+function registry({ statuses, slots, timers, idle, startIds, admit }: RegistryParts) {
+  return {
+    restore(agentId: AgentId, status: ContainerStatus, lastActivityAt: Date | null) {
+      statuses.set(agentId, status);
+      startIds.seen(status);
+      if (status.state === 'starting' && status.phase === 'waiting-for-slot') {
+        slots.request(agentId);
+      }
+      idle.restore(agentId, lastActivityAt);
+    },
+    forget(agentId: AgentId) {
+      statuses.delete(agentId);
+      slots.forget(agentId);
+      timers.forget(agentId);
+      idle.forget(agentId);
+      admit();
+    },
+  };
 }
 
 /**
@@ -88,15 +128,12 @@ function candidates(
 export function createContainerSupervisor(deps: SupervisorDependencies): ContainerSupervisor {
   const statuses = new Map<AgentId, ContainerStatus>();
   const timers = createAgentTimers(deps.clock);
-  const idle = createIdleTracker({
-    clock: deps.clock,
-    timers,
-    idleMinutesOf: deps.idleMinutesOf,
-    onIdle: (agentId) => dispatch(agentId, { type: 'idleTimeReached' }),
-  });
+  const { clock, idleMinutesOf } = deps;
+  const onIdle = (agentId: AgentId) => dispatch(agentId, IDLE_TIME_REACHED);
+  const idle = createIdleTracker({ clock, timers, idleMinutesOf, onIdle });
   const slots = createSlotQueue();
+  const startIds = createStartIds();
   const status = (agentId: AgentId) => statuses.get(agentId) ?? STOPPED;
-
   const handleOwn = ownEffectHandler({ slots, timers, idle, dispatch });
 
   function apply(agentId: AgentId, event: ContainerEvent) {
@@ -110,11 +147,25 @@ export function createContainerSupervisor(deps: SupervisorDependencies): Contain
     }
   }
 
-  function dispatch(agentId: AgentId, event: ContainerEvent) {
-    apply(agentId, event);
-    const agents = () => candidates(statuses, idle);
-    slots.admit({ agents, maxRunning: deps.maxRunning(), apply });
+  function admit() {
+    slots.admit({
+      agents: () => candidates(statuses, idle),
+      maxRunning: deps.maxRunning(),
+      evict: (agentId) => apply(agentId, EVICTED),
+      grant: (agentId) => apply(agentId, { type: 'slotGranted', startId: startIds.next() }),
+    });
   }
 
-  return { dispatch, status, lastActivityAt: idle.lastActivityAt };
+  function dispatch(agentId: AgentId, event: ContainerEvent) {
+    apply(agentId, event);
+    admit();
+  }
+
+  const reevaluate = () => {
+    idle.refresh();
+    admit();
+  };
+  const lastActivityAt = (agentId: AgentId) => idle.lastActivityAt(agentId);
+  const agents = registry({ statuses, slots, timers, idle, startIds, admit });
+  return { dispatch, status, lastActivityAt, reevaluate, ...agents };
 }

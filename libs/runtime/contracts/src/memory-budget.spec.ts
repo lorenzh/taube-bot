@@ -53,19 +53,29 @@ describe('checkMemoryBudget', () => {
 
 describe('largestMemoryPerContainerMib', () => {
   it('§8.4: shows 3 GiB as the largest value for 2 containers on an 8 GB host', () => {
-    expect(largestMemoryPerContainerMib(2, HOST_8GB_BYTES)).toBe(3072);
+    expect(largestMemoryPerContainerMib(2, HOST_8GB_BYTES)).toEqual({ ok: true, value: 3072 });
   });
 
   it('§8.4: shows 6 GiB as the largest value for 1 container on an 8 GB host', () => {
-    expect(largestMemoryPerContainerMib(1, HOST_8GB_BYTES)).toBe(6144);
+    expect(largestMemoryPerContainerMib(1, HOST_8GB_BYTES)).toEqual({ ok: true, value: 6144 });
   });
 
   it('§8.4: rounds down to a 0.5 GiB step', () => {
     // A 16 GB host has a budget of 14 GiB; 14 GiB / 3 is about 4.67 GiB.
-    expect(largestMemoryPerContainerMib(3, HOST_16GB_BYTES)).toBe(4608);
+    expect(largestMemoryPerContainerMib(3, HOST_16GB_BYTES)).toEqual({ ok: true, value: 4608 });
   });
 
   it('§8.4: has no value when even 1.5 GiB per container does not fit', () => {
-    expect(largestMemoryPerContainerMib(2, HOST_4GB_BYTES)).toBeNull();
+    expect(largestMemoryPerContainerMib(2, HOST_4GB_BYTES)).toEqual({ ok: true, value: null });
   });
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    '§8.4: rejects maxRunning %p from a settings form that is being edited',
+    (maxRunning) => {
+      expect(largestMemoryPerContainerMib(maxRunning, HOST_8GB_BYTES)).toEqual({
+        ok: false,
+        code: RUNTIME_ERROR.invalidMemoryInput,
+      });
+    },
+  );
 });

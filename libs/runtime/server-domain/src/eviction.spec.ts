@@ -3,7 +3,7 @@ import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import { chooseEviction } from './eviction';
 
-const READY: ContainerStatus = { state: 'ready', subagents: [], vaultRuns: 0 };
+const READY: ContainerStatus = { state: 'ready', startId: 1, subagents: [], vaultRuns: 0 };
 const MIRA = AgentId.parse('mira');
 const OTTO = AgentId.parse('otto');
 const at = (time: string) => new Date(`2026-03-01T${time}:00.000Z`);
@@ -23,7 +23,7 @@ describe('chooseEviction', () => {
       { agentId: MIRA, status: READY, lastActivityAt: at('10:05') },
       {
         agentId: OTTO,
-        status: { state: 'working', subagents: [], vaultRuns: 0 } as const,
+        status: { state: 'working', startId: 2, subagents: [], vaultRuns: 0 } as const,
         lastActivityAt: at('10:01'),
       },
     ];
@@ -48,11 +48,21 @@ describe('chooseEviction', () => {
     const candidates = [
       {
         agentId: MIRA,
-        status: { state: 'starting', phase: 'setup-agent', attempt: 0 } as const,
+        status: { state: 'starting', phase: 'setup-agent', attempt: 0, startId: 3 } as const,
         lastActivityAt: at('10:01'),
       },
     ];
 
     expect(chooseEviction(candidates)).toBeUndefined();
+  });
+
+  it('§2.4: an agent restored without a last activity makes room only after all others', () => {
+    const candidates = [
+      { agentId: MIRA, status: READY, lastActivityAt: null },
+      { agentId: OTTO, status: READY, lastActivityAt: at('10:05') },
+    ];
+
+    expect(chooseEviction(candidates)).toBe(OTTO);
+    expect(chooseEviction(candidates.slice(0, 1))).toBe(MIRA);
   });
 });

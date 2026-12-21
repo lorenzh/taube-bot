@@ -19,14 +19,21 @@ export function agentBudgetMib(memTotalBytes: number): number {
 }
 
 type BudgetSettings = Pick<RuntimeSettings, 'maxRunning' | 'memoryPerContainerMib'>;
+type InvalidInput = typeof RUNTIME_ERROR.invalidMemoryInput;
+
+const isCount = (value: number) => Number.isInteger(value) && value >= 1;
 
 /** Settings save only when `maxRunning` × memory per container fits the budget (spec §8.4). */
 export function checkMemoryBudget(
   settings: BudgetSettings,
   memTotalBytes: number,
-): Result<{ budgetMib: number }, typeof RUNTIME_ERROR.memoryOverBudget> {
+): Result<{ budgetMib: number }, typeof RUNTIME_ERROR.memoryOverBudget | InvalidInput> {
+  const { maxRunning, memoryPerContainerMib } = settings;
+  if (![maxRunning, memoryPerContainerMib, memTotalBytes].every(isCount)) {
+    return err(RUNTIME_ERROR.invalidMemoryInput);
+  }
   const budgetMib = agentBudgetMib(memTotalBytes);
-  return settings.maxRunning * settings.memoryPerContainerMib <= budgetMib
+  return maxRunning * memoryPerContainerMib <= budgetMib
     ? ok({ budgetMib })
     : err(RUNTIME_ERROR.memoryOverBudget);
 }
@@ -38,8 +45,9 @@ export function checkMemoryBudget(
 export function largestMemoryPerContainerMib(
   maxRunning: number,
   memTotalBytes: number,
-): number | null {
+): Result<number | null, InvalidInput> {
+  if (!isCount(maxRunning) || !isCount(memTotalBytes)) return err(RUNTIME_ERROR.invalidMemoryInput);
   const { min, step } = MEMORY_PER_CONTAINER_MIB;
   const largest = Math.floor(agentBudgetMib(memTotalBytes) / maxRunning / step) * step;
-  return largest >= min ? largest : null;
+  return ok(largest >= min ? largest : null);
 }
