@@ -79,7 +79,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 
 - A new domain, app or tool gets one row in the repository map of `docs/development/architecture.md`, and every new dependency between domains one in its dependency table, in the same change; a new library inside a listed group needs no edit there.
 - A new library ships with its `README.md` (headings Purpose, Public API, Tests; template in `docs/development/lib-readme-template.md`), and a change to its public API updates it. `bun nx test workspace-rules` fails without it.
-- Keep `docs/` in step with the code: when a planned part becomes real, change its status there.
+- Keep `docs/` in step with the code: when a planned part becomes real, remove its `(planned)` mark or change its map row there.
 
 ## Not Set Up Yet
 

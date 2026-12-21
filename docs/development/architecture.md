@@ -113,7 +113,7 @@ stateDiagram-v2
 
 `libs/runtime` holds the state machine as pure logic; the container control (see below) wires it to the queue, the launcher and the database.
 
-- `transition(status, event)` in `@taube-bot/runtime/server-domain` returns the next status and the effects as data (`RuntimeEffect` in `@taube-bot/runtime/contracts`). The spec's states `gestoppt`, `startet`, `bereit`, `arbeitet`, `fehler` are `stopped`, `starting`, `ready`, `working`, `error`. An event that does not apply in a state, such as the exit event of a container the server stopped, changes nothing.
+- `transition(status, event)` in `@taube-bot/runtime/server-domain` returns the next status and the effects as data (`ContainerEffect` in `@taube-bot/runtime/contracts`). The spec's states `gestoppt`, `startet`, `bereit`, `arbeitet`, `fehler` are `stopped`, `starting`, `ready`, `working`, `error`. An event that does not apply in a state, such as the exit event of a container the server stopped, changes nothing.
 - Every start gets a start ID with its slot. `startContainer` carries it, and the events of that start (`startProgressed`, `setupDone`, `startFailed`, `containerExited`) must carry it too; events with another ID are ignored, so the late `die` of a container stopped just before a restart does not fail the new start. The container control decides which start a launcher event belongs to. The supervisor counts start IDs in memory only: the container control stores the last ID in `runtime_containers`, and the restart path (§2.4) passes it back through `restore`, so a new start never repeats the ID of a container that still runs.
 - The queue is an input: events carry the kind of the new entry or of the next waiting one (`message`, `routine`, `subagent`). A `subagent` entry never starts a container; one that falls due while the container is not `ready` or `working` is discarded. When a container fails during a turn, waiting `subagent` entries are discarded too.
 - `ready` and `working` keep the running or queued sub-agents (by Taube session ID, so a snapshot after a restart counts once) and the number of running `vault run` calls, which never drops below zero. Every start, end and new message is activity and resets the idle timer; the idle stop happens only from `ready` with neither.
@@ -135,7 +135,7 @@ Choices where the spec leaves room:
 
 ### Container control
 
-`createContainerControl` (`openContainerControl` on the database) in `@taube-bot/runtime/server-domain` runs the supervisor for every agent and carries out its effects (spec §2, §3.3, §8.2). Other domains send their events through `dispatch` (a new queue entry, turn end, "Stopp", sub-agents, `vault run`, "Erneut versuchen"); the effects it does not carry out itself (`runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `notifyPush`) go to the port `onEffect`, in effect order.
+`createContainerControl` (`openContainerControl` on the database) in `@taube-bot/runtime/server-domain` runs the supervisor for every agent and carries out its effects (spec §2, §3.3, §8.2). Other domains send their events through `dispatch` (a new queue entry, turn end, "Stopp", sub-agents, `vault run`, "Erneut versuchen"); the effects it does not carry out itself (`runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `notifyPush`) go to the port `onEffect`, in effect order. The server does not wire it yet: `apps/server` neither starts the control nor registers its delete hook.
 
 - Starts, stops and forwarded effects of one agent run one after another under its mutex; queue changes (`discardEntry`, `discardWaitingSubagentEntries`) happen at once. Every change stores status and last activity in `runtime_containers` (`libs/runtime/server-data`, no foreign key to `agents`).
 - A start, step by step, each while the start is still the agent's current one: render and write `DATA/global/AGENTS.md`, `setup.sh` and `/workspace/AGENTS.md`; `ensure` (an outdated container that still runs is stopped first) with role, memory of the settings, 2 CPUs, the server time zone and the Claude token once there is one; `start`; wait for `init-done` in `/run/taube-bot/phases.jsonl` (2 min) and pass the report (shared files for the audit, Taube version) to `onInitReport`; write the token; `taube config set …` (spec §10.2); the setup runs of `libs/agents`; then `setupDone` with the kind of the next due queue entry. A failed step ends the start with its cause: `container` (also a failed file write), `memory` for `launcher.budget-exceeded`, `taube-config`, `setup-global` or `setup-agent` (the script that ran last; an agent script over 1 MiB is `setup-agent`). Login and session-mode checks (`login-missing`, `session-mode-missing`) come with the backend logins and the Taube calls.
@@ -212,11 +212,11 @@ The server can write below `DATA`, so a compromised server could replace `worksp
 - Every base image is pinned by version and by the digest of its multi-arch index (linux/amd64 and linux/arm64). Server and launcher run as Bun bundles on `oven/bun` slim; the healthchecks call `/api/health` and the launcher's `GET /host`.
 - Agent image: Debian (`node` trixie slim), tini as PID 1 (`tini -s`, also under the launcher's `--init`), Bun, and pinned build arguments for the Taube CLI, Claude Code, `claude-agent-acp`, Codex, `codex-acp` and Grok, installed globally in `/usr/local` outside the mounted `/root`. `taube-bot-start` writes JSON lines to `/run/taube-bot/phases.jsonl` (`shared-files`, `links`, `cleanup`, `init-done`) and waits; `taube-bot-setup global|agent` runs a setup script. `ta` is added in its own build stage with the `ta` app.
 
-## Sub-agents
+## Sub-agents (planned)
 
 An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It reads which sub-agents run and shows them in two lists, running and finished, each with a title and the last event. Details open a read-only chat.
 
-## Vault
+## Vault (planned)
 
 1. An agent sees and uses only entries assigned to it. Entries it creates are assigned to it.
 2. Only the user sets secret fields, in the app. No agent can set them.
@@ -287,6 +287,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/runtime/*`        | exists  | Container state machine and container control                                                             |
 | `libs/settings/*`       | exists  | Settings of this device (design, language)                                                                |
 | `libs/platform/*`       | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client             |
+| `libs/<domain>/*`       | planned | Domains not built yet: `chat`, `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`     |
 | `libs/shared/*`         | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n                                 |
 | `migrations/`           | folder  | Drizzle migrations as SQL, checked in                                                                     |
 | `images/server`         | folder  | Dockerfile of the server                                                                                  |
