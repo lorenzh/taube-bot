@@ -2,7 +2,8 @@
   <button
     type="button"
     hlmSheetTrigger
-    class="hover:bg-muted focus-visible:ring-ring/50 flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start outline-none focus-visible:ring-3"
+    [disabled]="disabled()"
+    class="hover:bg-muted disabled:text-muted-foreground disabled:hover:bg-transparent focus-visible:ring-ring/50 flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start outline-none focus-visible:ring-3"
   >
     <span class="flex-1">{{ label() }}</span>
     <span class="text-muted-foreground">{{ currentLabel() }}</span>

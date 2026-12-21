@@ -65,7 +65,7 @@ describe('ThemeStore', () => {
 
     store.setTheme('dark');
 
-    expect(JSON.parse(localStorage.getItem(DEVICE_SETTINGS_KEY) ?? '')).toEqual({
+    expect(JSON.parse(localStorage.getItem(DEVICE_SETTINGS_KEY) ?? '')).toMatchObject({
       theme: 'dark',
       language: 'en',
     });

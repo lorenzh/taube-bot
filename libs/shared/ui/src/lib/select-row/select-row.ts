@@ -26,6 +26,8 @@ export class SelectRow<T extends string> {
   readonly label = input.required<string>();
   readonly options = input.required<readonly SelectOption<T>[]>();
   readonly value = model.required<T>();
+  /** Shows the value but opens no sheet, e.g. for settings that are read-only offline (E73). */
+  readonly disabled = input(false);
 
   protected readonly query = signal('');
   protected readonly currentLabel = computed(

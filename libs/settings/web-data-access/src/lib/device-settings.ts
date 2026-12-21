@@ -1,22 +1,42 @@
 import { DEFAULT_FORMAT_PREFERENCES, FormatPreferences } from '@taube-bot/shared/contracts';
 import * as z from 'zod';
-import { DEFAULT_THEME, THEMES } from './device-settings.constants';
+import {
+  DEFAULT_ENTER_SENDS,
+  DEFAULT_THEME,
+  DEFAULT_TOOL_CALLS_COLLAPSED,
+  THEMES,
+} from './device-settings.constants';
+
+const { language, displayTimeZone, dateFormat, timeFormat, numberFormat } = FormatPreferences.shape;
+const FORMAT_DEFAULTS = DEFAULT_FORMAT_PREFERENCES;
 
 /**
- * Settings of this device (§11.3). The language is the one of `FormatPreferences`, which the
- * device later sends with its push subscription. Each field falls back to its default on its
- * own, so an invalid design does not reset the language.
+ * Settings of this device (§11.3). The language and the formats are `FormatPreferences`, which
+ * the device later sends with its push subscription. Each field falls back to its default on
+ * its own, so an invalid design does not reset the language. The shape is flat on purpose: the
+ * inline script of index.html reads `theme` and `language` before Angular starts. A change that
+ * breaks old values bumps `DEVICE_SETTINGS_VERSION`, which moves the storage key.
  */
 const DeviceSettingsSchema = z.object({
   theme: z.enum(THEMES).catch(DEFAULT_THEME),
-  language: FormatPreferences.shape.language.catch(DEFAULT_FORMAT_PREFERENCES.language),
+  language: language.catch(FORMAT_DEFAULTS.language),
+  displayTimeZone: displayTimeZone.catch(FORMAT_DEFAULTS.displayTimeZone),
+  dateFormat: dateFormat.catch(FORMAT_DEFAULTS.dateFormat),
+  timeFormat: timeFormat.catch(FORMAT_DEFAULTS.timeFormat),
+  numberFormat: numberFormat.catch(FORMAT_DEFAULTS.numberFormat),
+  /** Chat: tool calls are folded away unless the user opens them. */
+  toolCallsCollapsed: z.boolean().catch(DEFAULT_TOOL_CALLS_COLLAPSED),
+  /** Chat: Enter sends the message; otherwise it starts a new line. */
+  enterSends: z.boolean().catch(DEFAULT_ENTER_SENDS),
 });
 
 export type DeviceSettings = z.infer<typeof DeviceSettingsSchema>;
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   theme: DEFAULT_THEME,
-  language: DEFAULT_FORMAT_PREFERENCES.language,
+  ...FORMAT_DEFAULTS,
+  toolCallsCollapsed: DEFAULT_TOOL_CALLS_COLLAPSED,
+  enterSends: DEFAULT_ENTER_SENDS,
 };
 
 function parseJson(raw: string): unknown {

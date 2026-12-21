@@ -1,0 +1,16 @@
+{
+  "name": "settings-contracts",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/settings/contracts/src",
+  "tags": ["scope:settings", "type:contracts", "platform:shared"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/settings/contracts" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/settings/contracts/tsconfig.lib.json --noEmit && tsc -p libs/settings/contracts/tsconfig.json --noEmit"
+    }
+  }
+}

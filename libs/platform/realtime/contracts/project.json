@@ -6,7 +6,7 @@
   "tags": ["scope:platform", "type:platform", "platform:shared"],
   "targets": {
     "test": {
-      "command": "bun test --pass-with-no-tests",
+      "command": "bun test",
       "options": { "cwd": "libs/platform/realtime/contracts" }
     },
     "typecheck": {

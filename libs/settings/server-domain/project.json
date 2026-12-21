@@ -1,0 +1,17 @@
+{
+  "name": "settings-server-domain",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/settings/server-domain/src",
+  "tags": ["scope:settings", "type:server-domain", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/settings/server-domain" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/settings/server-domain/tsconfig.lib.json --noEmit && tsc -p libs/settings/server-domain/tsconfig.json --noEmit"
+    }
+  }
+}

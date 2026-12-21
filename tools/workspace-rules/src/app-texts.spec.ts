@@ -10,6 +10,7 @@ import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
 import { TAUBE_ERROR } from '@taube-bot/platform/taube';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
 import { RUNTIME_ERROR } from '@taube-bot/runtime/contracts';
+import { SETTINGS_ERROR } from '@taube-bot/settings/contracts';
 import { LANGUAGES, SHARED_ERROR } from '@taube-bot/shared/contracts';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,8 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/queue/contracts/src/error-codes.constants.ts': QUEUE_ERROR,
   // Memory settings of the runtime are checked while the user edits them.
   'libs/runtime/contracts/src/error-codes.constants.ts': RUNTIME_ERROR,
+  // The settings page shows why a server setting was not saved.
+  'libs/settings/contracts/src/error-codes.constants.ts': SETTINGS_ERROR,
   // A failed migration stops the server, and /health reports the code (spec §10.4).
   'libs/platform/db/src/error-codes.constants.ts': DB_ERROR,
   // The WebSocket closes with `realtime.session-ended` as its reason, which the app shows.

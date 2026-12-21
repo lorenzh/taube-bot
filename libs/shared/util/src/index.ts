@@ -6,6 +6,7 @@ export {
   formatRelative,
   formatTime,
   getSystemTimeZone,
+  listTimeZones,
   resolveDisplayZone,
   type DateInput,
   type NumberOptions,

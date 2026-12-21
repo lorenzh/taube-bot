@@ -62,7 +62,22 @@
       "@taube-bot/platform/taube": ["./libs/platform/taube/src/index.ts"],
       "@taube-bot/platform/server-kit": ["./libs/platform/server-kit/src/index.ts"],
       "@taube-bot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
+      "@taube-bot/settings/contracts": ["./libs/settings/contracts/src/index.ts"],
+      "@taube-bot/settings/server-api": ["./libs/settings/server-api/src/index.ts"],
+      "@taube-bot/settings/server-data": ["./libs/settings/server-data/src/index.ts"],
+      "@taube-bot/settings/server-data/testing": [
+        "./libs/settings/server-data/src/testing/index.ts"
+      ],
+      "@taube-bot/settings/server-domain": ["./libs/settings/server-domain/src/index.ts"],
+      "@taube-bot/settings/web-feature": ["./libs/settings/web-feature/src/index.ts"],
+      "@taube-bot/settings/web-ui": ["./libs/settings/web-ui/src/index.ts"],
       "@taube-bot/settings/web-data-access": ["./libs/settings/web-data-access/src/index.ts"],
+      "@taube-bot/settings/web-data-access/formats": [
+        "./libs/settings/web-data-access/src/formats/index.ts"
+      ],
+      "@taube-bot/settings/web-data-access/server": [
+        "./libs/settings/web-data-access/src/server/index.ts"
+      ],
       "@taube-bot/shared/util": ["./libs/shared/util/src/index.ts"],
       "@taube-bot/shared/helm": ["./libs/shared/helm/src/index.ts"],
       "@taube-bot/shared/helm/sheet": ["./libs/shared/helm/sheet/src/index.ts"],

@@ -1,0 +1,17 @@
+{
+  "name": "settings-server-data",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/settings/server-data/src",
+  "tags": ["scope:settings", "type:server-data", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/settings/server-data" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/settings/server-data/tsconfig.lib.json --noEmit && tsc -p libs/settings/server-data/tsconfig.json --noEmit"
+    }
+  }
+}

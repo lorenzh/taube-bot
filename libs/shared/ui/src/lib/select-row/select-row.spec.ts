@@ -29,12 +29,18 @@ const ZONES: readonly SelectOption[] = [
 
 @Component({
   imports: [SelectRow],
-  template: `<ta-select-row [label]="label" [options]="options()" [(value)]="value" />`,
+  template: `<ta-select-row
+    [label]="label"
+    [options]="options()"
+    [(value)]="value"
+    [disabled]="disabled()"
+  />`,
 })
 class Host {
   readonly label = 'Design';
   readonly options = signal<readonly SelectOption[]>(THEMES);
   readonly value = signal('system');
+  readonly disabled = signal(false);
 }
 
 async function render(options: readonly SelectOption[] = THEMES, value = 'system') {
@@ -72,6 +78,19 @@ describe('SelectRow', () => {
     expect(row.textContent).toContain('Design');
     expect(row.textContent).toContain('Dunkel');
     expect(row.textContent).toContain('›');
+  });
+
+  it('E73, E75: a disabled row shows its value but a tap opens no sheet', async () => {
+    const { fixture, row } = await render(THEMES, 'dark');
+    fixture.componentInstance.disabled.set(true);
+    await fixture.whenStable();
+
+    row.click();
+    await fixture.whenStable();
+
+    expect(row.disabled).toBe(true);
+    expect(row.textContent).toContain('Dunkel');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('E75: a tap opens a bottom sheet with every option and its explanation', async () => {

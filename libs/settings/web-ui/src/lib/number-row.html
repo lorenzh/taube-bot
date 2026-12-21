@@ -1,0 +1,34 @@
+<div class="space-y-1 px-4 py-3">
+  <label class="flex min-h-12 items-center gap-3" [attr.for]="inputId">
+    <span class="flex-1">{{ label() }}</span>
+    <input
+      hlmInput
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      class="h-11 w-24 text-end"
+      [id]="inputId"
+      [value]="draft()"
+      [disabled]="disabled()"
+      [attr.aria-invalid]="invalid()"
+      [attr.aria-describedby]="noteId"
+      (input)="edit($event)"
+      (change)="commit()"
+    />
+    @if (unit()) {
+    <span class="text-muted-foreground w-10">{{ unit() }}</span>
+    }
+  </label>
+  <p
+    [id]="noteId"
+    class="text-sm"
+    [class.text-destructive]="invalid()"
+    [class.text-muted-foreground]="!invalid()"
+  >
+    @if (invalid()) {
+    <span role="alert" data-testid="range-hint"
+      >{{ 'settings.numberRow.range' | transloco: { min: min(), max: max() } }}</span
+    >
+    } @else { {{ description() }} }
+  </p>
+</div>

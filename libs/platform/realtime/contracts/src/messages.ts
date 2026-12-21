@@ -37,12 +37,16 @@ export const ServerMessage = z.discriminatedUnion('kind', [
 ]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
-/** Query of the upgrade request: nothing on the first connect, both values to resume. */
+/**
+ * Query of the upgrade request: nothing on the first connect, both values to resume. The number
+ * is parsed from digits, not with `z.coerce`: that would keep the bigint and date schemas in the
+ * initial bundle of the app, which imports this file.
+ */
 export const ResumeQuery = z.union([
   z.strictObject({}),
   z.strictObject({
     [RESUME_PARAMS.stream]: StreamId,
-    [RESUME_PARAMS.lastSeq]: z.coerce.number().pipe(Seq),
+    [RESUME_PARAMS.lastSeq]: z.string().regex(/^\d+$/).transform(Number).pipe(Seq),
   }),
 ]);
 export type ResumeQuery = z.infer<typeof ResumeQuery>;

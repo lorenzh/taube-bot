@@ -2,6 +2,7 @@ import type { AuthEngine } from '@taube-bot/auth/server-domain';
 import { REALTIME_PATH, type EventCatalog } from '@taube-bot/platform/realtime/contracts';
 import { createRealtimeHub, createRealtimeRoutes } from '@taube-bot/platform/realtime/server';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
+import { SETTINGS_CHANGED, SettingsChanged } from '@taube-bot/settings/contracts';
 
 export { REALTIME_PATH };
 
@@ -9,7 +10,9 @@ export { REALTIME_PATH };
  * Payload schema per event type the app receives. Domains add their events here when they
  * publish them (e.g. the chat's deltas); the app's client gets the same catalog.
  */
-export const APP_EVENTS = {} as const satisfies EventCatalog;
+export const APP_EVENTS = {
+  [SETTINGS_CHANGED]: SettingsChanged,
+} as const satisfies EventCatalog;
 
 export interface RealtimeStart {
   readonly engine: AuthEngine;

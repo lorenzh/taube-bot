@@ -3,6 +3,7 @@ import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/serve
 import { createAgentApp } from './agent-app';
 import { createUnavailableApp } from './app';
 import { startDatabase } from './database';
+import { createHostMemory } from './host-memory';
 import { startServerApp } from './server-app';
 
 const config = loadConfig(process.env);
@@ -25,7 +26,13 @@ if (migration.ok) {
 
 function buildApp() {
   if (!migration.ok) return createUnavailableApp(migration);
-  return startServerApp({ db, config: value, clock, logger });
+  const hostMemoryBytes = createHostMemory({
+    launcherUrl: value.launcherUrl,
+    secretsDir: value.secretsDir,
+    clock,
+    logger,
+  });
+  return startServerApp({ db, config: value, clock, logger, hostMemoryBytes });
 }
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).

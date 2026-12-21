@@ -261,6 +261,15 @@ The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the serv
 - `createQueryBundler()` collects `ta vault list/get` calls per agent, Taube session and turn and writes one "queried" event when the turn ends (one per 256 calls, so none is cut).
 - `createAuditRoutes({ audit, guard })` serves `GET /api/audit` (filters `agentId`, `type`, `vaultEntryId`, `from`, `to`; `cursor`, `limit`; newest first). `apps/server/src/server-app.ts` mounts it at `AUDIT_API_PATH` with `requireSession` as `guard` and marks interrupted runs there before the app takes requests.
 
+## Settings
+
+Two kinds (spec §11.3), each with its own place to store and its own screen areas ("Server" and "This device" on `/settings`, as tabs; the area is the query parameter `area`).
+
+- **Server settings** (`libs/settings/{contracts,server-data,server-domain,server-api}`): idle time (5–120 min), `maxRunning` and memory per container, one row in the table `server_settings` with `CHECK` constraints and a `revision` that grows with each save. `GET` and `PATCH /api/settings/server` answer with `ServerSettingsView` (the settings plus Docker's `MemTotal` from the launcher, or `null` when it is unknown). A change of `maxRunning` or memory is saved only when it fits the agent budget (`runtime.memory-over-budget`, `409`) and refused when the host memory is unknown (`settings.host-unavailable`, `503`); the idle time stays changeable. Changes run one after another, each on what the one before saved. A saved change is published as `settings.changed` through the realtime hub and given to the listeners of other domains.
+- **Reading them from another domain:** `createServerSettings(...)` of `@taube-bot/settings/server-domain` returns a `ServerSettingsService`. `current()` returns the `RuntimeSettings` (fresh at each call, defaults until the first save) and is the `settings` port of the container control; `onChange(listener)` is where `control.reevaluate()` belongs. `apps/server` creates the service in `startSettings` (`src/settings.ts`); the container control is not wired there yet, so the runtime still gets its settings only through that port. The chat reads its start configuration from the same `current()` once it exists.
+- **Server settings in the app** (`@taube-bot/settings/web-data-access/server`, a second entry point so that the lazy settings route carries it): `ServerSettingsStore` (values, `editable`, `failure`), `ServerSettingsLive` (opens `/ws`, reloads after a gap, tells the store whether the device is connected) and `ServerSettingsApi`. Without a connection or while the browser is offline the area is read-only and shows the last values. The session check of the live connection is provided by `apps/web/src/app/settings.routes.ts`, because a domain may not import the data access of another.
+- **Device settings** (`@taube-bot/settings/web-data-access`): one JSON object in `localStorage` under `taube-bot.device.v1`, checked with a Zod schema field by field (an invalid field falls back to its default, the others stay). `DeviceSettingsStore` holds it; `ThemeStore` and `LanguageStore` read from it. `FormatSettingsStore` (the `FormatSettings` of `@taube-bot/shared/contracts`) is in the entry `/formats`, because the format functions bring date-fns, which the initial bundle must not carry. The chat options `toolCallsCollapsed` and `enterSends` are part of it.
+
 ## Realtime
 
 The server pushes domain events to the app over one WebSocket at `/ws` on the app port (spec §11.5): `libs/platform/realtime/{contracts,server,web}`. No domain publishes events yet, and the app does not open the socket yet.
@@ -304,7 +313,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                       |
 | `libs/queue/*`             | exists  | Turn queue per agent                                                                                       |
 | `libs/runtime/*`           | exists  | Container state machine and container control                                                              |
-| `libs/settings/*`          | exists  | Settings of this device (design, language)                                                                 |
+| `libs/settings/*`          | exists  | Server settings (idle time, memory budget) and settings of this device; the settings page of the app       |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                             |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls |
 | `libs/<domain>/*`          | planned | Domains not built yet: `chat`, `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`      |
@@ -335,6 +344,7 @@ A domain gets only the library types it needs: `contracts`, `server-api`, `serve
 | `routines`  | `agents`, `chat`    |
 | `vault`     | `audit`             |
 | `runtime`   | `agents`, `queue`   |
+| `settings`  | `runtime`           |
 | `search`    | `chat`, `subagents` |
 
 Add a row here and in `DOMAIN_DEPENDENCIES` of `tools/workspace-rules/src/tag-scheme.mjs` in the same change; the architecture test fails when they differ.
