@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { CHAT_ERROR } from '@taube-bot/chat/contracts';
 import { STOP_GRACE_MS } from './chat.constants';
 import { AGENT, setupChat, until, type ChatTest } from './testing/chat-test-setup';
+import { followUpReceiptUnknown, requestStartUncertain } from './testing/fake-refusals';
 
 let test: ChatTest;
 
@@ -113,31 +114,32 @@ describe('lost dispatch receipts', () => {
     expect(test.queue.findByRequestId(requestId)?.status).toBe('failed');
   });
 
-  it('§10.2: a follow-up Taube calls request_start_uncertain does not fall back to a new session', async () => {
-    test = setupChat();
-    send(test, 'First');
-    await answer(test, 'run-1', 'One.');
-    test.fake.taube.dispatchFollowUp = async () => ({
-      ok: false,
-      code: 'taube.command-failed',
-      exitCode: 1,
-      stderr: 'taube: request_start_uncertain: check the session record',
-    });
+  it.each([
+    ['request_start_uncertain', requestStartUncertain],
+    ['an unknown delivery (promptDelivered null)', followUpReceiptUnknown],
+  ])(
+    '§10.2: a follow-up refused with %s does not fall back to a new session',
+    async (_, refusal) => {
+      test = setupChat();
+      send(test, 'First');
+      await answer(test, 'run-1', 'One.');
+      test.fake.taube.dispatchFollowUp = async () => refusal();
 
-    const second = send(test, 'Second');
-    await until(() => answers(test).length === 2);
+      const second = send(test, 'Second');
+      await until(() => answers(test).length === 2);
 
-    expect(opsOf(test, 'dispatchNew')).toHaveLength(1);
-    expect(notices(test)).toEqual([]);
-    expect(answers(test).at(-1)).toMatchObject({
-      status: 'failed',
-      errorCode: CHAT_ERROR.dispatchUncertain,
-    });
-    expect(test.queue.findByRequestId(second)?.status).toBe('failed');
-  });
+      expect(opsOf(test, 'dispatchNew')).toHaveLength(1);
+      expect(notices(test)).toEqual([]);
+      expect(answers(test).at(-1)).toMatchObject({
+        status: 'failed',
+        errorCode: CHAT_ERROR.dispatchUncertain,
+      });
+      expect(test.queue.findByRequestId(second)?.status).toBe('failed');
+    },
+  );
 
   it('§10.2: a request ID conflict fails a new session instead of starting another run', async () => {
-    test = setupChat({ taube: { dispatchStderr: 'taube: request_id_conflict: another job' } });
+    test = setupChat({ taube: { dispatchRefusal: 'request_id_conflict' } });
 
     send(test, 'Hello');
     await until(() => answers(test).length === 1);
@@ -155,10 +157,7 @@ describe('lost dispatch receipts', () => {
     const other = await test.fake.taube.dispatchNew({ ...call, prompt: 'B' } as never);
 
     expect(again).toEqual(first);
-    expect(other).toMatchObject({
-      ok: false,
-      stderr: expect.stringContaining('request_id_conflict'),
-    });
+    expect(other).toMatchObject({ ok: false, exitCode: 1, failureCode: 'request_id_conflict' });
   });
 });
 

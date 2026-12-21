@@ -7,6 +7,7 @@ import {
 import { agentContainerName } from '@taube-bot/platform/launcher-contracts';
 import { err, ok, type AgentId } from '@taube-bot/shared/contracts';
 import { TAUBE_ERROR } from '../error-codes.constants';
+import { failureDetailsOf } from '../parse/failure-details';
 import { commandFailure, type Failure, type TaubeErrorCode, type TaubeResult } from '../result';
 import { MAX_STDERR_CHARS } from './lines';
 
@@ -65,9 +66,9 @@ async function collect(session: ExecSession): Promise<Ended> {
 }
 
 /**
- * Runs a command to its end. Exit 0 gives stdout; any other exit gives the exit code and
- * the end of stderr, because Taube explains its refusals there. A launcher failure comes
- * back with the launcher's code. Stdout over `MAX_OUTPUT_CHARS` is `invalid-output` and the
+ * Runs a command to its end. Exit 0 gives stdout; any other exit gives the exit code, the end
+ * of stderr, where Taube explains its refusals, and the failure code of stdout's JSON. A
+ * launcher failure comes back with the launcher's code. Stdout over `MAX_OUTPUT_CHARS` is `invalid-output` and the
  *  process is killed. An aborted `signal` ends the wait with `aborted`, and a launcher error
  * in the middle of the run ends it with that code; both kill it too. The result carries the
  * kill's answer.
@@ -84,7 +85,10 @@ export async function runCommand(
   if (signal?.aborted === true) return killed(session, LAUNCHER_CLIENT_ERROR.aborted);
   if (ended.end === 'error') return killed(session, ended.code);
   if (ended.end === 'too-long') return killed(session, TAUBE_ERROR.invalidOutput);
-  if (ended.exitCode !== 0) return commandFailure(ended.exitCode, ended.text.stderr);
+  if (ended.exitCode !== 0) {
+    const { stdout, stderr } = ended.text;
+    return commandFailure(ended.exitCode, stderr, failureDetailsOf(stdout));
+  }
   return ok(ended.text.stdout);
 }
 

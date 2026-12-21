@@ -1,4 +1,4 @@
-import type { SessionStatus, TurnDelta } from '@losoft/taube/contract';
+import type { SessionRecord, SessionStatus, TurnDelta } from '@losoft/taube/contract';
 import type { WaitedSession } from '@taube-bot/platform/taube';
 import type { RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import type { PushStream } from './async-lines';
@@ -12,6 +12,10 @@ export interface FakeRun {
   status: SessionStatus;
   text: string;
   failureCode: string | undefined;
+  /** Taube's `error` of a failed or interrupted run. */
+  error: string | undefined;
+  /** Its runner was killed: Taube reports `owner_lost` and closes the record on a stop. */
+  ownerLost: boolean;
   /** `undefined` when no turn was recorded, e.g. the session could not be loaded. */
   turnNumber: number | undefined;
   readonly watchers: PushStream<TurnDelta>[];
@@ -19,6 +23,30 @@ export interface FakeRun {
 }
 
 export const FINISHED = new Set<SessionStatus>(['completed', 'failed', 'interrupted']);
+
+/** How a run ended besides its status, as Taube records it. */
+export interface Ending {
+  readonly failureCode?: string;
+  readonly error?: string;
+}
+
+/** Exit codes of Taube's records: 130 for an interrupted run, as for SIGINT. */
+const EXIT_CODES: Partial<Record<SessionStatus, number>> = {
+  completed: 0,
+  failed: 1,
+  interrupted: 130,
+};
+
+/** The last lines of a delta stream when its run ends: `turn_end`, then the session's status. */
+function endLines(run: FakeRun): TurnDelta[] {
+  const session = { type: 'session', seq: 0, status: run.status, available: true } as const;
+  if (run.turnNumber === undefined) return [session];
+  const turnEnd = {
+    ...{ type: 'turn_end', seq: 0, turn: run.turnNumber, status: run.status },
+    ...{ finishedAt: '2026-12-21T09:01:00.000Z', stopReason: null },
+  } as const;
+  return [turnEnd, session] as TurnDelta[];
+}
 
 /** The runs of the fake Taube, numbered `run-1`, `run-2`, … in dispatch order. */
 export function createFakeRuns() {
@@ -29,16 +57,21 @@ export function createFakeRuns() {
       const id = `run-${runs.size + 1}` as TaubeSessionId;
       const run: FakeRun = {
         ...{ id, requestId, prompt, from, status: 'running', text: '', failureCode: undefined },
-        ...{ turnNumber: 1, watchers: [], waiters: [] },
+        ...{ error: undefined, ownerLost: false, turnNumber: 1, watchers: [], waiters: [] },
       };
       runs.set(id, run);
       return run;
     },
     /** Ends the run: its delta streams end and its waits return. */
-    end(run: FakeRun, status: SessionStatus, failureCode?: string) {
+    end(run: FakeRun, status: SessionStatus, ending: Ending = {}) {
       run.status = status;
-      run.failureCode = failureCode;
-      run.watchers.forEach((watcher) => watcher.end());
+      run.failureCode = ending.failureCode;
+      run.error = ending.error;
+      const last = endLines(run);
+      run.watchers.forEach((watcher) => {
+        last.forEach((line) => watcher.push(line));
+        watcher.end();
+      });
       run.waiters.splice(0).forEach((wake) => wake());
     },
     get(sessionId: string): FakeRun {
@@ -52,7 +85,7 @@ export function createFakeRuns() {
 export type FakeRuns = ReturnType<typeof createFakeRuns>;
 
 export const turnOf = (run: FakeRun) => ({
-  number: 1,
+  number: run.turnNumber ?? 1,
   startedAt: '2026-12-21T09:00:00.000Z',
   prompt: run.prompt,
   response: run.text,
@@ -63,20 +96,34 @@ export const turnOf = (run: FakeRun) => ({
   stopReason: null,
 });
 
-/** The record `sessions wait --include-result` prints for the run. */
-export function recordOf(run: FakeRun): WaitedSession {
+/** The record of `sessions list`. */
+export function recordOf(run: FakeRun): SessionRecord {
+  const finished = FINISHED.has(run.status);
   return {
     ...{ id: run.id, requestId: run.requestId, acpSessionId: 'acp-1', target: 'codex' },
     ...{ cwd: '/workspace', dispatcher: 'taube-bot:research', status: run.status },
     startedAt: '2026-12-21T09:00:00.000Z',
-    finishedAt: '2026-12-21T09:01:00.000Z',
-    exitCode: run.status === 'completed' ? 0 : 1,
+    finishedAt: finished ? '2026-12-21T09:01:00.000Z' : null,
+    exitCode: EXIT_CODES[run.status] ?? null,
     selection: {
       requested: { model: null, effort: null },
       confirmed: { model: null, effort: null },
     },
+    ...(run.from === undefined ? {} : { resumedFromSessionId: run.from }),
     ...(run.failureCode === undefined ? {} : { failure: { code: run.failureCode } }),
-    result: run.status === 'completed' ? run.text : null,
-    ...(run.turnNumber === undefined ? {} : { turnNumber: run.turnNumber }),
-  } as WaitedSession;
+    ...(run.error === undefined ? {} : { error: run.error }),
+  } as SessionRecord;
+}
+
+/**
+ * The record `sessions wait --include-result` prints: the run's latest turn number, null
+ * without a turn, and the answer as a `final` result only for a completed run.
+ */
+export function waitedOf(run: FakeRun): WaitedSession {
+  const turnNumber = run.turnNumber ?? null;
+  const result =
+    run.status === 'completed' && turnNumber !== null
+      ? { turnNumber, source: 'final', text: run.text }
+      : null;
+  return { ...recordOf(run), turnNumber, result };
 }

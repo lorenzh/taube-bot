@@ -137,6 +137,8 @@ describe('followUpArgv', () => {
       '--detach',
       '--request-id',
       REQUEST,
+      '--output',
+      'json',
       '--queue-timeout-ms',
       '7200000',
       '--dispatcher',

@@ -48,19 +48,23 @@ const AMBIGUOUS = new Set<string>([
   TAUBE_ERROR.invalidOutput,
 ]);
 
-/** Taube's codes for a request ID whose first attempt it cannot rule out (parallel jobs). */
-const UNCERTAIN_STDERR = ['request_start_uncertain', 'request_id_conflict'];
+/**
+ * Taube's codes for a request ID whose first attempt it cannot rule out (parallel jobs). Taube
+ * prints them as `failure.code` of the JSON on stdout; stderr holds only the message.
+ */
+const UNCERTAIN_CODES = new Set(['request_start_uncertain', 'request_id_conflict']);
 
 type Receipt = Awaited<ReturnType<ChatDependencies['taube']['dispatchNew']>>;
 
 /**
- * Whether a run may exist after the failed dispatch: the replay was lost as well, or Taube
- * says the request ID may already have started a run. A second run must not start then.
+ * Whether a run may exist after the failed dispatch: the replay was lost as well, Taube says
+ * the request ID may already have started a run, or it sent the prompt without a receipt
+ * (`promptDelivered: null`). A second run must not start then.
  */
 function mayHaveStarted(receipt: Receipt & { ok: false }): boolean {
   if (AMBIGUOUS.has(receipt.code)) return true;
-  const stderr = 'stderr' in receipt ? receipt.stderr : '';
-  return UNCERTAIN_STDERR.some((code) => stderr.includes(code));
+  if (receipt.code !== TAUBE_ERROR.commandFailed) return false;
+  return receipt.deliveryUnknown === true || UNCERTAIN_CODES.has(receipt.failureCode ?? '');
 }
 
 /** Sends the dispatch, and once more with the same request ID when its receipt was lost. */
