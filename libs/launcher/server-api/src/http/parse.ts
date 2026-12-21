@@ -3,7 +3,7 @@ import {
   ExecId,
   LAUNCHER_ERROR,
   type LauncherErrorCode,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import { err, ok, type Result } from '@taube-bot/shared/contracts';
 import type { Context } from 'hono';
 import type { z } from 'zod';

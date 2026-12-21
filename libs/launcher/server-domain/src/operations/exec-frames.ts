@@ -1,4 +1,4 @@
-import type { ExecFrame, ExecId } from '@taube-bot/launcher/contracts';
+import type { ExecFrame, ExecId } from '@taube-bot/platform/launcher-contracts';
 import type { DockerEngine, ExecStream } from '@taube-bot/launcher/server-data';
 
 /** Turns output bytes into text per stream; a character split across chunks stays whole. */

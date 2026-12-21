@@ -1,4 +1,4 @@
-import type { ContainerLimits, ContainerName } from '@taube-bot/launcher/contracts';
+import type { ContainerLimits, ContainerName } from '@taube-bot/platform/launcher-contracts';
 import type { ContainerCreateBody } from '@taube-bot/launcher/server-data';
 import { createHash } from 'node:crypto';
 import { nanoCpus } from './limits';

@@ -2,7 +2,7 @@ import {
   LAUNCHER_AUTH_HEADER,
   LAUNCHER_AUTH_SCHEME,
   LAUNCHER_ERROR,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type { MiddlewareHandler } from 'hono';
 import { createHash, timingSafeEqual } from 'node:crypto';
 

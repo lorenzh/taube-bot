@@ -3,7 +3,7 @@ import {
   type ContainerName,
   type EnsureRequest,
   type EnsureResponse,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type { ContainerCreateBody } from '@taube-bot/launcher/server-data';
 import { err, ok } from '@taube-bot/shared/contracts';
 import { configHash, containerBody, withConfigHash } from '../template/container-template';

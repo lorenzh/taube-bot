@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { SERVER_KIT_ERROR } from '../error-codes.constants';
+import { join } from 'node:path';
 import { loadConfig } from './server-config';
 
-const PRODUCTION_ENV = { NODE_ENV: 'production', AGENT_SUBNET: '172.20.0.0/16' };
+const PRODUCTION_ENV = {
+  NODE_ENV: 'production',
+  AGENT_SUBNET: '172.20.0.0/16',
+  TAUBE_BOT_MIGRATIONS: '/app/migrations',
+};
+const REPO_MIGRATIONS = join(import.meta.dir, '../../../../../migrations');
 
 describe('loadConfig', () => {
   it('§3.1, §8.2: uses the documented defaults when nothing is set', () => {
@@ -14,6 +20,7 @@ describe('loadConfig', () => {
         environment: 'development',
         dataDir: '/srv/taube-bot',
         secretsDir: '/etc/taube-bot/secrets',
+        migrationsDir: REPO_MIGRATIONS,
         port: 8080,
         agentPort: 8081,
         logLevel: 'info',
@@ -38,6 +45,7 @@ describe('loadConfig', () => {
         environment: 'production',
         dataDir: '/data',
         secretsDir: '/secrets',
+        migrationsDir: '/app/migrations',
         port: 9000,
         agentPort: 9001,
         agentSubnet: '172.20.0.0/16',
@@ -54,13 +62,19 @@ describe('loadConfig', () => {
   });
 
   it('§8.2: refuses to start in production without AGENT_SUBNET', () => {
-    const result = loadConfig({ NODE_ENV: 'production' });
+    const result = loadConfig({ ...PRODUCTION_ENV, AGENT_SUBNET: undefined });
 
     expect(result).toEqual({
       ok: false,
       code: SERVER_KIT_ERROR.configInvalid,
       issues: ['AGENT_SUBNET: required in production'],
     });
+  });
+
+  it('§10.4: refuses to start in production without TAUBE_BOT_MIGRATIONS', () => {
+    const result = loadConfig({ ...PRODUCTION_ENV, TAUBE_BOT_MIGRATIONS: undefined });
+
+    expect(!result.ok && result.issues).toEqual(['TAUBE_BOT_MIGRATIONS: required in production']);
   });
 
   it('§8.2: rejects a subnet that is not a CIDR', () => {

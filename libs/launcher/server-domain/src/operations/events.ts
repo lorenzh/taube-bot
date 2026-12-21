@@ -1,4 +1,4 @@
-import type { LauncherEvent } from '@taube-bot/launcher/contracts';
+import type { LauncherEvent } from '@taube-bot/platform/launcher-contracts';
 import { EVENT_FILTERS, toLauncherEvent } from '../events/event-mapping';
 import type { LauncherContext } from './context';
 

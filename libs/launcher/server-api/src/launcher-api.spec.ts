@@ -1,4 +1,4 @@
-import { ExecId, type ExecFrame, type LauncherEvent } from '@taube-bot/launcher/contracts';
+import { ExecId, type ExecFrame, type LauncherEvent } from '@taube-bot/platform/launcher-contracts';
 import type { Launcher } from '@taube-bot/launcher/server-domain';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import { describe, expect, it } from 'bun:test';

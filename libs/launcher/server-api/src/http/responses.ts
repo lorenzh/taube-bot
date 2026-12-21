@@ -3,7 +3,7 @@ import {
   NDJSON_CONTENT_TYPE,
   type LauncherErrorBody,
   type LauncherErrorCode,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 

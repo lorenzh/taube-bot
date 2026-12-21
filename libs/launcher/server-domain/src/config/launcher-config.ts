@@ -1,4 +1,4 @@
-import { LAUNCHER_PORT } from '@taube-bot/launcher/contracts';
+import { LAUNCHER_PORT } from '@taube-bot/platform/launcher-contracts';
 import { LOG_LEVELS } from '@taube-bot/platform/server-kit';
 import { z } from 'zod';
 

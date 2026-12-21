@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import type { LauncherEvent } from '@taube-bot/launcher/contracts';
+import type { LauncherEvent } from '@taube-bot/platform/launcher-contracts';
 import { launcherFixture, stopFixture } from '../testing/launcher-fixture';
 
 const event = (Action: string, name: string, attributes: Record<string, string> = {}) => ({

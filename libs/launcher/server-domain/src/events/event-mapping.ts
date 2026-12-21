@@ -2,7 +2,7 @@ import {
   LAUNCHER_EVENT_TYPES,
   LauncherEvent,
   type LauncherEvent as LauncherEventType,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type { DockerEvent } from '@taube-bot/launcher/server-data';
 import { LABELS } from '../template/template.constants';
 

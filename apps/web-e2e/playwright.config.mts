@@ -19,7 +19,10 @@ export default defineConfig({
     {
       // Locally nx runs and stops both servers. In CI Playwright starts them, and a server
       // started through nx would outlive Playwright's stop signal, so CI starts it directly.
-      command: isCI ? 'bun apps/server/src/main.ts' : 'bun nx run server:start',
+      // Both keep the server's data in the git-ignored tmp/e2e-data (see the server's start target).
+      command: isCI
+        ? 'TAUBE_BOT_DATA=$PWD/tmp/e2e-data bun apps/server/src/main.ts'
+        : 'bun nx run server:start',
       url: 'http://localhost:8080/api/health',
       reuseExistingServer: !isCI,
       cwd: workspaceRoot,

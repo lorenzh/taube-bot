@@ -6,7 +6,7 @@ import {
   type ExecId,
   type ExecRequest,
   type KillSignal,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type { ExecCreateBody, ExecStream } from '@taube-bot/launcher/server-data';
 import { err, ok } from '@taube-bot/shared/contracts';
 import { EXEC_ID_ENV } from '../template/template.constants';

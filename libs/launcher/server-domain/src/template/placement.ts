@@ -5,7 +5,7 @@ import {
   type ContainerName,
   type LoginBackend,
   type Role,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import { err, ok, type AgentId, type Result } from '@taube-bot/shared/contracts';
 
 /** A container name together with the role that fits it. */

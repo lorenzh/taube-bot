@@ -3,7 +3,7 @@ import {
   type ExecFrame,
   type ExecId,
   type LauncherErrorCode,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type {
   DockerEngine,
   DockerFailure,

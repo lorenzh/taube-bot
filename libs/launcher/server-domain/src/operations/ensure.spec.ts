@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import type { RecordedRequest } from '@taube-bot/launcher/server-data';
-import { ContainerName } from '@taube-bot/launcher/contracts';
+import { ContainerName } from '@taube-bot/platform/launcher-contracts';
 import {
   ENSURE_RESEARCH,
   inspected,

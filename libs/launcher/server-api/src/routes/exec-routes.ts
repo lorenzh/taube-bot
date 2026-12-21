@@ -3,7 +3,7 @@ import {
   ExecRequest,
   KillRequest,
   LAUNCHER_ROUTES,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type { Launcher } from '@taube-bot/launcher/server-domain';
 import type { Context, Hono } from 'hono';
 import { body, containerParam, execIdParam } from '../http/parse';

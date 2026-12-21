@@ -1,4 +1,4 @@
-import { ContainerName } from '@taube-bot/launcher/contracts';
+import { ContainerName } from '@taube-bot/platform/launcher-contracts';
 import { afterEach, describe, expect, it } from 'bun:test';
 import {
   GIB,

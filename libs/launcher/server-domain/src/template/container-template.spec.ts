@@ -1,4 +1,4 @@
-import { ContainerName } from '@taube-bot/launcher/contracts';
+import { ContainerName } from '@taube-bot/platform/launcher-contracts';
 import { AgentId } from '@taube-bot/shared/contracts';
 import { describe, expect, it } from 'bun:test';
 import { configHash, containerBody, type TemplateInput } from './container-template';

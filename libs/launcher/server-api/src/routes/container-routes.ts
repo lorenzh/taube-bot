@@ -1,4 +1,8 @@
-import { EnsureRequest, LAUNCHER_ROUTES, type ContainerName } from '@taube-bot/launcher/contracts';
+import {
+  EnsureRequest,
+  LAUNCHER_ROUTES,
+  type ContainerName,
+} from '@taube-bot/platform/launcher-contracts';
 import type { Launcher, LauncherResult } from '@taube-bot/launcher/server-domain';
 import type { Context, Hono } from 'hono';
 import { body, containerParam } from '../http/parse';

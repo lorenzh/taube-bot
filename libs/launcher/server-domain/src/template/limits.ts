@@ -1,4 +1,8 @@
-import { AGENT_ROLES, type ContainerLimits, type Role } from '@taube-bot/launcher/contracts';
+import {
+  AGENT_ROLES,
+  type ContainerLimits,
+  type Role,
+} from '@taube-bot/platform/launcher-contracts';
 
 const GIB = 1024 * 1024 * 1024;
 
@@ -18,9 +22,14 @@ export interface HostResources {
 
 export const isAgentRole = (role: Role): boolean => (AGENT_ROLES as readonly Role[]).includes(role);
 
-/** Memory all running agent containers may share: host RAM minus 2 GiB (spec §8.4, E72). */
+/**
+ * Memory all running agent containers may share: host RAM minus 2 GiB (spec §8.4, E72).
+ * `MemTotal` leaves out what the kernel reserves, so an 8 GB host reports about
+ * 7.6 GiB; rounded up to whole GiB it counts as the 8 GB the spec plans with.
+ */
 export function agentBudget(memTotalBytes: number): number {
-  return Math.max(0, memTotalBytes - SYSTEM_RESERVE_BYTES);
+  const hostBytes = Math.ceil(memTotalBytes / GIB) * GIB;
+  return Math.max(0, hostBytes - SYSTEM_RESERVE_BYTES);
 }
 
 /** Wanted limits within the fixed upper bounds (spec §8.1, §8.4). */

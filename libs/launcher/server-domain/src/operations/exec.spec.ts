@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { muxFrame } from '@taube-bot/launcher/server-data';
-import { ExecId } from '@taube-bot/launcher/contracts';
+import { ExecId } from '@taube-bot/platform/launcher-contracts';
 import {
   EXEC_UUID,
   launcherFixture,

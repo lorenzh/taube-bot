@@ -1,4 +1,8 @@
-import { ContainerName, type EnsureRequest, type ExecFrame } from '@taube-bot/launcher/contracts';
+import {
+  ContainerName,
+  type EnsureRequest,
+  type ExecFrame,
+} from '@taube-bot/platform/launcher-contracts';
 import {
   createDockerEngine,
   startFakeDockerEngine,

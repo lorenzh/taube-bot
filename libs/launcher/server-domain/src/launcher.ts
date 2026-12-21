@@ -8,7 +8,7 @@ import type {
   HostInfo,
   KillSignal,
   LauncherEvent,
-} from '@taube-bot/launcher/contracts';
+} from '@taube-bot/platform/launcher-contracts';
 import type { DockerEngine } from '@taube-bot/launcher/server-data';
 import type { Logger } from '@taube-bot/platform/server-kit';
 import { randomUUID } from 'node:crypto';

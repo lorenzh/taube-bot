@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'bun:test';
-import { readDomainDependencies, readRepositoryMap } from './architecture-doc';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  missingFolders,
+  missingProjects,
+  readDomainDependencies,
+  readRepositoryMap,
+} from './architecture-doc';
 import { expectedAlias, tagProblem } from './tag-check';
 import { DOMAIN_DEPENDENCIES } from './tag-scheme.mjs';
-import { readArchitectureDoc, readPathAliases, readProjects } from './workspace';
+import { readArchitectureDoc, readPathAliases, readProjects, WORKSPACE_ROOT } from './workspace';
 
 const projects = readProjects();
 const doc = readArchitectureDoc();
@@ -22,6 +29,38 @@ describe('§10.4: every Nx project is in the architecture map', () => {
     );
 
     expect(mismatches).toEqual([]);
+  });
+
+  it('lists no path with status exists that is not an Nx project', () => {
+    const roots = projects.map(({ root }) => root);
+
+    expect(missingProjects(readRepositoryMap(doc), roots)).toEqual([]);
+  });
+
+  it('reports a map row with status exists that is not an Nx project', () => {
+    const rows = [
+      { path: 'libs/chat/contracts', status: 'exists', tags: [] },
+      { path: 'libs/chat/util', status: 'planned', tags: [] },
+      { path: 'libs/chat/web-ui', status: 'exists', tags: [] },
+    ];
+
+    expect(missingProjects(rows, ['libs/chat/contracts'])).toEqual(['libs/chat/web-ui']);
+  });
+
+  it('lists only folders with status folder that exist in the repository', () => {
+    const exists = (path: string) => existsSync(join(WORKSPACE_ROOT, path));
+
+    expect(missingFolders(readRepositoryMap(doc), exists)).toEqual([]);
+  });
+
+  it('reports a map row with status folder whose path does not exist', () => {
+    const rows = [
+      { path: 'migrations/', status: 'folder', tags: [] },
+      { path: 'images/agent', status: 'folder', tags: [] },
+      { path: 'images/server', status: 'planned', tags: [] },
+    ];
+
+    expect(missingFolders(rows, (path) => path === 'migrations/')).toEqual(['images/agent']);
   });
 
   it('lists the same domain dependencies as the ESLint rules', () => {

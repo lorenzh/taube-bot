@@ -23,7 +23,8 @@
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "@taube-bot/launcher/contracts": ["./libs/launcher/contracts/src/index.ts"],
+      "@taube-bot/platform/db": ["./libs/platform/db/src/index.ts"],
+      "@taube-bot/platform/launcher-contracts": ["./libs/platform/launcher-contracts/src/index.ts"],
       "@taube-bot/launcher/server-api": ["./libs/launcher/server-api/src/index.ts"],
       "@taube-bot/launcher/server-data": ["./libs/launcher/server-data/src/index.ts"],
       "@taube-bot/launcher/server-domain": ["./libs/launcher/server-domain/src/index.ts"],
