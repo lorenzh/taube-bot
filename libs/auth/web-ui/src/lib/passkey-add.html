@@ -1,5 +1,5 @@
-<form class="flex items-end gap-2 px-4" (submit)="submit($event)">
-  <label class="block flex-1 space-y-1">
+<form class="flex flex-col gap-2 px-4 pt-2 sm:flex-row sm:items-end" (submit)="submit($event)">
+  <label class="flex min-w-0 flex-1 flex-col gap-1.5">
     <span class="text-sm font-medium">{{ 'auth.passkeys.add.label' | transloco }}</span>
     <input
       hlmInput

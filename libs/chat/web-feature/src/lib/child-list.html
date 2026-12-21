@@ -1,24 +1,31 @@
-<h2 class="text-xl font-semibold">{{'chat.children.title'|transloco}}</h2>
+<h2 class="text-xl font-semibold tracking-tight">{{'chat.children.title'|transloco}}</h2>
 @for(group of groups();track group.key){
 <section>
   <h3 class="text-muted-foreground mb-2 text-sm font-medium">
     {{prefix+group.key|transloco}} · {{group.rows.length}}
   </h3>
-  <div class="divide-y rounded-xl border">
+  <div class="bg-card text-card-foreground divide-y rounded-xl border shadow-xs empty:hidden">
     @for(row of group.rows;track row.id){
     <a
-      class="hover:bg-muted flex min-h-11 items-center gap-3 p-3"
+      class="hover:bg-muted focus-visible:ring-ring/50 flex min-h-11 items-center gap-3 p-3 first:rounded-t-xl last:rounded-b-xl focus-visible:ring-3 focus-visible:ring-inset outline-none"
       [routerLink]="[]"
       [queryParams]="{subagent:row.id}"
     >
-      <span class="text-primary" role="img" [attr.aria-label]="prefix+row.status|transloco"
+      <span
+        class="bg-muted text-primary grid size-8 shrink-0 place-items-center rounded-full"
+        role="img"
+        [attr.aria-label]="prefix+row.status|transloco"
         >{{icons[row.status]}}</span
       >
       <span class="min-w-0 flex-1"
-        ><strong class="block truncate text-sm">{{row.title}}</strong>
-        <span class="text-muted-foreground block truncate text-xs">{{row.lastEvent}}</span></span
+        ><strong class="block truncate text-sm font-semibold">{{row.title}}</strong>
+        <span class="text-muted-foreground mt-1 block truncate text-xs"
+          >{{row.lastEvent}}</span
+        ></span
       >
-      <span class="text-muted-foreground text-right text-xs tabular-nums">{{time(row)}}</span>
+      <span class="text-muted-foreground max-w-[40%] text-right text-xs tabular-nums"
+        >{{time(row)}}</span
+      >
     </a>
     }
   </div>

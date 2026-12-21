@@ -1,4 +1,4 @@
-<div role="list" class="divide-y border-y">
+<div role="list" class="bg-card text-card-foreground mx-4 divide-y rounded-xl border">
   @for (device of devices(); track device.id) {
   <ta-device-row [device]="device" [busy]="busy()" (signedOut)="signedOut.emit(device.id)" />
   }
@@ -8,7 +8,7 @@
     type="button"
     hlmBtn
     variant="destructive"
-    class="h-11 w-full"
+    class="min-h-11 h-auto w-full whitespace-normal py-2 sm:w-auto"
     data-testid="sign-out-all"
     [disabled]="busy()"
     (click)="allSignedOut.emit()"

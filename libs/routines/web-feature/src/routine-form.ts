@@ -9,13 +9,14 @@ import {
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RoutineInput, type Routine, type RoutineCommand } from '@taube-bot/routines/contracts';
+import { HlmInput } from '@taube-bot/shared/helm/input';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { translateOptions } from '@taube-bot/shared/i18n';
 import { SelectRow } from '@taube-bot/shared/ui';
 
 @Component({
   selector: 'ta-routine-form',
-  imports: [FormsModule, TranslocoPipe, HlmButton, SelectRow],
+  imports: [HlmInput, FormsModule, TranslocoPipe, HlmButton, SelectRow],
   templateUrl: './routine-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

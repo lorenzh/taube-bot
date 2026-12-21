@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HlmButton } from '@taube-bot/shared/helm/button';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { Subagent, SubagentDetail } from '@taube-bot/chat/contracts';
 
 import { AgentAnswer, UserMessage } from '@taube-bot/chat/web-ui';
-import { HlmButton } from '@taube-bot/shared/helm/button';
 
 function conversation({ row, turns }: SubagentDetail) {
   const fallback = {
@@ -29,7 +29,8 @@ function conversation({ row, turns }: SubagentDetail) {
 
 @Component({
   selector: 'ta-child-body',
-  imports: [RouterLink, TranslocoPipe, AgentAnswer, UserMessage, HlmButton],
+  imports: [RouterLink, HlmButton, TranslocoPipe, AgentAnswer, UserMessage],
+  host: { class: 'flex min-w-0 flex-col' },
   templateUrl: './child-body.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

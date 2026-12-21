@@ -1,29 +1,31 @@
-<div class="flex min-h-dvh flex-col">
+<div class="flex min-h-dvh min-w-0 flex-col">
   <header
     class="bg-background sticky top-0 z-10 border-b pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
   >
-    <div class="mx-auto flex h-14 w-full max-w-2xl items-center gap-2 px-4">
-      <h1 class="flex-1 text-lg font-semibold">
-        <a routerLink="/">{{ 'app.title' | transloco }}</a>
+    <div class="mx-auto flex h-14 w-full max-w-2xl items-center gap-1 ps-4 pe-2">
+      <h1 class="min-w-0 flex-1 text-lg font-semibold tracking-tight">
+        <a
+          routerLink="/"
+          class="focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-md outline-none focus-visible:ring-3"
+          >{{ 'app.title' | transloco }}</a
+        >
       </h1>
-      @if (signedIn()) {
+      @if (signedIn()) { @for (item of links; track item.path) {
       <a
-        routerLink="/search"
-        class="hover:bg-accent inline-flex size-11 items-center justify-center rounded-md"
-        [attr.aria-label]="'app.search' | transloco"
-        ><ng-icon name="lucideSearch" aria-hidden="true"
-      /></a>
-      <a
-        class="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 inline-flex size-11 items-center justify-center rounded-md outline-none focus-visible:ring-3"
-        routerLink="/settings"
-        [attr.aria-label]="'app.settings' | transloco"
+        [routerLink]="item.path"
+        routerLinkActive
+        [ariaCurrentWhenActive]="currentPage"
+        class="text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground focus-visible:ring-ring/50 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-xl outline-none focus-visible:ring-3"
+        [attr.aria-label]="item.label | transloco"
       >
-        <ng-icon name="lucideSettings" aria-hidden="true" />
+        <ng-icon [name]="item.icon" aria-hidden="true" />
       </a>
-      }
+      } }
     </div>
   </header>
-  <main class="mx-auto w-full max-w-2xl flex-1 pb-[env(safe-area-inset-bottom)]">
+  <main
+    class="mx-auto w-full min-w-0 max-w-2xl flex-1 pb-[env(safe-area-inset-bottom)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
+  >
     <router-outlet />
   </main>
 </div>

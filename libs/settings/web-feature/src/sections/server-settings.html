@@ -1,25 +1,25 @@
 <section aria-labelledby="settings-server" class="space-y-6">
   <div class="space-y-1">
-    <h3 id="settings-server" class="px-4 font-medium">
+    <h3 id="settings-server" class="px-4 font-semibold tracking-tight">
       {{ 'settings.server.heading' | transloco }}
     </h3>
     <p class="text-muted-foreground px-4 text-sm">{{ 'settings.server.hint' | transloco }}</p>
   </div>
   @if(push.status()?.approvals===false){
-  <p data-testid="push-warning" role="status" class="px-4 text-sm">
+  <p data-testid="push-warning" role="status" class="mx-4 rounded-lg bg-muted p-3 text-sm">
     {{'settings.push.warning'|transloco}}
   </p>
   } @if (store.settings()) {
   <div class="space-y-2">
-    <h4 class="text-muted-foreground px-4 text-sm font-medium">
-      {{ 'settings.server.operation' | transloco }}
-    </h4>
+    <h4 class="px-4 text-sm font-semibold">{{ 'settings.server.operation' | transloco }}</h4>
     @if (readOnly()) {
-    <p class="px-4 text-sm" role="status" data-testid="server-offline">
+    <p class="mx-4 rounded-lg bg-muted p-3 text-sm" role="status" data-testid="server-offline">
       {{ 'settings.server.offline' | transloco }}
     </p>
     }
-    <div class="divide-y border-y">
+    <div
+      class="mx-4 divide-y rounded-xl border bg-card text-card-foreground [&>*]:block [&>*:first-child]:rounded-t-xl [&>*:last-child]:rounded-b-xl"
+    >
       <ta-number-row
         [label]="'settings.server.idle.label' | transloco"
         [unit]="'settings.server.idle.unit' | transloco"
@@ -58,7 +58,12 @@
   } @else {
   <div class="space-y-2 px-4">
     <p class="text-muted-foreground" role="status">{{ 'settings.server.loading' | transloco }}</p>
-    <button type="button" class="underline" data-testid="reload" (click)="reload()">
+    <button
+      type="button"
+      class="min-h-11 rounded-md text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
+      data-testid="reload"
+      (click)="reload()"
+    >
       {{ 'settings.server.retry' | transloco }}
     </button>
   </div>
@@ -67,5 +72,5 @@
     {{ code | errorMessage }}
   </p>
   }
-  <ta-backup-status />
+  <ta-backup-status class="block" />
 </section>

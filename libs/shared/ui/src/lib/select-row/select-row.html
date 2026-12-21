@@ -3,11 +3,13 @@
     type="button"
     hlmSheetTrigger
     [disabled]="disabled()"
-    class="hover:bg-muted disabled:text-muted-foreground disabled:hover:bg-transparent focus-visible:ring-ring/50 flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start outline-none focus-visible:ring-3"
+    class="hover:bg-muted disabled:text-muted-foreground disabled:hover:bg-transparent focus-visible:ring-ring/50 flex min-h-12 w-full items-center gap-2 rounded-xl px-4 py-3 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset"
   >
-    <span class="flex-1">{{ label() }}</span>
-    <span class="text-muted-foreground">{{ currentLabel() }}</span>
-    <span class="text-muted-foreground text-lg leading-none" aria-hidden="true">›</span>
+    <span class="min-w-0 flex-1 wrap-anywhere">{{ label() }}</span>
+    <span class="text-muted-foreground min-w-0 max-w-[55%] text-end text-sm wrap-anywhere"
+      >{{ currentLabel() }}</span
+    >
+    <span class="text-muted-foreground shrink-0 text-lg leading-none" aria-hidden="true">›</span>
   </button>
   <hlm-sheet-content
     *hlmSheetPortal="let ctx"
@@ -15,7 +17,7 @@
     class="max-h-[85dvh] pb-[env(safe-area-inset-bottom)]"
   >
     <hlm-sheet-header class="flex-row items-center justify-between py-2 pe-2">
-      <h2 hlmSheetTitle>{{ label() }}</h2>
+      <h2 hlmSheetTitle class="min-w-0 wrap-anywhere">{{ label() }}</h2>
       <!-- Own close button: Spartan's is 32 px, below the 44 px touch target. -->
       <button
         type="button"
@@ -34,6 +36,7 @@
       <input
         hlmInput
         type="search"
+        class="h-11"
         [attr.aria-label]="'selectRow.search' | transloco"
         [placeholder]="'selectRow.search' | transloco"
         [value]="query()"
@@ -41,23 +44,27 @@
       />
     </div>
     }
-    <div role="radiogroup" class="overflow-y-auto pb-4" [attr.aria-label]="label()">
+    <div
+      role="radiogroup"
+      class="min-h-0 overflow-y-auto overscroll-contain pb-4"
+      [attr.aria-label]="label()"
+    >
       @for (option of shownOptions(); track option.value) {
       <button
         type="button"
         role="radio"
         hlmSheetClose
         data-testid="select-option"
-        class="hover:bg-muted focus-visible:bg-muted flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start outline-none"
+        class="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:ring-inset flex min-h-12 w-full items-center gap-3 px-4 py-3 text-start outline-none"
         [attr.aria-checked]="option.value === value()"
         (click)="choose(option.value)"
       >
-        <span class="flex-1">
-          <span data-label class="block">{{ option.label }}</span>
+        <span class="min-w-0 flex-1 wrap-anywhere">
+          <span data-label class="block font-medium">{{ option.label }}</span>
           <span class="text-muted-foreground block text-sm">{{ option.description }}</span>
         </span>
         @if (option.value === value()) {
-        <span class="text-lg leading-none" aria-hidden="true">✓</span>
+        <span class="shrink-0 text-lg leading-none" aria-hidden="true">✓</span>
         }
       </button>
       } @empty {

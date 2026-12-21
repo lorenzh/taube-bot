@@ -6,7 +6,7 @@
   data-testid="back"
   [attr.aria-label]="'chat.page.back' | transloco"
 >
-  <span aria-hidden="true" class="text-xl">‹</span>
+  <ng-icon aria-hidden="true" name="lucideChevronLeft" class="text-xl" />
 </a>
 <span
   aria-hidden="true"
@@ -15,7 +15,10 @@
   {{ initial() }}
 </span>
 <div class="flex min-w-0 flex-1 flex-col">
-  <h2 class="truncate text-[17px] leading-[22px] font-semibold" data-testid="chat-title">
+  <h2
+    class="truncate text-[17px] leading-[22px] font-semibold tracking-tight"
+    data-testid="chat-title"
+  >
     {{ name() }}
   </h2>
   @if (container(); as state) {
@@ -32,10 +35,14 @@
   [attr.aria-label]="'chat.page.menu' | transloco"
   (click)="menuOpen.set(!menuOpen())"
 >
-  <span aria-hidden="true" class="text-xl">⋮</span>
+  <ng-icon aria-hidden="true" name="lucideEllipsisVertical" class="text-xl" />
 </button>
 @if (menuOpen()) {
-<div role="menu" class="bg-popover mx-2 mb-1 w-full rounded-lg border p-1" data-testid="menu">
+<div
+  role="menu"
+  class="bg-popover text-popover-foreground mx-2 mb-1 w-full rounded-lg border p-1 shadow-sm"
+  data-testid="menu"
+>
   <a
     hlmBtn
     variant="ghost"

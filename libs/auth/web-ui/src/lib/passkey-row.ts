@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ElementRef,
+  inject,
+  Injector,
+  viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
@@ -25,6 +37,12 @@ export class PasskeyRow {
   readonly renamed = output<string>();
   readonly removed = output();
 
+  private readonly injector = inject(Injector);
+  private readonly renameInput = viewChild<ElementRef<HTMLInputElement>>('renameInput');
+  private readonly cancelRemove = viewChild<ElementRef<HTMLButtonElement>>('cancelRemove');
+  private readonly renameButton = viewChild<ElementRef<HTMLButtonElement>>('renameButton');
+  private readonly removeButton = viewChild<ElementRef<HTMLButtonElement>>('removeButton');
+
   protected readonly nameMax = PASSKEY_NAME_MAX_LENGTH;
   protected readonly mode = signal<RowMode>('view');
   protected readonly draft = signal('');
@@ -40,6 +58,18 @@ export class PasskeyRow {
   protected startRename(): void {
     this.draft.set(this.passkey().name);
     this.mode.set('rename');
+    afterNextRender(() => this.renameInput()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected startRemove(): void {
+    this.mode.set('remove');
+    afterNextRender(() => this.cancelRemove()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected cancel(): void {
+    const trigger = this.mode() === 'remove' ? this.removeButton : this.renameButton;
+    this.mode.set('view');
+    afterNextRender(() => trigger()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected setDraft(event: Event): void {

@@ -2,8 +2,11 @@
   @for (area of areas(); track area.id) {
   <button
     type="button"
+    #tab
     role="tab"
-    class="focus-visible:ring-ring/50 -mb-px min-h-11 flex-1 border-b-2 px-3 py-2 text-center font-medium outline-none focus-visible:ring-3"
+    [tabIndex]="area.id === active() ? 0 : -1"
+    (keydown)="move($event, $index)"
+    class="focus-visible:ring-ring/50 -mb-px min-h-11 flex-1 border-b-2 px-3 py-2 text-center text-sm font-medium hover:bg-muted/60 transition-colors outline-none focus-visible:ring-3"
     [class.border-primary]="area.id === active()"
     [class.border-transparent]="area.id !== active()"
     [class.text-muted-foreground]="area.id !== active()"

@@ -1,12 +1,29 @@
 <article class="space-y-4 p-4">
   <a
-    class="inline-flex min-h-11 items-center text-sm"
+    class="inline-flex items-center min-h-11 text-sm text-muted-foreground hover:text-foreground rounded-md focus-visible:ring-2 focus-visible:ring-ring"
     [routerLink]="entry?['/vault',entry]:['/settings']"
     [queryParams]="entry?{}:serverArea"
     >‹ {{(entry?'vault.title':'vault.settings')|transloco}}</a
   >
-  <h2 class="text-xl font-semibold">{{(entry?'vault.history':'vault.audit')|transloco}}</h2>
-  <fieldset [disabled]="api.busy()||!api.online()" class="min-w-0">
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-xl tracking-tight font-semibold">
+      {{(entry?'vault.history':'vault.audit')|transloco}}
+    </h2>
+    <button
+      type="button"
+      hlmBtn
+      class="h-11"
+      variant="outline"
+      [disabled]="api.busy()||!api.online()"
+      (click)="load()"
+    >
+      {{'vault.refresh'|transloco}}
+    </button>
+  </header>
+  <fieldset
+    [disabled]="api.busy()||!api.online()"
+    class="grid min-w-0 divide-y rounded-xl border bg-card"
+  >
     <ta-select-row
       [label]="'vault.agent'|transloco"
       [options]="agents()"
@@ -19,36 +36,39 @@
       [value]="type()"
       (valueChange)="type.set($event);load()"
     />
-    <button type="button" hlmBtn class="h-11" variant="outline" (click)="load()">
-      {{'vault.refresh'|transloco}}
-    </button>
   </fieldset>
   <ta-vault-status />
   @for(row of rows();track row.event.id){
-  <section class="rounded-xl border p-4 text-sm wrap-anywhere">
+  <section class="rounded-xl border bg-card px-4 py-2 text-sm wrap-anywhere">
     <details>
-      <summary class="min-h-11 cursor-pointer">
-        <strong>{{row.label|transloco}}</strong>
-        <span class="block text-muted-foreground"
+      <summary
+        class="min-h-11 cursor-pointer py-2 rounded-md marker:text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <strong class="font-semibold">{{row.label|transloco}}</strong>
+        <span class="block text-muted-foreground tabular-nums mt-1"
           >{{row.at}} · {{row.event.actor}} {{row.event.agentId}}</span
         >
       </summary>
       @if(row.session){
       <p>{{'vault.unverified'|transloco}} · {{row.session}}</p>
       }
-      <pre class="mt-2 whitespace-pre-wrap text-xs">{{row.details}}</pre>
+      <pre class="my-2 rounded-lg bg-muted p-3 whitespace-pre-wrap wrap-anywhere text-xs leading-5">
+{{row.details}}</pre>
     </details>
     @if(row.target;as target){
     <a
-      class="flex items-center min-h-11 font-medium"
+      class="flex items-center min-h-11 rounded-md hover:underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring font-medium"
       [routerLink]="['/agents',target.agent]"
       [queryParams]="target.query"
       >{{'vault.toChat'|transloco}} ›</a
     >
     } @if(row.event.vaultEntryId){<a
-      class="flex items-center min-h-11"
+      class="flex items-center min-h-11 rounded-md hover:underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring"
       [routerLink]="['/vault',row.event.vaultEntryId]"
-      >{{'vault.entry'|transloco}} · {{row.event.vaultEntryId}}</a
+      ><span class="shrink-0">{{'vault.entry'|transloco}}</span
+      ><span class="ml-3 min-w-0 font-mono text-xs text-muted-foreground"
+        >{{row.event.vaultEntryId}}</span
+      ></a
     >}
   </section>
   }@empty{

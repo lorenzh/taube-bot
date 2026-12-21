@@ -10,7 +10,7 @@
   <label>{{'vault.host'|transloco}}<input [(ngModel)]="host" [maxLength]="limits.host" /></label>
   <label>{{'vault.programs'|transloco}}<input [(ngModel)]="programs" /></label>
   @if(risky()){
-  <label class="text-destructive"
+  <label class="text-destructive min-h-11 cursor-pointer items-center"
     ><span
       ><input type="checkbox" [(ngModel)]="confirm" /> {{'vault.shell'|transloco:{names:risky()}
       }}</span
@@ -23,7 +23,7 @@
   }
   <ta-select-row [label]="'vault.mode'|transloco" [options]="modes()" [(value)]="mode" />
   @if(invalid()){
-  <p role="alert">{{'vault.invalid'|transloco}}</p>
+  <p role="alert" class="text-sm text-destructive">{{'vault.invalid'|transloco}}</p>
   }
   <div class="flex flex-wrap gap-2">
     <button type="button" hlmBtn class="h-11" [disabled]="!!risky()&&!confirm()" (click)="save()">

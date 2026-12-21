@@ -7,6 +7,7 @@ export const de = {
   error: 'Die Anfrage ist fehlgeschlagen. Aktualisiere den Status.',
   lastSuccess: 'Letzter erfolgreicher Turn',
   lastFailure: 'Zuletzt Login nötig',
+  sessionMode: 'Session-Modus',
   mode: 'Grok-Session-Mode',
   start: 'Anmelden',
   unavailable: 'Launcher oder erforderlicher Vault-Schlüssel nicht verfügbar.',

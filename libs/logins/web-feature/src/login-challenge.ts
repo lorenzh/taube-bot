@@ -1,3 +1,4 @@
+import { HlmInput } from '@taube-bot/shared/helm/input';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { type Backend, type LoginCommand, type LoginSession } from '@taube-bot/logins/contracts';
@@ -5,7 +6,8 @@ import { HlmButton } from '@taube-bot/shared/helm/button';
 import { takeCode } from './code';
 @Component({
   selector: 'ta-login-challenge',
-  imports: [HlmButton, TranslocoPipe],
+  host: { class: 'block' },
+  imports: [HlmInput, HlmButton, TranslocoPipe],
   templateUrl: './login-challenge.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

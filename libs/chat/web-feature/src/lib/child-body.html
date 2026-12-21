@@ -1,7 +1,13 @@
 @let child=row();
-<section class="space-y-3 px-3 pb-2 text-sm">
+<section
+  class="space-y-3 py-3 text-sm leading-relaxed"
+  [class.px-3]="card()"
+  [class.border-t]="card()"
+>
   @if(card()){
-  <p class="line-clamp-3 whitespace-pre-wrap">{{child.prompt??child.title}}</p>
+  <p class="text-muted-foreground line-clamp-3 whitespace-pre-wrap">
+    {{child.prompt??child.title}}
+  </p>
   <p class="whitespace-pre-wrap">{{child.result??child.lastEvent}}</p>
   } @else { @for(turn of turns(); track $index){
   <ta-user-message [message]="turn.prompt" />
@@ -11,17 +17,23 @@
     {{'chat.children.offline'|transloco}}
   </p>
   }
-  <div class="flex flex-wrap gap-2">
-    @if(card()){
-    <a
-      data-testid="history"
-      [routerLink]="[]"
-      [queryParams]="{subagent:child.id}"
-      hlmBtn
-      variant="outline"
-      class="h-11"
-      >{{'chat.children.history'|transloco}}</a
-    >
-    }
-  </div>
 </section>
+<div
+  class="flex flex-wrap items-center gap-2 py-2 empty:hidden"
+  [class.order-first]="!card()"
+  [class.px-3]="card()"
+  [class.border-t]="card()"
+>
+  @if (card()) {
+  <a
+    data-testid="history"
+    [routerLink]="[]"
+    [queryParams]="{subagent:child.id}"
+    hlmBtn
+    variant="outline"
+    class="h-11"
+    >{{ 'chat.children.history' | transloco }}</a
+  >
+  }
+  <ng-content />
+</div>

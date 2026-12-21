@@ -1,12 +1,13 @@
-<div class="space-y-2 px-4 py-3" data-testid="passkey">
+<div class="min-w-0 space-y-3 px-4 py-3 wrap-anywhere" data-testid="passkey">
   @switch (mode()) { @case ('rename') {
-  <form class="flex items-end gap-2" (submit)="save($event)">
-    <div class="flex-1 space-y-1">
+  <form class="flex flex-wrap items-start gap-2" (submit)="save($event)">
+    <div class="min-w-0 grow basis-full space-y-1 sm:basis-40">
       <input
         hlmInput
         class="h-11 w-full"
         name="passkey-name"
         autocomplete="off"
+        #renameInput
         data-testid="rename-input"
         [attr.aria-label]="'auth.passkeys.rename' | transloco"
         [value]="draft()"
@@ -21,14 +22,21 @@
     <button type="submit" hlmBtn class="h-11" data-testid="save-name" [disabled]="!canSave()">
       {{ 'auth.passkeys.save' | transloco }}
     </button>
-    <button type="button" hlmBtn variant="outline" class="h-11" (click)="mode.set('view')">
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      data-testid="cancel"
+      (click)="cancel()"
+    >
       {{ 'auth.passkeys.cancel' | transloco }}
     </button>
   </form>
   } @case ('remove') {
-  <p class="font-medium">{{ passkey().name }}</p>
+  <p class="text-sm font-medium">{{ passkey().name }}</p>
   <p class="text-muted-foreground text-sm">{{ 'auth.passkeys.confirmRemove' | transloco }}</p>
-  <div class="flex gap-2">
+  <div class="flex flex-wrap gap-2">
     <button
       type="button"
       hlmBtn
@@ -40,23 +48,32 @@
     >
       {{ 'auth.passkeys.remove' | transloco }}
     </button>
-    <button type="button" hlmBtn variant="outline" class="h-11" (click)="mode.set('view')">
-      {{ 'auth.passkeys.cancel' | transloco }}
-    </button>
-  </div>
-  } @default {
-  <div>
-    <p class="font-medium" data-testid="passkey-name">{{ passkey().name }}</p>
-    <p class="text-muted-foreground text-sm">
-      {{ 'auth.passkeys.created' | transloco: { date: passkey().createdLabel } }}
-    </p>
-  </div>
-  <div class="flex gap-2">
     <button
       type="button"
       hlmBtn
       variant="outline"
       class="h-11"
+      #cancelRemove
+      data-testid="cancel"
+      (click)="cancel()"
+    >
+      {{ 'auth.passkeys.cancel' | transloco }}
+    </button>
+  </div>
+  } @default {
+  <div>
+    <p class="text-sm font-medium" data-testid="passkey-name">{{ passkey().name }}</p>
+    <p class="text-muted-foreground text-sm">
+      {{ 'auth.passkeys.created' | transloco: { date: passkey().createdLabel } }}
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      #renameButton
       data-testid="rename"
       [disabled]="busy()"
       (click)="startRename()"
@@ -69,9 +86,10 @@
       hlmBtn
       variant="outline"
       class="h-11"
+      #removeButton
       data-testid="remove"
       [disabled]="busy()"
-      (click)="mode.set('remove')"
+      (click)="startRemove()"
     >
       {{ 'auth.passkeys.remove' | transloco }}
     </button>

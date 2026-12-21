@@ -11,9 +11,15 @@ test('§7: create, pause, edit, resume and delete a scheduled routine', async ({
   await page.getByRole('button', { name: /^Agent / }).click();
   await page.getByRole('radio', { name: agent.name }).click();
   await button('Routine anlegen').click();
-  await page.getByLabel('Name', { exact: true }).fill('Daily summary');
-  await page.getByLabel('Auftrag', { exact: true }).fill('Prepare a summary.');
+  const name = page.getByLabel('Name', { exact: true });
   const cron = page.getByLabel('Cron-Ausdruck', { exact: true });
+  for (const field of [name, cron]) {
+    await expect(field).toHaveCSS('border-top-style', 'solid');
+    await expect(field).toHaveCSS('border-top-width', '1px');
+    await expect(field).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  }
+  await name.fill('Daily summary');
+  await page.getByLabel('Auftrag', { exact: true }).fill('Prepare a summary.');
   await cron.fill('*/5 * * * *');
   await button('Speichern').click();
   await expect(page.getByRole('alert')).toContainText('15 Minuten');

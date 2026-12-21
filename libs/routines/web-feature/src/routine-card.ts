@@ -18,7 +18,10 @@ import { historyTime, ROUTINE_FORMATS, scheduleTime, statusLabel } from './routi
   imports: [HlmButton, TranslocoPipe],
   templateUrl: './routine-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block space-y-3 rounded-xl border p-4 wrap-anywhere' },
+  host: {
+    class:
+      'bg-card text-card-foreground block space-y-3 rounded-xl border p-4 wrap-anywhere shadow-xs',
+  },
 })
 export class RoutineCard {
   readonly row = input.required<Routine>();

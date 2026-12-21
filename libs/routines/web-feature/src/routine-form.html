@@ -1,42 +1,58 @@
 <div class="space-y-4">
-  <label class="block text-sm"
+  <label class="block space-y-1.5 text-sm font-medium"
     >{{ 'routines.name' | transloco }}
-    <input class="block w-full min-h-11 border rounded-lg px-3 text-base" [(ngModel)]="name" />
+    <input hlmInput class="mt-1.5 block h-11 font-normal" [(ngModel)]="name" />
   </label>
-  <label class="block text-sm"
+  <label class="block space-y-1.5 text-sm font-medium"
     >{{ 'routines.schedule' | transloco }}
     <input
-      class="block w-full min-h-11 border rounded-lg px-3 font-mono text-base"
+      hlmInput
+      class="mt-1.5 block h-11 font-mono font-normal"
       [(ngModel)]="schedule"
       (ngModelChange)="scheduleEdited.emit()"
       aria-describedby="cron-hint"
     />
   </label>
-  <p id="cron-hint" class="text-muted-foreground text-sm">{{ 'routines.cronHint' | transloco }}</p>
-  <label class="block text-sm"
+  <p id="cron-hint" class="text-muted-foreground -mt-2 text-sm leading-relaxed">
+    {{ 'routines.cronHint' | transloco }}
+  </p>
+  <label class="block space-y-1.5 text-sm font-medium"
     >{{ 'routines.prompt' | transloco }}
     <textarea
-      class="block w-full min-h-32 border rounded-lg p-3 text-base"
+      class="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 mt-1.5 block min-h-28 w-full rounded-md border p-3 text-base font-normal shadow-xs outline-none focus-visible:ring-3 md:text-sm"
       [(ngModel)]="prompt"
     ></textarea>
   </label>
-  <ta-select-row [label]="'routines.notify' | transloco" [options]="notices()" [(value)]="notify" />
-  <ta-select-row
-    [label]="'routines.catchUp' | transloco"
-    [options]="missed()"
-    [(value)]="catchUp"
-  />
-  <label class="flex items-center gap-3 min-h-11"
-    ><input type="checkbox" class="size-5" [(ngModel)]="enabled" />{{ 'routines.active' | transloco
-    }}</label
-  >
+  <div class="bg-card divide-y rounded-xl border text-card-foreground wrap-anywhere">
+    <ta-select-row
+      class="block"
+      [label]="'routines.notify' | transloco"
+      [options]="notices()"
+      [(value)]="notify"
+    />
+    <ta-select-row
+      class="block"
+      [label]="'routines.catchUp' | transloco"
+      [options]="missed()"
+      [(value)]="catchUp"
+    />
+    <label class="flex items-center gap-3 min-h-12 px-4 py-3"
+      ><input
+        type="checkbox"
+        class="size-5 accent-primary focus-visible:ring-ring/50 focus-visible:ring-3"
+        [(ngModel)]="enabled"
+      />{{ 'routines.active' | transloco }}</label
+    >
+  </div>
   @if (invalid()) {
   <p role="alert" class="text-destructive">{{ 'routines.invalid' | transloco }}</p>
   }
-  <button hlmBtn class="h-11" type="button" (click)="save()">
-    {{ 'routines.save' | transloco }}
-  </button>
-  <button hlmBtn variant="ghost" class="h-11" type="button" (click)="cancelled.emit()">
-    {{ 'routines.cancel' | transloco }}
-  </button>
+  <div class="flex flex-wrap gap-2">
+    <button hlmBtn class="h-11 px-4" type="button" (click)="save()">
+      {{ 'routines.save' | transloco }}
+    </button>
+    <button hlmBtn variant="ghost" class="h-11" type="button" (click)="cancelled.emit()">
+      {{ 'routines.cancel' | transloco }}
+    </button>
+  </div>
 </div>

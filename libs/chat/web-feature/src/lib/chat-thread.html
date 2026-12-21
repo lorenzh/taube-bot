@@ -5,7 +5,7 @@
       [agent]="message.agentId"
       [id]="row.id"
       [card]="row"
-      class="rounded-xl border"
+      class="bg-card text-card-foreground rounded-xl border shadow-xs"
       [class.ms-6]="row.grandchild"
       data-testid="subagent-card"
     />
@@ -58,7 +58,11 @@
   } @if(quote();as source){
   <div class="flex items-center gap-2 px-3">
     <blockquote class="flex-1 truncate border-l-2 pl-2 text-sm">{{source.text}}</blockquote>
-    <button type="button" class="min-h-11 text-sm underline" (click)="quote.set(null)">
+    <button
+      type="button"
+      class="focus-visible:ring-ring/50 min-h-11 rounded-md px-2 text-sm font-medium underline underline-offset-4 focus-visible:ring-3"
+      (click)="quote.set(null)"
+    >
       {{'chat.cancelQuote'|transloco}}
     </button>
   </div>

@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
  */
 @Component({
   selector: 'ta-switch-row',
+  host: { class: 'block' },
   templateUrl: './switch-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

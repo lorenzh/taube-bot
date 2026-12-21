@@ -1,5 +1,7 @@
 <section class="flex flex-col">
-  <h2 class="px-4 py-3 text-[22px] leading-7 font-bold">{{ 'chat.list.heading' | transloco }}</h2>
+  <h2 class="px-4 pt-5 pb-3 text-xl leading-7 font-semibold tracking-tight">
+    {{ 'chat.list.heading' | transloco }}
+  </h2>
   @switch (store.phase()) { @case ('ready') {
   <ta-agent-list [rows]="rows()" [containersUnavailable]="store.containersUnavailable()" />
   } @case ('failed') {

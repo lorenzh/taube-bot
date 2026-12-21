@@ -1,12 +1,12 @@
 <div class="space-y-1 px-4 py-3">
   <label class="flex min-h-12 items-center gap-3" [attr.for]="inputId">
-    <span class="flex-1">{{ label() }}</span>
+    <span class="min-w-0 flex-1 wrap-anywhere">{{ label() }}</span>
     <input
       hlmInput
       type="text"
       inputmode="numeric"
       autocomplete="off"
-      class="h-11 w-24 text-end"
+      class="h-11 w-20 shrink-0 text-end tabular-nums text-base"
       [id]="inputId"
       [value]="draft()"
       [disabled]="disabled()"
@@ -16,7 +16,7 @@
       (change)="commit()"
     />
     @if (unit()) {
-    <span class="text-muted-foreground w-10">{{ unit() }}</span>
+    <span class="text-muted-foreground shrink-0 text-sm">{{ unit() }}</span>
     }
   </label>
   <p

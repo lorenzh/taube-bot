@@ -13,6 +13,7 @@ import {
 import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
+import { HlmInput } from '@taube-bot/shared/helm/input';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { formatDateTime } from '@taube-bot/shared/util';
 import { injectFormatSettings } from './format-settings';
@@ -36,7 +37,7 @@ export const canSearch = (text: string) => /[\p{L}\p{N}]/u.test(text) && text.le
 
 @Component({
   selector: 'ta-search-history',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [HlmButton, RouterLink, TranslocoPipe],
   templateUrl: './history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block space-y-3' },
@@ -57,6 +58,7 @@ class History {
 @Component({
   selector: 'ta-search-results',
   imports: [HlmButton, TranslocoPipe],
+  host: { class: 'block' },
   templateUrl: './results.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -74,7 +76,7 @@ class Results {
 }
 @Component({
   selector: 'ta-search-page',
-  imports: [History, Results, HlmButton, TranslocoPipe],
+  imports: [History, Results, HlmInput, HlmButton, TranslocoPipe],
   providers: [
     provideTranslocoScope({
       scope: 'search',

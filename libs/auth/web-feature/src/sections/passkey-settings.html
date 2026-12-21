@@ -1,5 +1,7 @@
-<section aria-labelledby="settings-passkeys" class="space-y-2">
-  <h3 id="settings-passkeys" class="px-4 font-medium">{{ 'auth.passkeys.heading' | transloco }}</h3>
+<section aria-labelledby="settings-passkeys" class="flex min-w-0 flex-col gap-2">
+  <h3 id="settings-passkeys" class="px-4 font-semibold tracking-tight">
+    {{ 'auth.passkeys.heading' | transloco }}
+  </h3>
   <p class="text-muted-foreground px-4 text-sm">{{ 'auth.passkeys.hint' | transloco }}</p>
   @if (store.recommendSecond()) {
   <p class="bg-muted mx-4 rounded-md p-3 text-sm" data-testid="recommend-second">
