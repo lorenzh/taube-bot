@@ -18,7 +18,9 @@ export function hasAllowedOrigin(request: Request, publicOrigin: string): boolea
 export function checkOrigin(publicOrigin: string): MiddlewareHandler {
   return async (c, next) => {
     if (!SAFE_METHODS.has(c.req.method) && !hasAllowedOrigin(c.req.raw, publicOrigin)) {
-      return c.json({ code: SERVER_KIT_ERROR.originForbidden }, FORBIDDEN);
+      return c.json({ code: SERVER_KIT_ERROR.originForbidden }, FORBIDDEN, {
+        'Cache-Control': 'no-store',
+      });
     }
     return next();
   };

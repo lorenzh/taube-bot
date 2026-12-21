@@ -43,6 +43,14 @@ describe('checkOrigin', () => {
 
     expect(response.status).toBe(200);
   });
+  it('§11.5: the refusal may not be cached', async () => {
+    const response = await app().request('/api/thing', {
+      method: 'POST',
+      headers: { origin: 'https://evil.example.net' },
+    });
+
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
 });
 
 describe('hasAllowedOrigin', () => {
