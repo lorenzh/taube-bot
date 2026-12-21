@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design setting), `apps/server` (Hono with `GET /api/health` and passkey auth under `/api/auth`, migrates the database at start), `libs/auth/*` (Better Auth with passkeys), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/settings/web-data-access` (design of this device), `libs/platform/server-kit`, `libs/platform/db` (Drizzle on `bun:sqlite`, migration runner), the agents domain (`libs/agents/*`, `/api/agents`), the queue domain (`libs/queue/*`, no routes yet), `apps/launcher` with `libs/launcher/*` and `libs/platform/launcher-contracts` (the launcher API on a fake-tested Docker client), `libs/platform/launcher-client` (the server's typed client of that API), `migrations/`, the import rules in `tools/workspace-rules`, and the images in `images/` with `docker-compose.yml` (checked statically by `tools/deploy-checks`). Everything else on this page is the planned design. Sections say which parts exist.
+> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design setting), `apps/server` (Hono with `GET /api/health` and passkey auth under `/api/auth`, migrates the database at start), `libs/auth/*` (Better Auth with passkeys), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/settings/web-data-access` (design of this device), `libs/platform/server-kit`, `libs/platform/db` (Drizzle on `bun:sqlite`, migration runner), the agents domain (`libs/agents/*`, `/api/agents`), the queue domain (`libs/queue/*`, no routes yet), `apps/launcher` with `libs/launcher/*` and `libs/platform/launcher-contracts` (the launcher API on a fake-tested Docker client), `libs/platform/launcher-client` (the server's typed client of that API), the container state machine (`libs/runtime/*`, pure logic without Docker or database), `migrations/`, the import rules in `tools/workspace-rules`, and the images in `images/` with `docker-compose.yml` (checked statically by `tools/deploy-checks`). Everything else on this page is the planned design. Sections say which parts exist.
 
 ## Overview
 
@@ -110,6 +110,30 @@ stateDiagram-v2
 - Turn time limit and sub-agent time limit: 2 h each by default.
 - Containers are disposable. The launcher recreates one when the image, the Claude token, the limits or the template change. All data lives on the host.
 - Resources: memory per agent container is a setting (default 3 GB, 1.5 GB up to the budget in 0.5 GB steps). Agent budget = host RAM − 2 GB. Settings only save when `maxRunning` × memory per container fits the budget. When `maxRunning` is reached, the server stops the container that has been idle longest.
+
+### State machine (exists)
+
+`libs/runtime` holds the state machine as pure logic; the container control (planned) wires it to the queue, the launcher and the database.
+
+- `transition(status, event)` in `@taube-bot/runtime/server-domain` returns the next status and the effects as data (`requestSlot`, `startContainer`, `stopContainer`, `runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `discardEntry`, `discardWaitingSubagentEntries`, `scheduleRetry`, `cancelRetry`, `notifyPush`, `resetIdle`). The spec's states `gestoppt`, `startet`, `bereit`, `arbeitet`, `fehler` are `stopped`, `starting`, `ready`, `working`, `error`. An event that does not apply in a state, such as the exit event of a container the server stopped, changes nothing.
+- Every start gets a start ID with its slot. `startContainer` carries it, and the events of that start (`startProgressed`, `setupDone`, `startFailed`, `containerExited`) must carry it too; events with another ID are ignored, so the late `die` of a container stopped just before a restart does not fail the new start. The container control decides which start a launcher event belongs to. The supervisor counts start IDs in memory only: the container control must store the last ID (in the database or as a container label), and the restart path (§2.4) passes it back through `restore`, so a new start never repeats the ID of a container that still runs.
+- The queue is an input: events carry the kind of the new entry or of the next waiting one (`message`, `routine`, `subagent`). A `subagent` entry never starts a container; one that falls due while the container is not `ready` or `working` is discarded. When a container fails during a turn, waiting `subagent` entries are discarded too.
+- `ready` and `working` keep the running or queued sub-agents (by Taube session ID, so a snapshot after a restart counts once) and the number of running `vault run` calls, which never drops below zero. Every start, end and new message is activity and resets the idle timer; the idle stop happens only from `ready` with neither.
+- A start error stops the container and retries after 30 s and after 2 min; the third failure sends a push and waits in `error`. A new `message` or `routine` entry or "Erneut versuchen" starts again with fresh retries. A runtime error (container exited, out of memory) aborts the turn and the sub-agents and never retries by itself.
+- `createContainerSupervisor` keeps the status of every agent, runs the idle and retry timers on the injected `Clock` and hands out the `maxRunning` slots. A start first waits in the sub-phase `waiting-for-slot`; only a waiting start takes a slot. With all slots taken it stops the `ready` agent idle longest that has no sub-agent and no `vault run`; an agent whose last activity is unknown goes last. If there is none, the start waits until a slot frees or an agent becomes idle. Waiting starts get slots in the order they asked. The stop that makes room is reported right before the start that needs it.
+- `reevaluate()` after a settings change applies a lowered idle time at once and lets waiting starts use a raised `maxRunning`. `restore(agentId, status, lastActivityAt)` only records the stored state after a server restart; a running container without a stored activity counts as active from now. Once every agent is restored, `reevaluate()` runs the idle check from the stored activity and hands out slots (§2.4). `forget(agentId)` drops a deleted agent with its timers and its place in the slot queue; it emits no `stopContainer`, so the container control stops the container itself.
+- `createAgentMutex` serializes the lifecycle operations of one agent; a caller may give up waiting after a timeout on the injected clock. It is not reentrant, and a task that never settles blocks the agent's later tasks.
+- `RuntimeSettings` validates idle time (5–120 min), `maxRunning` and memory per container (1.5 GiB and up in 0.5 GiB steps, in MiB). `checkMemoryBudget` and `largestMemoryPerContainerMib` (in `contracts`, so the app can show the largest value) take Docker's `MemTotal`, round it up to whole GiB and keep 2 GiB for the system: an 8 GB host has a budget of 6 GiB. Numbers that are not whole and positive give `runtime.invalid-memory-input`.
+
+Choices where the spec leaves room:
+
+- The automatic retry delays (30 s, 2 min) count from each failure, not from the first start.
+- After "Stopp" or the turn time limit, waiting entries stay and run next; the table's "bereit" holds when the queue is empty.
+- A running `vault run` blocks eviction like a sub-agent; the spec names only sub-agents.
+- A waiting start may evict an agent right after its turn ends, as soon as it is `ready` without sub-agents or `vault run`, instead of waiting for its idle time.
+- A sub-agent that reaches its time limit stops counting as activity at once, before its stop is confirmed (§9.5: a failed stop no longer counts either).
+- `vault run` start and end count in `working` as well as `ready`, because sub-agents can call it during a turn.
+- A restored `error` with a scheduled automatic retry does not schedule it again; the next entry or "Erneut versuchen" starts the container.
 
 ### Queue (exists)
 
@@ -250,6 +274,8 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `libs/agents/server-api`           | exists  | `scope:agents` `type:server-api` `platform:server`      | `/api/agents` routes behind an injected guard (the server passes `requireSession`)                                                      |
 | `libs/agents/server-domain`        | exists  | `scope:agents` `type:server-domain` `platform:server`   | ID slugs, create, change, delete to the trash, built-in agent Taube, agent folders in `DATA`, instruction files, setup scripts and runs |
 | `libs/agents/server-data`          | exists  | `scope:agents` `type:server-data` `platform:server`     | Tables `agents` and `agent_setup_hashes` and their repositories                                                                         |
+| `libs/runtime/contracts`           | exists  | `scope:runtime` `type:contracts` `platform:shared`      | Container states, events, effects, runtime settings, memory budget check, error codes                                                   |
+| `libs/runtime/server-domain`       | exists  | `scope:runtime` `type:server-domain` `platform:server`  | State machine, idle timer, start retries, slots with eviction, mutex per agent                                                          |
 | `libs/queue/contracts`             | exists  | `scope:queue` `type:contracts` `platform:shared`        | Queue entry schema, kinds, statuses, which kinds start a container, feedback limits, content caps, error codes                          |
 | `libs/queue/server-domain`         | exists  | `scope:queue` `type:server-domain` `platform:server`    | FIFO per agent with an atomic claim, status changes, discard, sub-agent feedback rules, content caps, delete hook                       |
 | `libs/queue/server-data`           | exists  | `scope:queue` `type:server-data` `platform:server`      | Table `queue` with CHECK constraints, one `sent` entry per agent, its repository                                                        |
@@ -269,7 +295,7 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `images/agent`                     | folder  | –                                                       | Dockerfile of the agent image (built on the host, never pulled), start script, `taube-bot-setup`                                        |
 | `tools/deploy-checks`              | exists  | `scope:tools` `type:tool` `platform:server`             | Static checks of `docker-compose.yml` and the Dockerfiles: rights, networks, pinned images                                              |
 
-Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `search`, `push`, `settings`, `backup`, `logins`, `launcher`, `queue`. A domain gets only the libraries it needs.
+Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `search`, `push`, `settings`, `backup`, `logins`, `launcher`, `queue`, `runtime` (container state machine and control). A domain gets only the libraries it needs.
 
 ### Dependency rules
 
