@@ -1,6 +1,8 @@
-<div class="space-y-4 p-4">
+<div class="space-y-4 p-4 wrap-anywhere">
   <nav class="flex flex-wrap gap-2 border-b pb-2">
-    <a [routerLink]="[]" hlmBtn variant="ghost" class="h-11">‹ {{name()}}</a>
+    <a [routerLink]="[]" hlmBtn variant="ghost" class="h-11 min-w-0 max-w-full"
+      >‹ <span class="truncate">{{name()}}</span></a
+    >
     @if(child()){<a
       [routerLink]="[]"
       [queryParams]="{subagents:1}"

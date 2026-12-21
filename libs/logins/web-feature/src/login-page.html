@@ -2,41 +2,63 @@
   <a
     routerLink="/settings"
     [queryParams]="serverArea"
-    class="inline-flex items-center min-h-11 text-sm"
+    class="inline-flex items-center min-h-11 text-sm text-muted-foreground hover:text-foreground rounded-md focus-visible:ring-2 focus-visible:ring-ring"
     >‹ {{ 'logins.settings' | transloco }}</a
   >
-  <h2 class="text-xl font-semibold">{{ 'logins.title' | transloco }}</h2>
-  <ta-select-row
-    [label]="'logins.preferred' | transloco"
-    [options]="choices"
-    [value]="preferred()"
-    [disabled]="locked() || !rows().length"
-    (valueChange)="prefer($event)"
-  />
-  <button
-    hlmBtn
-    class="h-11"
-    type="button"
-    variant="outline"
-    [disabled]="locked()"
-    (click)="send()"
-  >
-    {{ 'logins.refresh' | transloco }}
-  </button>
+  <header class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-xl font-semibold tracking-tight">{{ 'logins.title' | transloco }}</h2>
+    <button
+      hlmBtn
+      class="h-11"
+      type="button"
+      variant="outline"
+      [disabled]="locked()"
+      (click)="send()"
+    >
+      {{ 'logins.refresh' | transloco }}
+    </button>
+  </header>
+  <div class="rounded-xl border bg-card">
+    <ta-select-row
+      [label]="'logins.preferred' | transloco"
+      [options]="choices"
+      [value]="preferred()"
+      [disabled]="locked() || !rows().length"
+      (valueChange)="prefer($event)"
+    />
+  </div>
   @if(error()||!online()){
   <p role="alert" class="text-destructive">
     {{ (online()?'logins.error':'logins.offline') | transloco }}
   </p>
   } @for (row of rows(); track row.backend) {
-  <section class="rounded-xl border space-y-3 p-4 wrap-anywhere">
-    <h3 class="font-semibold">{{ row.name }}</h3>
-    <p class="text-sm">{{ row.status | transloco }} · {{ row.mode || '—' }}</p>
-    <div class="text-sm text-muted-foreground">
-      <p>{{ 'logins.lastSuccess' | transloco }} · {{ row.success }}</p>
-      <p>{{ 'logins.lastFailure' | transloco }} · {{ row.failure }}</p>
+  <section
+    class="rounded-xl border bg-card text-card-foreground space-y-3 p-4 wrap-anywhere"
+    [attr.aria-label]="row.name"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="font-semibold tracking-tight">{{ row.name }}</h3>
+      <span class="max-w-full rounded-md bg-muted px-2 py-1 text-xs font-medium"
+        >{{ row.status | transloco }}</span
+      >
     </div>
+    <dl class="space-y-1.5 text-sm">
+      <div class="flex flex-wrap justify-between gap-x-3">
+        <dt class="text-muted-foreground">{{ 'logins.sessionMode' | transloco }}</dt>
+        <dd class="font-mono text-xs leading-5">{{ row.mode || '—' }}</dd>
+      </div>
+      <div class="flex flex-wrap justify-between gap-x-3">
+        <dt class="text-muted-foreground">{{ 'logins.lastSuccess' | transloco }}</dt>
+        <dd class="tabular-nums">{{ row.success }}</dd>
+      </div>
+      <div class="flex flex-wrap justify-between gap-x-3">
+        <dt class="text-muted-foreground">{{ 'logins.lastFailure' | transloco }}</dt>
+        <dd class="tabular-nums">{{ row.failure }}</dd>
+      </div>
+    </dl>
     @if(row.backend==='grok'){
     <ta-select-row
+      class="block -mx-4 border-y"
       [label]="'logins.mode'|transloco"
       [options]="row.modesOptions"
       [value]="row.mode??''"
@@ -51,19 +73,23 @@
       (submitCommand)="send($event)"
     />
     } @empty {
-    <p role="status" class="text-sm">{{ row.result ? (row.feedback | transloco) : '' }}</p>
-    <button
-      hlmBtn
-      class="h-11"
-      type="button"
-      [disabled]="locked()||!row.available"
-      (click)="start(row.backend)"
-    >
-      {{ 'logins.start' | transloco }}
-    </button>
-    <p class="text-muted-foreground text-sm">
-      {{ row.available ? '' : ('logins.unavailable' | transloco) }}
+    <p role="status" class="text-sm empty:hidden">
+      {{ row.result ? (row.feedback | transloco) : '' }}
     </p>
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        hlmBtn
+        class="h-11"
+        type="button"
+        [disabled]="locked()||!row.available"
+        (click)="start(row.backend)"
+      >
+        {{ 'logins.start' | transloco }}
+      </button>
+      <p class="min-w-40 flex-1 text-muted-foreground text-sm empty:hidden">
+        {{ row.available ? '' : ('logins.unavailable' | transloco) }}
+      </p>
+    </div>
     }
   </section>
   }

@@ -18,7 +18,7 @@ import { TimelineRow } from './timeline-row';
   imports: [NgTemplateOutlet, HlmButton, TimelineRow, TranslocoPipe],
   templateUrl: './chat-timeline.html',
   // A log that the screen reader announces politely: new messages, not the whole history.
-  host: { role: 'log', 'aria-live': 'polite' },
+  host: { class: 'flex min-w-0 flex-col gap-3', role: 'log', 'aria-live': 'polite' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatTimeline {

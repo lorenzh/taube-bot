@@ -1,5 +1,5 @@
-<div class="space-y-6 py-4">
-  <h2 class="px-4 text-xl font-semibold">{{ 'settings.heading' | transloco }}</h2>
+<div class="flex min-w-0 flex-col gap-5 pt-5 pb-8">
+  <h2 class="px-4 text-xl font-semibold tracking-tight">{{ 'settings.heading' | transloco }}</h2>
   <ta-area-tabs
     [areas]="areas()"
     [active]="active()"
@@ -7,21 +7,31 @@
     (selected)="select($event)"
   />
   @switch (active()) { @case ('server') {
-  <ta-global-editor />
-  <ta-server-settings />
-  <a class="flex min-h-11 items-center px-4 font-medium" routerLink="/logins"
-    >{{ "settings.logins" | transloco }} ›</a
+  <nav
+    class="bg-card text-card-foreground mx-4 divide-y rounded-xl border"
+    [attr.aria-label]="'settings.areas.server' | transloco"
   >
-  <a class="flex min-h-11 items-center px-4 font-medium" routerLink="/routines"
-    >{{ "settings.routines" | transloco }} ›</a
-  >
-  <nav class="divide-y border-y">
-    <a class="flex items-center px-4 min-h-12" routerLink="/vault"
-      >{{"settings.vault"|transloco}} ›</a
-    ><a class="flex items-center px-4 min-h-12" routerLink="/audit"
-      >{{"settings.audit"|transloco}} ›</a
+    @for (section of sections; track section.path) {
+    <a
+      class="hover:bg-accent focus-visible:bg-accent focus-visible:ring-ring/50 flex min-h-12 first:rounded-t-xl last:rounded-b-xl items-center gap-3 px-4 py-3 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-inset"
+      [routerLink]="section.path"
     >
+      <ng-icon
+        [name]="section.icon"
+        class="text-muted-foreground shrink-0 text-lg"
+        aria-hidden="true"
+      />
+      <span class="min-w-0 flex-1 wrap-anywhere">{{ section.label | transloco }}</span>
+      <ng-icon
+        name="lucideChevronRight"
+        class="text-muted-foreground shrink-0 text-base"
+        aria-hidden="true"
+      />
+    </a>
+    }
   </nav>
+  <ta-server-settings />
+  <ta-global-editor />
   <!-- Logins and devices count for all devices, so they belong to the Server area (§11.3). -->
   <ta-passkey-settings />
   <ta-device-settings />

@@ -11,13 +11,15 @@ import { provideAuthTexts } from '../i18n/auth-texts';
   imports: [LoginCard, RouterLink, TranslocoPipe],
   providers: [provideAuthTexts()],
   template: `
-    <section class="space-y-4 py-6">
+    <section
+      class="bg-card text-card-foreground mx-4 my-8 flex max-w-md flex-col gap-4 rounded-xl border py-5 shadow-sm sm:mx-auto sm:my-16 sm:px-2 sm:py-7"
+    >
       <h2 class="px-4 text-xl font-semibold">{{ 'auth.login.heading' | transloco }}</h2>
       <ta-login-card [busy]="session.busy()" [failure]="session.failure()" (signIn)="signIn()" />
-      <p class="px-4">
+      <p class="px-4 text-center">
         <a
           routerLink="/setup"
-          class="text-muted-foreground inline-flex h-11 items-center text-sm underline"
+          class="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-md text-sm underline underline-offset-4 outline-none focus-visible:ring-3"
           data-testid="setup-link"
         >
           {{ 'auth.login.setupLink' | transloco }}

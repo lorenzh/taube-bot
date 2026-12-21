@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideArrowUp } from '@ng-icons/lucide';
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { utf8Length } from '@taube-bot/agents/contracts';
@@ -13,7 +15,8 @@ export type ComposerBlock = 'offline' | 'deleting';
  */
 @Component({
   selector: 'ta-chat-composer',
-  imports: [HlmButton, TranslocoPipe],
+  providers: [provideIcons({ lucideArrowUp })],
+  imports: [NgIcon, HlmButton, TranslocoPipe],
   templateUrl: './chat-composer.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

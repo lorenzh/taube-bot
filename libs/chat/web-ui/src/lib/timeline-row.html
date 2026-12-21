@@ -1,5 +1,8 @@
 @let row = item(); @switch (row.kind) { @case ('day') {
-<div class="text-muted-foreground block text-center text-xs font-medium" data-testid="day">
+<div
+  class="text-muted-foreground mx-auto w-fit rounded-full bg-muted px-3 py-1 text-center text-xs font-medium tabular-nums"
+  data-testid="day"
+>
   {{ row.label }}
 </div>
 } @case ('session') {
@@ -15,7 +18,7 @@
 } @case ('message') { @if(row.message.role==='agent'&&row.message.kind==='routine'){
 <div class="flex items-center justify-between text-sm font-medium">
   <span>{{'chat.kind.routine'|transloco}}</span>
-  <button type="button" class="min-h-11 px-3 underline" (click)="reply.emit(row.message)">
+  <button type="button" hlmBtn variant="ghost" class="h-11 px-3" (click)="reply.emit(row.message)">
     {{'chat.reply'|transloco}}
   </button>
 </div>

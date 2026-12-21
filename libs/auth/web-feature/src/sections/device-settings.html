@@ -1,5 +1,7 @@
-<section aria-labelledby="settings-devices" class="space-y-2">
-  <h3 id="settings-devices" class="px-4 font-medium">{{ 'auth.devices.heading' | transloco }}</h3>
+<section aria-labelledby="settings-devices" class="flex min-w-0 flex-col gap-2">
+  <h3 id="settings-devices" class="px-4 font-semibold tracking-tight">
+    {{ 'auth.devices.heading' | transloco }}
+  </h3>
   <p class="text-muted-foreground px-4 text-sm">{{ 'auth.devices.hint' | transloco }}</p>
   <ta-device-list
     [devices]="views()"

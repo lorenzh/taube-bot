@@ -9,7 +9,7 @@ import type { AgentRowView } from './agent-row-view';
   selector: 'ta-agent-row',
   imports: [RouterLink, TranslocoPipe, ContainerStatus],
   templateUrl: './agent-row.html',
-  host: { role: 'listitem', 'data-testid': 'agent-row' },
+  host: { class: 'block', role: 'listitem', 'data-testid': 'agent-row' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgentRow {

@@ -1,40 +1,56 @@
-@if (row();as child) { @let status = ('chat.children.' + child.status | transloco) + ' · ' +
-duration(child); @if(card()){
+@if (row(); as child) { @let status = ('chat.children.' + child.status | transloco) + ' · ' +
+duration(child); @if (card()) {
 <button
   type="button"
-  class="hover:bg-muted flex min-h-11 w-full flex-wrap items-center justify-between gap-1 rounded-lg px-3 py-2 text-start text-sm"
+  class="hover:bg-muted/60 focus-visible:ring-ring/50 flex min-h-11 w-full items-start gap-2 rounded-xl p-3 text-start text-sm outline-none focus-visible:ring-3"
   [attr.aria-expanded]="expanded()"
   (click)="expanded.set(!expanded())"
 >
-  <span
-    ><span aria-hidden="true">{{expanded()?'▾':'▸'}}</span> <strong>{{child.target}}</strong> ·
-    {{child.model}} · {{child.effort}}</span
-  >
-  <span class="text-muted-foreground text-xs tabular-nums">{{child.requestId}} · {{status}}</span>
+  <ng-icon
+    aria-hidden="true"
+    name="lucideChevronRight"
+    class="mt-0.5 shrink-0 text-base"
+    [class.rotate-90]="expanded()"
+  />
+  <span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <span
+      ><strong class="font-semibold">{{ child.target }}</strong> · {{ child.model }} · {{
+      child.effort }}</span
+    >
+    <span class="text-muted-foreground flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-xs tabular-nums">
+      <span class="font-mono">{{ child.requestId }}</span>
+      <span class="text-foreground font-medium">{{ status }}</span>
+    </span>
+  </span>
 </button>
 } @else {
-<header class="space-y-1">
-  <p class="text-muted-foreground text-sm">{{'chat.children.parent'|transloco:{name:name()} }}</p>
-  <h2 class="text-xl font-semibold">{{child.title}}</h2>
-  <p class="text-sm tabular-nums">{{status}}</p>
-  <p class="bg-muted rounded-lg p-2 text-sm">
-    {{'chat.children.readonly'|transloco}} · {{child.target}} · {{child.effort}}
+<header class="space-y-1.5">
+  <p class="text-muted-foreground text-sm">
+    {{ 'chat.children.parent' | transloco:{name:name()} }}
+  </p>
+  <h2 class="text-xl font-semibold tracking-tight">{{ child.title }}</h2>
+  <p class="text-sm tabular-nums">{{ status }}</p>
+  <p class="bg-muted rounded-lg px-3 py-2 text-sm">
+    {{ 'chat.children.readonly' | transloco }} · {{ child.target }} · {{ child.effort }}
   </p>
 </header>
-} @if(!card()||expanded()){ @if(!child.endedAt){
-<button
-  data-testid="stop-child"
-  type="button"
-  hlmBtn
-  variant="outline"
-  class="text-destructive h-11"
-  [disabled]="busy()"
-  (click)="stop()"
->
-  {{'chat.children.stop'|transloco}}
-</button>
-}
-<ta-child-body [row]="child" [detail]="detail()" [card]="!!card()" />
-} } @if(detail()===null||failure()){
-<p role="alert" class="text-destructive p-2 text-sm">{{'chat.children.error'|transloco}}</p>
+} @if (!card() || expanded()) {
+<ta-child-body [row]="child" [detail]="detail()" [card]="!!card()">
+  @if (!child.endedAt) {
+  <button
+    data-testid="stop-child"
+    type="button"
+    hlmBtn
+    variant="destructive"
+    class="h-11"
+    [class.ms-auto]="card()"
+    [disabled]="busy()"
+    (click)="stop()"
+  >
+    {{ 'chat.children.stop' | transloco }}
+  </button>
+  }
+</ta-child-body>
+} } @if (detail()===null || failure()) {
+<p role="alert" class="text-destructive p-3 text-sm">{{ 'chat.children.error' | transloco }}</p>
 }

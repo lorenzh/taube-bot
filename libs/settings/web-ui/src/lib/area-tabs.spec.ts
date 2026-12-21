@@ -23,6 +23,27 @@ class Host {
 }
 
 describe('AreaTabs', () => {
+  it('moves focus and selection with arrows, Home and End and keeps one tab stop', async () => {
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const tabs = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ];
+    tabs[0]?.focus();
+    for (const [key, index] of [
+      ['ArrowLeft', 1],
+      ['ArrowRight', 0],
+      ['End', 1],
+      ['Home', 0],
+    ] as const) {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(tabs[index]);
+      expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([tabs[index]]);
+      expect(tabs[index]?.getAttribute('aria-selected')).toBe('true');
+    }
+  });
+
   it('E73: marks the active area and switches on a tap', async () => {
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();

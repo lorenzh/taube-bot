@@ -128,6 +128,14 @@ describe('SettingsPage', () => {
     expect(element.querySelector('ta-device-settings')).not.toBeNull();
   });
 
+  it('§11.3: groups the four server destinations in one named navigation landmark', async () => {
+    const { element } = await render('server');
+    const navigation = element.querySelector('nav[aria-label="Server"]');
+    expect(
+      [...(navigation?.querySelectorAll('a') ?? [])].map((link) => link.getAttribute('href')),
+    ).toEqual(['/logins', '/routines', '/vault', '/audit']);
+  });
+
   it('E73: a tap on a tab puts the area into the address, so the back button leaves it', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const { element } = await render();

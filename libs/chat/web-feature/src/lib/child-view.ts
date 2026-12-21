@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronRight } from '@ng-icons/lucide';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ChildBody } from './child-body';
@@ -20,9 +22,10 @@ export function duration(row: Subagent) {
 
 @Component({
   selector: 'ta-child-view',
-  imports: [HlmButton, ChildBody, TranslocoPipe],
+  providers: [provideIcons({ lucideChevronRight })],
+  imports: [NgIcon, HlmButton, ChildBody, TranslocoPipe],
   templateUrl: './child-view.html',
-  host: { class: 'block min-w-0 space-y-3 break-words' },
+  host: { class: 'block min-w-0 wrap-anywhere' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChildView {

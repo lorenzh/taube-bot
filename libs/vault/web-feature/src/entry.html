@@ -1,69 +1,82 @@
 @let item=entry();
-<div class="space-y-5 wrap-anywhere">
-  <div class="rounded-xl border p-4 space-y-2 text-sm">
+<div class="grid gap-6 wrap-anywhere">
+  <div class="rounded-xl border bg-card text-card-foreground p-4 space-y-3 text-sm">
     <p class="text-muted-foreground">{{stateLabel()|transloco}} · {{item.createdBy}}</p>
-    <p class="whitespace-pre-wrap">{{item.description}}</p>
-    <p>{{'vault.type'|transloco}} · {{typeLabel()|transloco}}</p>
-    <p>{{'vault.host'|transloco}} · {{item.host||'—'}}</p>
-    <p>{{'vault.allowed'|transloco}} · {{item.programs.join(', ')||'—'}}</p>
-    <p>{{'vault.mode'|transloco}} · {{modeLabel()|transloco}}</p>
-    @for(field of fields();track field[0]){
-    <p class="whitespace-pre-wrap">{{field[0]}} · {{field[1]}}</p>
-    }
-    <button hlmBtn type="button" class="h-11" variant="outline" (click)="edit.emit()">
-      {{'vault.edit'|transloco}}
-    </button>
-    @if(item.state==='requested'){<button
-      type="button"
-      hlmBtn
-      variant="ghost"
-      class="h-11"
-      (click)="change('POST','reject')"
-    >
-      {{'vault.reject'|transloco}}</button
-    >}
-  </div>
-  <ta-vault-values [entry]="item" (saved)="saved.emit($event)" />
-  <section>
-    <h3 class="font-semibold">{{'vault.agents'|transloco}}</h3>
-    @for(agent of choices();track agent.id){
-    <div class="flex items-center justify-between gap-2 border-b py-1">
-      <span>{{agent.name}}</span>
-      <button
+    <p class="whitespace-pre-wrap empty:hidden">{{item.description}}</p>
+    <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2">
+      <dt class="text-muted-foreground">{{'vault.type'|transloco}}</dt>
+      <dd>{{typeLabel()|transloco}}</dd>
+      <dt class="text-muted-foreground">{{'vault.host'|transloco}}</dt>
+      <dd class="font-mono text-xs">{{item.host||'—'}}</dd>
+      <dt class="text-muted-foreground">{{'vault.allowed'|transloco}}</dt>
+      <dd class="font-mono text-xs">{{item.programs.join(', ')||'—'}}</dd>
+      <dt class="text-muted-foreground">{{'vault.mode'|transloco}}</dt>
+      <dd>{{modeLabel()|transloco}}</dd>
+      @for(field of fields();track field[0]){
+      <dt class="text-muted-foreground whitespace-pre-wrap">{{field[0]}}</dt>
+      <dd class="whitespace-pre-wrap">{{field[1]}}</dd>
+      }
+    </dl>
+    <div class="flex flex-wrap gap-2">
+      <button hlmBtn type="button" class="h-11" variant="outline" (click)="edit.emit()">
+        {{'vault.edit'|transloco}}
+      </button>
+      @if(item.state==='requested'){<button
         type="button"
         hlmBtn
-        variant="outline"
+        variant="ghost"
         class="h-11"
-        (click)="assign(agent.id,agent.assigned)"
+        (click)="change('POST','reject')"
       >
-        {{(agent.assigned?'vault.revoke':'vault.assign')|transloco}}
-      </button>
+        {{'vault.reject'|transloco}}</button
+      >}
     </div>
-    }
+  </div>
+  <ta-vault-values [entry]="item" (saved)="saved.emit($event)" />
+  <section class="space-y-3 border-t pt-5">
+    <h3 class="font-semibold">{{'vault.agents'|transloco}}</h3>
+    <div class="divide-y rounded-xl border bg-card empty:hidden">
+      @for(agent of choices();track agent.id){
+      <div class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+        <span class="min-w-0 font-medium">{{agent.name}}</span>
+        <button
+          type="button"
+          hlmBtn
+          variant="outline"
+          class="h-11"
+          (click)="assign(agent.id,agent.assigned)"
+        >
+          {{(agent.assigned?'vault.revoke':'vault.assign')|transloco}}
+        </button>
+      </div>
+      }
+    </div>
   </section>
-  <a
-    class="flex min-h-11 items-center font-medium"
-    routerLink="/audit"
-    [queryParams]="{entry:item.id}"
-    >{{'vault.history'|transloco}} ›</a
-  >
-  @if(deleting()){
-  <p>{{'vault.confirmDelete'|transloco}}</p>
-  <button hlmBtn variant="destructive" class="h-11" type="button" (click)="remove()">
-    {{'vault.delete'|transloco}}
-  </button>
-  <button hlmBtn variant="ghost" class="h-11" type="button" (click)="deleting.set(false)">
-    {{'vault.cancel'|transloco}}
-  </button>
-  }@else{
-  <button
-    hlmBtn
-    variant="ghost"
-    class="h-11 text-destructive"
-    type="button"
-    (click)="deleting.set(true)"
-  >
-    {{'vault.delete'|transloco}}
-  </button>
-  }
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+    <a
+      class="flex min-h-11 items-center font-medium text-sm rounded-md hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      routerLink="/audit"
+      [queryParams]="{entry:item.id}"
+      >{{'vault.history'|transloco}} ›</a
+    >
+    @if(deleting()){
+    <p class="w-full">{{'vault.confirmDelete'|transloco}}</p>
+    <button hlmBtn variant="destructive" class="h-11" type="button" (click)="remove()">
+      {{'vault.delete'|transloco}}
+    </button>
+    <button hlmBtn variant="ghost" class="h-11" type="button" (click)="deleting.set(false)">
+      {{'vault.cancel'|transloco}}
+    </button>
+    }@else{
+    <button
+      hlmBtn
+      variant="ghost"
+      class="h-11 text-destructive"
+      type="button"
+      (click)="deleting.set(true)"
+    >
+      {{'vault.delete'|transloco}}
+    </button>
+    }
+  </div>
 </div>

@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronLeft, lucideEllipsisVertical } from '@ng-icons/lucide';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -11,9 +13,10 @@ import { ContainerStatus } from './container-status';
  */
 @Component({
   selector: 'ta-chat-header',
-  imports: [HlmButton, RouterLink, TranslocoPipe, ContainerStatus],
+  providers: [provideIcons({ lucideChevronLeft, lucideEllipsisVertical })],
+  imports: [NgIcon, HlmButton, RouterLink, TranslocoPipe, ContainerStatus],
   templateUrl: './chat-header.html',
-  host: { class: 'flex flex-wrap items-center gap-1 border-b px-1 py-1' },
+  host: { class: 'flex flex-wrap items-center gap-2 border-b px-2 py-2' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatHeader {

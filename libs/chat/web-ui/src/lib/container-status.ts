@@ -35,6 +35,6 @@ export class ContainerStatus {
   protected readonly classes = computed(() =>
     this.variant() === 'text'
       ? 'text-muted-foreground text-xs'
-      : `inline-flex h-[22px] items-center rounded-full px-2 text-xs font-semibold whitespace-nowrap ${TONES[this.view().tone]}`,
+      : `inline-flex min-h-[22px] min-w-0 items-center rounded-full px-2 py-0.5 text-xs font-medium wrap-anywhere ${TONES[this.view().tone]}`,
   );
 }

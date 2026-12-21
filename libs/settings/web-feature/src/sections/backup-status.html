@@ -1,5 +1,8 @@
-<div data-testid="backup-status" class="space-y-1 px-4 text-sm">
-  <h4 class="font-medium">{{'settings.backup.title'|transloco}}</h4>
+<div
+  data-testid="backup-status"
+  class="space-y-1 mx-4 rounded-xl border bg-card p-4 text-sm tabular-nums"
+>
+  <h4 class="font-semibold">{{'settings.backup.title'|transloco}}</h4>
   @if(status();as item){
   <p [class.text-destructive]="item.state==='failed'">
     {{label(item.state)|transloco}} @if(item.last;as last){ · {{format(last)}} }

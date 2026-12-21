@@ -1,15 +1,15 @@
 <section aria-labelledby="settings-device" class="space-y-6">
   <div class="space-y-1">
-    <h3 id="settings-device" class="px-4 font-medium">
+    <h3 id="settings-device" class="px-4 font-semibold tracking-tight">
       {{ 'settings.device.heading' | transloco }}
     </h3>
     <p class="text-muted-foreground px-4 text-sm">{{ 'settings.device.hint' | transloco }}</p>
   </div>
   <div class="space-y-2">
-    <h4 class="text-muted-foreground px-4 text-sm font-medium">
-      {{ 'settings.device.appearance' | transloco }}
-    </h4>
-    <div class="divide-y border-y">
+    <h4 class="px-4 text-sm font-semibold">{{ 'settings.device.appearance' | transloco }}</h4>
+    <div
+      class="mx-4 divide-y rounded-xl border bg-card text-card-foreground [&>*]:block [&>*:first-child]:rounded-t-xl [&>*:last-child]:rounded-b-xl"
+    >
       <ta-select-row
         [label]="'settings.theme.label' | transloco"
         [options]="themeOptions()"
@@ -19,10 +19,10 @@
     </div>
   </div>
   <div class="space-y-2">
-    <h4 class="text-muted-foreground px-4 text-sm font-medium">
-      {{ 'settings.device.formats' | transloco }}
-    </h4>
-    <div class="divide-y border-y">
+    <h4 class="px-4 text-sm font-semibold">{{ 'settings.device.formats' | transloco }}</h4>
+    <div
+      class="mx-4 divide-y rounded-xl border bg-card text-card-foreground [&>*]:block [&>*:first-child]:rounded-t-xl [&>*:last-child]:rounded-b-xl"
+    >
       <ta-select-row
         [label]="'settings.language.label' | transloco"
         [options]="languageOptions()"
@@ -59,10 +59,10 @@
     </p>
   </div>
   <div class="space-y-2">
-    <h4 class="text-muted-foreground px-4 text-sm font-medium">
-      {{ 'settings.device.chat' | transloco }}
-    </h4>
-    <div class="divide-y border-y">
+    <h4 class="px-4 text-sm font-semibold">{{ 'settings.device.chat' | transloco }}</h4>
+    <div
+      class="mx-4 divide-y rounded-xl border bg-card text-card-foreground [&>*]:block [&>*:first-child]:rounded-t-xl [&>*:last-child]:rounded-b-xl"
+    >
       <ta-switch-row
         [label]="'settings.chat.toolCalls.label' | transloco"
         [description]="'settings.chat.toolCalls.description' | transloco"
@@ -77,5 +77,5 @@
       />
     </div>
   </div>
-  <ta-push-settings />
+  <ta-push-settings class="block" />
 </section>

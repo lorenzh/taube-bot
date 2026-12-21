@@ -1,10 +1,10 @@
-<div class="min-w-0 flex-1">
-  <p class="font-medium">
+<div class="min-w-0 flex-1 wrap-anywhere">
+  <p class="text-sm font-medium">
     @if (device().browser && device().system) { {{ 'auth.devices.title' | transloco: { browser:
     device().browser, system: device().system } }} } @else { {{ device().browser ?? device().system
     ?? ('auth.devices.unknown' | transloco) }} } @if (device().current) {
     <span
-      class="bg-muted text-muted-foreground ms-1 rounded-md px-1.5 py-0.5 text-xs font-normal"
+      class="bg-muted text-muted-foreground ms-1 rounded-md px-1.5 py-0.5 inline-block text-xs font-normal"
       data-testid="current-device"
     >
       {{ 'auth.devices.current' | transloco }}

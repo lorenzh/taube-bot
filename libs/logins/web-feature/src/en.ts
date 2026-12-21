@@ -9,6 +9,7 @@ export const en: Messages<typeof de> = {
   error: 'Request failed. Refresh the status.',
   lastSuccess: 'Last successful turn',
   lastFailure: 'Last sign-in required',
+  sessionMode: 'Session mode',
   mode: 'Grok session mode',
   start: 'Sign in',
   unavailable: 'The launcher or required vault key is unavailable.',

@@ -1,3 +1,11 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideChevronRight,
+  lucideKeyRound,
+  lucideCalendarClock,
+  lucideVault,
+  lucideHistory,
+} from '@ng-icons/lucide';
 import { GlobalEditor } from '@taube-bot/chat/web-feature';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -24,6 +32,7 @@ const AREA_IDS: readonly AreaId[] = ['device', 'server'];
   selector: 'ta-settings-page',
   imports: [
     AreaTabs,
+    NgIcon,
     GlobalEditor,
     RouterLink,
     DeviceSettings,
@@ -32,11 +41,26 @@ const AREA_IDS: readonly AreaId[] = ['device', 'server'];
     ThisDeviceSettings,
     TranslocoPipe,
   ],
-  providers: [provideSettingsTexts()],
+  providers: [
+    provideSettingsTexts(),
+    provideIcons({
+      lucideChevronRight,
+      lucideKeyRound,
+      lucideCalendarClock,
+      lucideVault,
+      lucideHistory,
+    }),
+  ],
   templateUrl: './settings.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SettingsPage {
+  protected readonly sections = [
+    { path: '/logins', label: 'settings.logins', icon: 'lucideKeyRound' },
+    { path: '/routines', label: 'settings.routines', icon: 'lucideCalendarClock' },
+    { path: '/vault', label: 'settings.vault', icon: 'lucideVault' },
+    { path: '/audit', label: 'settings.audit', icon: 'lucideHistory' },
+  ] as const;
   private readonly router = inject(Router);
 
   /** The query parameter `area`, bound by the router. */

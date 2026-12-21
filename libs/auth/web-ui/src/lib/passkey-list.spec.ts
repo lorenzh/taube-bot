@@ -36,6 +36,20 @@ async function render() {
 describe('PasskeyList', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideI18n()] }));
 
+  it('§11.4: keeps keyboard focus in the edited row and defaults removal to cancel', async () => {
+    const { fixture, within } = await render();
+    for (const action of ['rename', 'remove']) {
+      within(1, action)?.click();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(
+        within(1, action === 'rename' ? 'rename-input' : 'cancel'),
+      );
+      within(1, 'cancel')?.click();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(within(1, action));
+    }
+  });
+
   it('§11.4: renames a passkey inline and sends the trimmed name', async () => {
     const { fixture, within } = await render();
 

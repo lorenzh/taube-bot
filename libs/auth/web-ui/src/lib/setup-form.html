@@ -1,6 +1,6 @@
 <form class="space-y-4 px-4" (submit)="submit($event)">
-  <p class="text-muted-foreground">{{ 'auth.setup.hint' | transloco }}</p>
-  <label class="block space-y-1">
+  <p class="text-muted-foreground text-sm leading-relaxed">{{ 'auth.setup.hint' | transloco }}</p>
+  <label class="flex flex-col gap-1.5">
     <span class="text-sm font-medium">{{ 'auth.setup.token' | transloco }}</span>
     <input
       hlmInput
@@ -19,7 +19,7 @@
     </p>
     }
   </label>
-  <label class="block space-y-1">
+  <label class="flex flex-col gap-1.5">
     <span class="text-sm font-medium">{{ 'auth.setup.name' | transloco }}</span>
     <input
       hlmInput

@@ -12,7 +12,7 @@ export interface PasskeyRename {
   selector: 'ta-passkey-list',
   imports: [PasskeyRow],
   template: `
-    <div role="list" class="divide-y border-y">
+    <div role="list" class="bg-card text-card-foreground mx-4 divide-y rounded-xl border">
       @for (passkey of passkeys(); track passkey.id) {
         <ta-passkey-row
           [passkey]="passkey"

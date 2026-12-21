@@ -14,7 +14,9 @@ const AFTER_SETUP = '/settings';
   imports: [SetupForm, TranslocoPipe],
   providers: [provideAuthTexts()],
   template: `
-    <section class="space-y-4 py-6">
+    <section
+      class="bg-card text-card-foreground mx-4 my-8 flex max-w-md flex-col gap-4 rounded-xl border py-5 shadow-sm sm:mx-auto sm:my-16 sm:px-2 sm:py-7"
+    >
       <h2 class="px-4 text-xl font-semibold">{{ 'auth.setup.heading' | transloco }}</h2>
       <ta-setup-form
         [busy]="session.busy()"

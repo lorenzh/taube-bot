@@ -20,6 +20,7 @@ let nextId = 0;
 @Component({
   selector: 'ta-number-row',
   imports: [HlmInput, TranslocoPipe],
+  host: { class: 'block' },
   templateUrl: './number-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

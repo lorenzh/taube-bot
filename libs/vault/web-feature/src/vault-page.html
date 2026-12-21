@@ -1,11 +1,11 @@
 <article class="p-4 space-y-4">
   <a
-    class="inline-flex items-center min-h-11 text-sm"
+    class="inline-flex items-center min-h-11 text-sm text-muted-foreground hover:text-foreground rounded-md focus-visible:ring-2 focus-visible:ring-ring"
     [routerLink]="id()?'/vault':'/settings'"
     [queryParams]="id()?{}:serverArea"
     >‹ {{(id()?'vault.title':'vault.settings')|transloco}}</a
   >
-  <h2 class="text-xl font-semibold wrap-anywhere">
+  <h2 class="text-xl tracking-tight font-semibold wrap-anywhere">
     {{selected()?.name||('vault.title'|transloco)}}
   </h2>
   <ta-vault-status />
@@ -30,17 +30,25 @@
     <button type="button" hlmBtn class="h-11" (click)="editing.set(true)">
       {{'vault.create'|transloco}}
     </button>
-    @for(entry of entries();track entry.id){
-    <a class="flex flex-col gap-1 border-b py-4 wrap-anywhere" [routerLink]="['/vault',entry.id]">
-      <span class="font-medium">{{entry.name}} ›</span>
-      <span class="text-muted-foreground text-sm"
-        >{{stateLabel(entry)|transloco}} · {{entry.host||entry.createdBy}}</span
+    <div class="mt-4 divide-y rounded-xl border bg-card empty:hidden">
+      @for(entry of entries();track entry.id){
+      <a
+        class="flex min-h-11 flex-col gap-1 px-4 py-3 wrap-anywhere hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring first:rounded-t-xl last:rounded-b-xl"
+        [routerLink]="['/vault',entry.id]"
       >
-      <span class="text-destructive text-sm"
-        >{{entry.keyLost?('vault.lost'|transloco):''}}
-        {{entry.orphaned?('vault.orphaned'|transloco):''}}</span
-      >
-    </a>
-    } }
+        <span class="flex justify-between gap-3 font-medium"
+          >{{entry.name}} <span aria-hidden="true" class="text-muted-foreground">›</span></span
+        >
+        <span class="text-muted-foreground text-sm"
+          >{{stateLabel(entry)|transloco}} · {{entry.host||entry.createdBy}}</span
+        >
+        <span class="text-destructive text-sm empty:hidden"
+          >{{entry.keyLost?('vault.lost'|transloco):''}}
+          {{entry.orphaned?('vault.orphaned'|transloco):''}}</span
+        >
+      </a>
+      }
+    </div>
+    }
   </fieldset>
 </article>

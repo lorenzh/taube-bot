@@ -9,7 +9,7 @@
 }
 <form class="flex items-end gap-2 px-3" (submit)="submit($event)">
   <textarea
-    class="border-input bg-background field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-[10px] border px-3 py-2.5 text-[15px] leading-[22px] disabled:opacity-50"
+    class="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 field-sizing-content min-w-0 shadow-xs outline-none focus-visible:ring-3 max-h-40 min-h-11 flex-1 resize-none rounded-[10px] border px-3 py-2.5 text-[15px] leading-[22px] disabled:opacity-50"
     rows="1"
     name="message"
     data-testid="message-input"
@@ -36,11 +36,11 @@
   <button
     type="submit"
     hlmBtn
-    class="size-11"
+    class="size-11 rounded-full"
     data-testid="send"
     [attr.aria-label]="'chat.composer.send' | transloco"
     [disabled]="!canSend()"
   >
-    <span aria-hidden="true">↑</span>
+    <ng-icon aria-hidden="true" name="lucideArrowUp" class="text-xl" />
   </button>
 </form>
