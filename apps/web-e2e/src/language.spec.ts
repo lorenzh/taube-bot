@@ -4,30 +4,34 @@ import { expect, test } from './support/signed-in';
 const APP_BUNDLE = /\/main(-[A-Z0-9]+)?\.js$/;
 const DEVICE_SETTINGS_KEY = 'taube-bot.device.v1';
 
-test('§11.3: a stored English applies before the app renders', async ({ page }) => {
-  const html = page.locator('html');
-  await page.goto('/');
-  await expect(html).toHaveAttribute('lang', 'de');
-  await page.evaluate(
-    ([key, value]) => localStorage.setItem(key, value),
-    [DEVICE_SETTINGS_KEY, JSON.stringify({ language: 'en' })],
-  );
+test.describe('intercepted requests', () => {
+  // This scenario replaces responses before the app loads. Keep Playwright in control of those requests.
+  test.use({ serviceWorkers: 'block' });
+  test('§11.3: a stored English applies before the app renders', async ({ page }) => {
+    const html = page.locator('html');
+    await page.goto('/');
+    await expect(html).toHaveAttribute('lang', 'de');
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [DEVICE_SETTINGS_KEY, JSON.stringify({ language: 'en' })],
+    );
 
-  // Hold back the app bundle: what the page shows now comes from index.html alone.
-  await page.route(APP_BUNDLE, (route) => route.abort());
-  await page.reload();
+    // Hold back the app bundle: what the page shows now comes from index.html alone.
+    await page.route(APP_BUNDLE, (route) => route.abort());
+    await page.reload();
 
-  await expect(html).toHaveAttribute('lang', 'en');
-  await expect(page.locator('ta-root')).toBeEmpty();
+    await expect(html).toHaveAttribute('lang', 'en');
+    await expect(page.locator('ta-root')).toBeEmpty();
 
-  await page.unroute(APP_BUNDLE);
-  await page.reload();
+    await page.unroute(APP_BUNDLE);
+    await page.reload();
 
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Agents');
-  await page.getByRole('link', { name: 'Settings' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Settings');
-  await expect(page.getByRole('button', { name: /^Language/ })).toContainText('English');
-  await expect(page.getByRole('button', { name: /^Theme/ })).toContainText('System');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('Agents');
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('Settings');
+    await expect(page.getByRole('button', { name: /^Language/ })).toContainText('English');
+    await expect(page.getByRole('button', { name: /^Theme/ })).toContainText('System');
+  });
 });
 
 test('§10.4, §11.3: choosing English switches the texts at once and stays after a reload', async ({
