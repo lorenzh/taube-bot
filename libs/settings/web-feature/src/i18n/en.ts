@@ -14,6 +14,8 @@ export const en: Messages<typeof de> = {
     next: 'Next backup',
     unknown: 'Status unavailable',
   },
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Area',
     device: 'This device',

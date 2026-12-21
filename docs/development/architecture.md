@@ -268,6 +268,8 @@ The server reads a full list on connect and follows one session stream per runni
 
 ## Vault
 
+The signed-in owner opens the vault from server settings or a pending request in a chat. The app supplies the chat's optional request card component. While the chat is open it checks the entry list every 30 seconds. The owner reviews the requesting agent, programs, host, output mode and public fields before setting a value. The form clears password inputs before dispatch and sends the rules hash from that review. A conflict requires another review and fresh input.
+
 The vault (`libs/vault/*`) keeps secrets for agents (spec §5). It has no proxy that injects secrets into requests.
 
 1. An agent sees and uses only entries assigned to it. Entries it creates are assigned to it.
@@ -311,7 +313,8 @@ The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the serv
 - At server start, after the migrations, `markInterruptedRuns()` gives every "run-started" without "run-finished" a "run-interrupted" event (spec §2.4 step 6); a second call adds nothing.
 - `pruneExpired()` deletes events older than one year; the nightly job that calls it is not built yet.
 - `createQueryBundler()` collects `ta vault list/get` calls per agent, Taube session and turn and writes one "queried" event when the turn ends. It also collects refused `ta vault get/create/update` calls, counts identical ones and writes them as one "refused" event at the same time. Memory is bounded: 256 queries and 256 distinct refusals per turn, with an `overflow` count for the rest; 64 open turns, the least recently used flushed when another opens; turns idle for 2 hours flushed at the next call; an agent's turns flushed when it is deleted. A write the audit refuses is logged without its payload and returned. The server derives the turn id; the agent never names it.
-- `createAuditRoutes({ audit, guard })` serves `GET /api/audit` (filters `agentId`, `type`, `vaultEntryId`, `from`, `to`; `cursor`, `limit`; newest first). `apps/server/src/server-app.ts` mounts it at `AUDIT_API_PATH` with `requireSession` as `guard` and marks interrupted runs there before the app takes requests.
+- The owner can open the audit in server settings or limit it to an entry from its history link. Both views filter by agent and event type. A turn link selects the matching request in chat. The server checks a reported session against the agent's observed sub-agents before linking to a sub-agent card. Even a matching session ID is a claim by the container.
+- `createAuditRoutes({ audit, guard, hasSubagent })` serves `GET /api/audit` (filters `agentId`, `type`, `vaultEntryId`, `from`, `to`; `cursor`, `limit`; newest first). `apps/server/src/server-app.ts` mounts it at `AUDIT_API_PATH` with `requireSession` as `guard` and marks interrupted runs there before the app takes requests.
 
 ## Settings
 
@@ -379,12 +382,13 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                                                                               |
 | `libs/queue/*`             | exists  | Turn queue per agent                                                                                                                                               |
 | `libs/subagents/*`         | exists  | Session observation, scoped stop, lifecycle and feedback                                                                                                           |
+| `libs/search/*`            | exists  | FTS5 search, archived conversation excerpts and search page                                                                                                        |
 | `libs/runtime/*`           | exists  | Container state machine and container control                                                                                                                      |
 | `libs/settings/*`          | exists  | Server settings (idle time, memory budget) and settings of this device; the settings page of the app                                                               |
 | `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                                                                        |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                                                                                     |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls                                                         |
-| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `search`, `push`, `logins`                                                                                                      |
+| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `push`, `logins`                                                                                                                |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n, `markdown` (worker, sanitizer, `ta-markdown`), `trusted-types` (Trusted Types policies) |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                                                                              |
 | `images/server`            | folder  | Dockerfile of the server                                                                                                                                           |

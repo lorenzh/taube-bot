@@ -4,6 +4,7 @@ import type { Messages } from './messages';
 export const en: Messages<typeof de> = {
   app: {
     title: 'Taube Bot',
+    search: 'Search',
     settings: 'Settings',
   },
   selectRow: {
@@ -12,6 +13,7 @@ export const en: Messages<typeof de> = {
     noMatches: 'No matches',
   },
   errors: {
+    'vault-client': { failed: 'The request failed. Please try again.' },
     unknown: 'Unknown error ({{code}})',
     shared: {
       'invalid-input': 'The input is invalid.',

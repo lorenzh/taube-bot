@@ -11,6 +11,8 @@ export const de = {
     next: 'Nächste Sicherung',
     unknown: 'Status nicht verfügbar',
   },
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Bereich',
     device: 'Dieses Gerät',

@@ -35,6 +35,14 @@ const texts = (root: HTMLElement) =>
   byTestId(root, 'message-text').map((item) => item.textContent?.trim());
 
 describe('ChatPage', () => {
+  it('§6: highlights the turn opened from the audit', async () => {
+    const { fixture, root } = await render((server) => {
+      server.history = [message(1), message(2)];
+    });
+    fixture.componentRef.setInput('request', 'req-1');
+    await fixture.whenStable();
+    expect(root.querySelector('[data-audit-target]')?.textContent).toContain('Synthetic text 1');
+  });
   it('§11.1: opens the chat of the agent with its history', async () => {
     const { root } = await render((server) => {
       server.history = [message(1, { role: 'user' }), message(2)];
