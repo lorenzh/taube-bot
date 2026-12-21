@@ -1,0 +1,67 @@
+<article class="space-y-4 p-4">
+  <a
+    class="inline-flex min-h-11 items-center text-sm"
+    [routerLink]="entry?['/vault',entry]:['/settings']"
+    [queryParams]="entry?{}:serverArea"
+    >‹ {{(entry?'vault.title':'vault.settings')|transloco}}</a
+  >
+  <h2 class="text-xl font-semibold">{{(entry?'vault.history':'vault.audit')|transloco}}</h2>
+  <fieldset [disabled]="api.busy()||!api.online()" class="min-w-0">
+    <ta-select-row
+      [label]="'vault.agent'|transloco"
+      [options]="agents()"
+      [value]="agent()"
+      (valueChange)="agent.set($event);load()"
+    />
+    <ta-select-row
+      [label]="'vault.event'|transloco"
+      [options]="events()"
+      [value]="type()"
+      (valueChange)="type.set($event);load()"
+    />
+    <button type="button" hlmBtn class="h-11" variant="outline" (click)="load()">
+      {{'vault.refresh'|transloco}}
+    </button>
+  </fieldset>
+  <ta-vault-status />
+  @for(row of rows();track row.event.id){
+  <section class="rounded-xl border p-4 text-sm wrap-anywhere">
+    <details>
+      <summary class="min-h-11 cursor-pointer">
+        <strong>{{row.label|transloco}}</strong>
+        <span class="block text-muted-foreground"
+          >{{row.at}} · {{row.event.actor}} {{row.event.agentId}}</span
+        >
+      </summary>
+      @if(row.session){
+      <p>{{'vault.unverified'|transloco}} · {{row.session}}</p>
+      }
+      <pre class="mt-2 whitespace-pre-wrap text-xs">{{row.details}}</pre>
+    </details>
+    @if(row.target;as target){
+    <a
+      class="flex items-center min-h-11 font-medium"
+      [routerLink]="['/agents',target.agent]"
+      [queryParams]="target.query"
+      >{{'vault.toChat'|transloco}} ›</a
+    >
+    } @if(row.event.vaultEntryId){<a
+      class="flex items-center min-h-11"
+      [routerLink]="['/vault',row.event.vaultEntryId]"
+      >{{'vault.entry'|transloco}} · {{row.event.vaultEntryId}}</a
+    >}
+  </section>
+  }@empty{
+  <p class="text-muted-foreground">{{'vault.noEvents'|transloco}}</p>
+  } @if(next();as cursor){
+  <button
+    type="button"
+    hlmBtn
+    class="h-11"
+    [disabled]="api.busy()||!api.online()"
+    (click)="load(cursor)"
+  >
+    {{'vault.more'|transloco}}
+  </button>
+  }
+</article>
