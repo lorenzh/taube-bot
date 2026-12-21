@@ -3,6 +3,26 @@ import type { de } from './de';
 
 // Texts of the agent list and the chat, in English.
 export const en: Messages<typeof de> = {
+  settings: {
+    title: 'Agent settings',
+    back: 'Back to chat',
+    backend: 'Backend',
+    model: 'Model',
+    effort: 'Reasoning effort',
+    mode: 'Working mode',
+    self: 'Independent',
+    standard: 'Default',
+    save: 'Save',
+    saved: 'Saved',
+    offline: 'You are offline. Reconnect to save changes.',
+    hint: 'You can choose from ready backends and their available models and effort levels.',
+    logins: 'Check logins',
+    confirmText:
+      'Your next message starts a new session. {{backend}} receives an excerpt from this chat. Your history stays available.',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    loading: 'Loading settings …',
+  },
   proposal: {
     waiting: 'Proposal #{{id}} · Awaiting confirmation',
     'agents-create': 'Create agent',

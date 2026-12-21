@@ -85,7 +85,11 @@ describe('startServerApp', () => {
     const server = startServer();
     const guest = createBrowser(server.app, { origin: PUBLIC_ORIGIN });
     expect((await guest.get('/api/logins')).status).toBe(401);
+    expect((await guest.get('/api/logins/targets')).status).toBe(401);
     const { browser } = await signedInBrowser(server);
+    const targets = await browser.get('/api/logins/targets');
+    expect(targets.headers.get('cache-control')).toBe('no-store');
+    expect(await targets.json()).toEqual([]);
     const response = await browser.get('/api/logins');
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.json()).toMatchObject([

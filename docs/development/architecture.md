@@ -266,6 +266,12 @@ An agent starts sub-agents itself with the Taube CLI in its own container. The s
 
 The server reads a full list on connect and follows one session stream per running container. The queue bundles direct child feedback for 30 seconds, up to ten entries per hour. A timeout ends activity even when the scoped stop fails. The agent API derives the owner of `ta subagents` from the container token.
 
+## Agent settings
+
+Open `/agents/:id/settings` from the chat. The authenticated, uncached `GET /api/logins/targets` returns ready backends and their last advertised model and effort IDs without login challenges. The agent editor sends changed fields to `PATCH /api/agents/:id`. Changing the backend clears its dependent choices unless the same update selects replacements. A null choice uses the backend default.
+
+Changing the backend, model or effort requires confirmation and is blocked during a turn. The next chat message starts a new session with the existing history handover. Working mode alone preserves the session. These changes do not require a container restart.
+
 ## Backend logins
 
 The signed-in owner opens backend logins from server settings. `GET /api/logins` reports backend status and the current challenges. `POST /api/logins` accepts only validated commands. Both use the session guard and disable caching. Challenges live in server memory and expire after ten minutes. The launcher creates a fresh login container for the chosen backend. The login PTY uses a fixed command from the pinned image and accepts a single line of input only for the current Claude challenge. Startup removes abandoned login containers.

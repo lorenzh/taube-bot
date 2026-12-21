@@ -1,3 +1,6 @@
+import { CreateAgentInput } from '@taube-bot/agents/contracts';
+import { openAgents } from '@taube-bot/agents/server-domain';
+import { createLogger } from '@taube-bot/platform/server-kit';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { HANDOVER } from '@taube-bot/chat/contracts';
 import { AGENT, setupChat, until, type ChatTest } from './testing/chat-test-setup';
@@ -133,6 +136,36 @@ describe('chat turns', () => {
     const sessions = messagesOf(test).map(({ chatSessionId }) => chatSessionId);
     expect(sessions[2]).toBeGreaterThan(sessions[0] ?? 0);
   });
+
+  it.each([{ model: 'synthetic' }, { effort: 'high' }])(
+    '§9.1: saving %j starts the next turn with handover exactly once',
+    async (change) => {
+      test = setupChat();
+      const { clock, db, dataDir, chat } = test;
+      const agents = openAgents({
+        db,
+        dataDir,
+        clock,
+        logger: createLogger({ level: 'error', clock, write: () => undefined }),
+        isTurnRunning: () => test.runtime.runtime.status(AGENT).state === 'working',
+        startNewSession: chat.startNewSession,
+      });
+      agents.create(CreateAgentInput.parse({ name: AGENT, backend: 'codex', workingMode: 'self' }));
+      await exchange(test, 'First', 'One.');
+
+      const updated = agents.update(AGENT, change);
+      if (!updated.ok) throw new Error(updated.code);
+      test.agents.set(AGENT, updated.value);
+      await exchange(test, 'Second', 'Two.');
+      await exchange(test, 'Third', 'Three.');
+
+      expect(dispatches(test)[1]).toMatchObject({
+        op: 'dispatchNew',
+        prompt: `${HANDOVER.title}\n\nUser: First\n\nAgent: One.\n\nSecond`,
+      });
+      expect(dispatches(test)[2]).toMatchObject({ op: 'dispatchFollowUp', sessionId: 'run-2' });
+    },
+  );
 
   it('§9.5: an orchestrator prompt starts with the main-agent header', async () => {
     test = setupChat({ agent: { workingMode: 'orchestrator' } });

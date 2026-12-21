@@ -124,6 +124,24 @@ describe('update', () => {
     });
   });
 
+  it('§9.1: changing or clearing the model or effort is refused during a turn', () => {
+    const { id } = create('Mira');
+    const original = { model: 'synthetic', effort: 'high' };
+    setup.service.update(id, original);
+    setup.runningTurns.add(id);
+
+    for (const patch of [
+      { model: 'other' },
+      { model: null },
+      { effort: 'low' },
+      { effort: null },
+    ]) {
+      expect(setup.service.update(id, patch)).toEqual({ ok: false, code: 'agents.turn-running' });
+    }
+    expect(setup.service.update(id, { ...original, workingMode: 'self' }).ok).toBe(true);
+    expect(setup.service.get(id)).toMatchObject({ value: original });
+  });
+
   it('§9.1: other changes go through during a turn', () => {
     const { id } = create('Mira', 'claude');
     setup.runningTurns.add(id);

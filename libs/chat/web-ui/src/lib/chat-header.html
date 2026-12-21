@@ -30,6 +30,16 @@
   hlmBtn
   variant="ghost"
   class="size-11"
+  routerLink="settings"
+  [attr.aria-label]="'chat.settings.title' | transloco"
+>
+  <ng-icon aria-hidden="true" name="lucideSettings" class="text-xl" />
+</button>
+<button
+  type="button"
+  hlmBtn
+  variant="ghost"
+  class="size-11"
   data-testid="chat-menu"
   [attr.aria-expanded]="menuOpen()"
   [attr.aria-label]="'chat.page.menu' | transloco"

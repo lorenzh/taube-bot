@@ -1,6 +1,26 @@
 // Texts of the agent list and the chat, in German. Registered as the Transloco scope `chat`,
 // so keys read `chat.send`. Error texts live in the root translations.
 export const de = {
+  settings: {
+    title: 'Agent-Einstellungen',
+    back: 'Zurück zum Chat',
+    backend: 'Backend',
+    model: 'Modell',
+    effort: 'Reasoning-Effort',
+    mode: 'Arbeitsweise',
+    self: 'Selbstständig',
+    standard: 'Standard',
+    save: 'Speichern',
+    saved: 'Gespeichert',
+    offline: 'Du bist offline. Verbinde dich erneut, um Änderungen zu speichern.',
+    hint: 'Zur Auswahl stehen nur einsatzbereite Backends und deren verfügbare Modelle und Effort-Stufen.',
+    logins: 'Anmeldungen prüfen',
+    confirmText:
+      'Mit deiner nächsten Nachricht beginnt eine neue Sitzung. {{backend}} erhält dafür einen Auszug aus dem bisherigen Chat. Der Verlauf bleibt erhalten.',
+    confirm: 'Bestätigen',
+    cancel: 'Abbrechen',
+    loading: 'Einstellungen werden geladen …',
+  },
   proposal: {
     waiting: 'Vorschlag #{{id}} · Wartet auf Bestätigung',
     'agents-create': 'Agent anlegen',

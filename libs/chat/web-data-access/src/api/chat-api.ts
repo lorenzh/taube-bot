@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Agent } from '@taube-bot/agents/contracts';
+import { Agent, SubagentTarget, type UpdateAgentInput } from '@taube-bot/agents/contracts';
 import {
   CHAT_PAGE_SIZE,
   ChatMessage,
@@ -47,6 +47,14 @@ export class ChatApi {
 
   agent(agentId: AgentId): Promise<ApiResult<Agent>> {
     return this.read(this.http.get(`${AGENTS_API}/${agentId}`), Agent);
+  }
+
+  targets() {
+    return this.read(this.http.get('/api/logins/targets'), SubagentTarget.array());
+  }
+
+  updateAgent(agentId: AgentId, changes: UpdateAgentInput) {
+    return this.read(this.http.patch(`${AGENTS_API}/${agentId}`, changes), Agent);
   }
 
   state(agentId: AgentId): Promise<ApiResult<ChatState>> {

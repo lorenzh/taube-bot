@@ -18,7 +18,7 @@ import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit
 import { openQueue } from '@taube-bot/queue/server-domain';
 import { AgentId } from '@taube-bot/shared/contracts';
 
-import { startLogins } from './logins';
+import { startLogins, type StartedLogins } from './logins';
 import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
@@ -88,10 +88,19 @@ function startAgentsAndChat(start: AgentsAndChatStart) {
   // The control answers once it exists; no turn runs before.
   const late: { runtime?: ServerRuntime } = {};
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
-  const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
-  const context = { db, clock, logger, guard, notify: rest.notify };
-  const logins = startLogins({
+  const startNewSession = (id: AgentId) => chat.service.startNewSession(id);
+  const targets = () => logins.service.targets();
+  const context = { db, clock, logger, guard };
+  const agents = startAgents({
     ...context,
+    dataDir,
+    isTurnRunning,
+    startNewSession,
+    targets,
+  });
+  const logins: StartedLogins = startLogins({
+    ...context,
+    notify: rest.notify,
     dataDir,
     secretsDir: rest.secretsDir,
     agents: agents.service,
@@ -100,6 +109,7 @@ function startAgentsAndChat(start: AgentsAndChatStart) {
   });
   const { proposals, routes: proposalRoutes } = startProposals({
     ...context,
+    notify: rest.notify,
     audit,
     agents: agents.service,
     notice: (line) => chat.service.systemLine(AgentId.parse(TAUBE_AGENT_ID), line),

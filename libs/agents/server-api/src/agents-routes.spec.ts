@@ -32,7 +32,14 @@ function createRoutes(guard: MiddlewareHandler = allowAll) {
   service.onDelete(() => {
     if (failingCleanup) throw new Error('launcher unreachable');
   });
-  return createAgentsRoutes({ service, guard });
+  return createAgentsRoutes({
+    service,
+    guard,
+    targets: () => [
+      { target: 'codex', models: ['small'], efforts: ['low'] },
+      { target: 'claude', models: ['other'], efforts: ['high'] },
+    ],
+  });
 }
 
 function send(method: string, path: string, body?: unknown, guard?: MiddlewareHandler) {
@@ -152,4 +159,18 @@ describe('/api/agents', () => {
 
     expect((await send('GET', '/', undefined, deny)).status).toBe(UNAUTHORIZED);
   });
+});
+
+it('§9.1: checks model and effort against the selected backend before saving', async () => {
+  const change = (patch: unknown) => send('PATCH', '/taube', patch);
+  expect((await send('PATCH', '/missing', { model: 'small' })).status).toBe(404);
+  expect((await change({ backend: 'codex', model: 'other' })).status).toBe(400);
+  expect((await change({ backend: 'codex', effort: 'high' })).status).toBe(400);
+  expect(await (await send('GET', '/taube')).json()).toMatchObject({ backend: 'claude' });
+  expect((await change({ backend: 'codex', model: 'small', effort: 'low' })).status).toBe(200);
+  expect((await change({ effort: 'high' })).status).toBe(400);
+  expect((await change({ model: null, effort: null })).status).toBe(200);
+  expect(
+    (await send('POST', '/', { name: 'Ada', backend: 'codex', model: 'missing' })).status,
+  ).toBe(400);
 });
