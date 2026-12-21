@@ -2,7 +2,8 @@ import { inject } from '@angular/core';
 import type { Route } from '@angular/router';
 import { AuthApi, SessionStore } from '@taube-bot/auth/web-data-access';
 import { CHAT_SESSION, ChatRealtime, type ChatSession } from '@taube-bot/chat/web-data-access';
-import { chatRoutes } from '@taube-bot/chat/web-feature';
+import { VaultRequests } from '@taube-bot/vault/web-feature';
+import { chatRoutes, VAULT_REQUESTS } from '@taube-bot/chat/web-feature';
 
 /** The chat's view of the auth session: the domains may not import each other, so the app joins them. */
 export function chatSession(): ChatSession {
@@ -25,7 +26,11 @@ export function chatSession(): ChatSession {
 export default [
   {
     path: '',
-    providers: [ChatRealtime, { provide: CHAT_SESSION, useFactory: chatSession }],
+    providers: [
+      { provide: VAULT_REQUESTS, useValue: VaultRequests },
+      ChatRealtime,
+      { provide: CHAT_SESSION, useFactory: chatSession },
+    ],
     children: chatRoutes,
   },
 ] satisfies Route[];

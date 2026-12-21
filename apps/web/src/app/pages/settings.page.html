@@ -8,6 +8,13 @@
   />
   @switch (active()) { @case ('server') {
   <ta-server-settings />
+  <nav class="divide-y border-y">
+    <a class="flex items-center px-4 min-h-12" routerLink="/vault"
+      >{{"settings.vault"|transloco}} ›</a
+    ><a class="flex items-center px-4 min-h-12" routerLink="/audit"
+      >{{"settings.audit"|transloco}} ›</a
+    >
+  </nav>
   <!-- Logins and devices count for all devices, so they belong to the Server area (§11.3). -->
   <ta-passkey-settings />
   <ta-device-settings />

@@ -6,7 +6,7 @@ Observe Taube sessions owned by running agents. Keep scope, parentage, prompt an
 
 ## Public API
 
-`openSubagents` supplies connect, disconnect, list, summary, header and stop. The caller implements the activity, queue feedback and current chat chain ports.
+`openSubagents` supplies connect, disconnect, list, summary, header, has and stop. The audit uses `has(agent, id)` to check ownership of a reported session before linking to its card. The caller implements the activity, queue feedback and current chat chain ports.
 
 ## Tests
 
