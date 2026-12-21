@@ -40,27 +40,33 @@ async function follow(ctx: Context, row: RecordRow, signal: AbortSignal) {
 
 /** A visible list renews its lease on refresh. Multiple views share each stream. */
 export function createViews(ctx: Context) {
-  let lease: Timer | undefined;
+  const leases = new Map<string, Timer>();
   const sessions = new Map<string, AbortController>();
   const stop = (id: string) => {
+    leases.get(id)?.cancel();
+    leases.delete(id);
     sessions.get(id)?.abort();
     sessions.delete(id);
   };
   function close() {
-    lease?.cancel();
     for (const id of sessions.keys()) stop(id);
   }
   function show(rows: RecordRow[]) {
-    lease?.cancel();
-    lease = ctx.clock.setTimer(close, VIEW_LEASE_MS);
     for (const row of rows) {
-      if (row.endedAt !== null || sessions.has(row.id) || sessions.size >= MAX_STREAMS) continue;
+      if (row.endedAt !== null) continue;
+      if (!sessions.has(row.id) && sessions.size >= MAX_STREAMS) continue;
+      leases.get(row.id)?.cancel();
+      leases.set(
+        row.id,
+        ctx.clock.setTimer(() => stop(row.id), VIEW_LEASE_MS),
+      );
+      if (sessions.has(row.id)) continue;
       const cancel = new AbortController();
       sessions.set(row.id, cancel);
       void follow(ctx, row, AbortSignal.any([ctx.signal, cancel.signal]))
         .catch(() => ctx.logger.warn('subagent event stream failed', { agentId: ctx.agent }))
         .finally(() => {
-          if (sessions.get(row.id) === cancel) sessions.delete(row.id);
+          if (sessions.get(row.id) === cancel) stop(row.id);
         });
     }
   }

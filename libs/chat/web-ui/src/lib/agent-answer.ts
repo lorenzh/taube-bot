@@ -18,7 +18,10 @@ import { TurnError } from './turn-error';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AgentAnswer {
-  readonly message = input.required<ChatMessage>();
+  readonly message =
+    input.required<
+      Pick<ChatMessage, 'text' | 'status' | 'abortReason' | 'errorCode' | 'tools' | 'omittedTools'>
+    >();
   readonly time = input('');
   readonly canRetry = input(false);
   readonly retry = output();

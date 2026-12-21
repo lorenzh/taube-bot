@@ -5,6 +5,7 @@ import { subagents as table, type RecordRow } from './subagents.schema';
 export type { RecordRow };
 const PAGE_SIZE = 50;
 function filter(status: string, since: string) {
+  if (status === 'visible') return or(isNull(table.endedAt), gte(table.endedAt, since));
   if (status === 'running') return isNull(table.endedAt);
   if (status === 'finished') return isNotNull(table.endedAt);
   return or(isNull(table.endedAt), gte(table.startedAt, since));
