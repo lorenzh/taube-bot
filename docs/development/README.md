@@ -38,6 +38,7 @@ The server reads these variables once at start (`loadConfig` in `libs/platform/s
 | `AGENT_SUBNET`         | none                           | CIDR of the `agents` network, e.g. `172.20.0.0/16`; required when `NODE_ENV=production`; without it only loopback may call the agent API                     |
 | `EDGE_SUBNET`          | none                           | CIDR of the `edge` network of nginx; required when `NODE_ENV=production`; only a peer in it may name the client in `X-Forwarded-For`                         |
 | `PUBLIC_ORIGIN`        | `http://localhost:4200`        | Public origin, e.g. `https://bot.example.com`; required when `NODE_ENV=production`; the only origin of state-changing requests; its host is the passkey rpID |
+| `LAUNCHER_URL`         | `http://launcher:9000`         | Origin of the launcher API (network `control`)                                                                                                               |
 | `LOG_LEVEL`            | `info`                         | `debug`, `info`, `warn` or `error`                                                                                                                           |
 | `NODE_ENV`             | `development`                  | `development`, `test` or `production`                                                                                                                        |
 
