@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { setupHash, type SetupHashInput } from './setup-hash';
 
 const BASE: SetupHashInput = {
-  script: 'apt-get install -y jq\n',
+  scriptDigest: 'digest-1',
   imageId: 'sha256:1111',
   containerId: 'c0ffee01',
 };
@@ -13,7 +13,7 @@ describe('setupHash', () => {
   });
 
   it.each([
-    ['script', { script: 'apt-get install -y jq ripgrep\n' }],
+    ['script', { scriptDigest: 'digest-2' }],
     ['image', { imageId: 'sha256:2222' }],
     ['container', { containerId: 'c0ffee02' }],
   ])('§3.4: changes with a new %s', (_, change) => {

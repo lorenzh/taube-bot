@@ -4,3 +4,5 @@ CREATE TABLE `agent_setup_hashes` (
 	`agent_hash` text,
 	FOREIGN KEY (`agent_id`) REFERENCES `agents`(`id`) ON UPDATE no action ON DELETE cascade
 );
+--> statement-breakpoint
+ALTER TABLE `agents` DROP COLUMN `setup_script`;

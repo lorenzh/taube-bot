@@ -22,11 +22,23 @@ export const IDLE_MINUTES = { min: 5, max: 120 } as const;
 /** Size limit of each instruction layer in UTF-8 bytes (spec §9.3). */
 export const INSTRUCTION_MAX_BYTES = 16 * 1024;
 
-/** Size limit of an agent's setup script in UTF-8 bytes, like an instruction layer. */
+/**
+ * Size limit of a setup script set through the API, in UTF-8 bytes, like an instruction layer.
+ * The agent may write a larger `/workspace/setup.sh` itself; it still runs (spec §3.4).
+ */
 export const SETUP_SCRIPT_MAX_BYTES = 16 * 1024;
 
-/** Shape of an agent ID: lowercase letters and digits joined by single dashes (spec §9.1). */
-export const AGENT_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/**
+ * Longest agent ID: the launcher names the container `agent-<id>` and accepts only
+ * `^agent-[a-z0-9][a-z0-9-]{0,62}$` (spec §8.1).
+ */
+export const AGENT_ID_MAX_LENGTH = 63;
+
+/**
+ * Shape of an agent ID: lowercase letters and digits joined by single dashes (spec §9.1), at
+ * most `AGENT_ID_MAX_LENGTH` characters.
+ */
+export const AGENT_ID_PATTERN = /^(?=.{1,63}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Longest display name; the ID slug is derived from it. */
 export const AGENT_NAME_MAX_LENGTH = 64;
@@ -49,3 +61,11 @@ export const SETUP_KINDS = ['global', 'agent'] as const;
 
 /** Time limit of one setup script run (spec §3.4). */
 export const SETUP_TIME_LIMIT_MS = 15 * 60_000;
+
+/**
+ * What the server found at `/workspace/setup.sh` (spec §3.4): `ok` a regular file (or none,
+ * read as empty), `not-a-file` a link, folder or pipe the agent put there, which the server
+ * never reads through, `too-large` a file the agent made larger than the API limit. In the
+ * last two cases the API shows the script as empty.
+ */
+export const SETUP_SCRIPT_STATES = ['ok', 'not-a-file', 'too-large'] as const;

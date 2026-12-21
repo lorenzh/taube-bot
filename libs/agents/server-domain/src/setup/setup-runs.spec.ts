@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { CreateAgentInput, SETUP_TIME_LIMIT_MS } from '@taube-bot/agents/contracts';
+import {
+  CreateAgentInput,
+  SETUP_SCRIPT_MAX_BYTES,
+  SETUP_TIME_LIMIT_MS,
+} from '@taube-bot/agents/contracts';
 import { createLogger } from '@taube-bot/platform/server-kit';
 import type { AgentId } from '@taube-bot/shared/contracts';
+import { rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   createAgentsTestSetup,
   removeAgentsTestSetup,
@@ -36,6 +42,7 @@ beforeEach(() => {
   runner = createPendingRunner();
   setupRuns = openSetupRuns({
     db: setup.db,
+    dataDir: setup.dataDir,
     runner,
     clock: setup.clock,
     logger: createLogger({ level: 'error', clock: setup.clock, write: () => undefined }),
@@ -45,7 +52,9 @@ beforeEach(() => {
 afterEach(() => removeAgentsTestSetup(setup));
 
 function createAgent(name: string): AgentId {
-  const created = setup.service.create(CreateAgentInput.parse({ name, backend: 'codex' }));
+  const created = setup.service.create(
+    CreateAgentInput.parse({ name, backend: 'codex', setupScript: 'pip install synthetic-tool\n' }),
+  );
   if (!created.ok) throw new Error(created.code);
   return created.value.id;
 }
@@ -56,7 +65,6 @@ function startInput(agentId: AgentId, change: Partial<SetupInput> = {}): SetupIn
     imageId: 'sha256:1111',
     containerId: 'c0ffee01',
     globalScript: 'apt-get install -y jq\n',
-    agentScript: 'pip install synthetic-tool\n',
     ...change,
   };
 }
@@ -70,6 +78,8 @@ async function runSetup(input: SetupInput, exitCodes: readonly number[] = [0, 0]
   }
   return result;
 }
+
+const scriptPath = (id: AgentId) => join(setup.dataDir, 'workspaces', id, 'setup.sh');
 
 const kindsRun = () => runner.runs.map(({ agentId, kind }) => `${agentId}:${kind}`);
 
@@ -92,13 +102,32 @@ describe('setup runs', () => {
     expect(runner.runs).toHaveLength(2);
   });
 
-  it('§3.4: a changed agent script runs only the agent script', async () => {
+  it('§3.4: a script the agent changed itself runs again, only that one', async () => {
     const mira = createAgent('Mira');
     await runSetup(startInput(mira));
+    writeFileSync(scriptPath(mira), 'pip install other\n');
 
-    const result = await runSetup(startInput(mira, { agentScript: 'pip install other\n' }), [0]);
+    const result = await runSetup(startInput(mira), [0]);
 
     expect(result).toEqual({ ok: true, value: { ran: ['agent'] } });
+  });
+
+  it('§3.4: a script the agent made larger than 16 KB still runs', async () => {
+    const mira = createAgent('Mira');
+    await runSetup(startInput(mira));
+    writeFileSync(scriptPath(mira), `# ${'synthetic '.repeat(SETUP_SCRIPT_MAX_BYTES / 10)}\n`);
+
+    expect(await runSetup(startInput(mira), [0])).toEqual({ ok: true, value: { ran: ['agent'] } });
+  });
+
+  it('§3.4: a link the agent put at setup.sh runs once', async () => {
+    const mira = createAgent('Mira');
+    await runSetup(startInput(mira));
+    rmSync(scriptPath(mira));
+    symlinkSync('/root/tools/setup.sh', scriptPath(mira));
+
+    expect(await runSetup(startInput(mira), [0])).toEqual({ ok: true, value: { ran: ['agent'] } });
+    expect(await runSetup(startInput(mira), [])).toEqual({ ok: true, value: { ran: [] } });
   });
 
   it('§3: after a new image both scripts run exactly once', async () => {
@@ -129,6 +158,7 @@ describe('setup runs', () => {
     const mira = createAgent('Mira');
     const failing = openSetupRuns({
       db: setup.db,
+      dataDir: setup.dataDir,
       runner: { run: () => Promise.reject(new Error('launcher unreachable')) },
       clock: setup.clock,
       logger: createLogger({ level: 'error', clock: setup.clock, write: () => undefined }),

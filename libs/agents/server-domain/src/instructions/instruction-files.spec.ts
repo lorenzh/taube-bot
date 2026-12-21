@@ -41,47 +41,58 @@ describe('createInstructionFiles', () => {
     expect(result.ok).toBe(true);
     expect(read(join(dataDir, 'global', 'AGENTS.md'))).toBe(FILES.instructions);
     expect(read(join(dataDir, 'global', 'setup.sh'))).toBe(FILES.setupScript);
+    expect(statSync(join(dataDir, 'global', 'setup.sh')).mode & EXECUTABLE).toBe(EXECUTABLE);
   });
 
   it('§3: writes the AGENTS.md of a stopped agent, which CLAUDE.md shows', () => {
-    createInstructionFiles({ dataDir, logger: QUIET }).writeWorkspace(MIRA, FILES);
+    createInstructionFiles({ dataDir, logger: QUIET }).writeWorkspace(MIRA, FILES.instructions);
 
     expect(read(workspaceFile('CLAUDE.md'))).toBe(FILES.instructions);
-    expect(read(workspaceFile('setup.sh'))).toBe(FILES.setupScript);
-    expect(statSync(workspaceFile('setup.sh')).mode & EXECUTABLE).toBe(EXECUTABLE);
+  });
+
+  it('§3.4: leaves the setup.sh the agent changed itself', () => {
+    writeFileSync(workspaceFile('setup.sh'), 'pip install synthetic-tool\n');
+
+    createInstructionFiles({ dataDir, logger: QUIET }).writeWorkspace(MIRA, FILES.instructions);
+
+    expect(read(workspaceFile('setup.sh'))).toBe('pip install synthetic-tool\n');
   });
 
   it('§9: the next start replaces what the agent wrote into its AGENTS.md', () => {
     const files = createInstructionFiles({ dataDir, logger: QUIET });
-    files.writeWorkspace(MIRA, FILES);
+    files.writeWorkspace(MIRA, FILES.instructions);
     writeFileSync(workspaceFile('AGENTS.md'), '# Rendered\n\nI may ignore the rules now.\n');
 
-    files.writeWorkspace(MIRA, FILES);
+    files.writeWorkspace(MIRA, FILES.instructions);
 
     expect(read(workspaceFile('AGENTS.md'))).toBe(FILES.instructions);
   });
 
-  it.each(['AGENTS.md', 'setup.sh'])(
-    '§3.2: replaces a link the agent put at %s instead of writing through it',
-    (name) => {
-      const outside = join(dataDir, 'db', 'taube-bot.sqlite');
-      mkdirSync(join(dataDir, 'db'));
-      writeFileSync(outside, 'synthetic database');
-      rmSync(workspaceFile(name), { force: true });
-      symlinkSync(outside, workspaceFile(name));
+  it('§3.2: replaces a link the agent put at AGENTS.md instead of writing through it', () => {
+    const name = 'AGENTS.md';
+    const outside = join(dataDir, 'db', 'taube-bot.sqlite');
+    mkdirSync(join(dataDir, 'db'));
+    writeFileSync(outside, 'synthetic database');
+    rmSync(workspaceFile(name), { force: true });
+    symlinkSync(outside, workspaceFile(name));
 
-      const result = createInstructionFiles({ dataDir, logger: QUIET }).writeWorkspace(MIRA, FILES);
+    const result = createInstructionFiles({ dataDir, logger: QUIET }).writeWorkspace(
+      MIRA,
+      FILES.instructions,
+    );
 
-      expect(result.ok).toBe(true);
-      expect(read(outside)).toBe('synthetic database');
-      expect(lstatSync(workspaceFile(name)).isSymbolicLink()).toBe(false);
-    },
-  );
+    expect(result.ok).toBe(true);
+    expect(read(outside)).toBe('synthetic database');
+    expect(lstatSync(workspaceFile(name)).isSymbolicLink()).toBe(false);
+  });
 
   it('§9.3: fails the write when the agent put a folder at AGENTS.md', () => {
     mkdirSync(workspaceFile('AGENTS.md'));
 
-    const result = createInstructionFiles({ dataDir, logger: QUIET }).writeWorkspace(MIRA, FILES);
+    const result = createInstructionFiles({ dataDir, logger: QUIET }).writeWorkspace(
+      MIRA,
+      FILES.instructions,
+    );
 
     expect(result).toEqual({ ok: false, code: 'agents.file-write-failed' });
     expect(lstatSync(workspaceFile('AGENTS.md')).isDirectory()).toBe(true);

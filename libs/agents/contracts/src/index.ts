@@ -1,4 +1,5 @@
 export {
+  AGENT_ID_MAX_LENGTH,
   AGENT_ID_PATTERN,
   AGENT_NAME_MAX_LENGTH,
   BACKENDS,
@@ -9,6 +10,7 @@ export {
   MODEL_ID_MAX_LENGTH,
   SETUP_KINDS,
   SETUP_SCRIPT_MAX_BYTES,
+  SETUP_SCRIPT_STATES,
   SETUP_TIME_LIMIT_MS,
   SUBAGENT_TITLE_PREFIX,
   TAUBE_AGENT_ID,
@@ -24,6 +26,7 @@ export {
   Instruction,
   SetupKind,
   SetupScript,
+  SetupScriptState,
   UpdateAgentInput,
   WorkingMode,
 } from './agent';

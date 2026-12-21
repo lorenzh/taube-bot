@@ -21,6 +21,11 @@ export {
   renderWorkspaceInstructions,
   type WorkspaceInstructionsInput,
 } from './instructions/render-workspace';
+export {
+  createAgentSetupScripts,
+  type AgentSetupScript,
+  type AgentSetupScripts,
+} from './setup/agent-setup-scripts';
 export { setupHash, type SetupHashInput } from './setup/setup-hash';
 export type { SetupRun, SetupRunner } from './setup/setup-runner';
 export {

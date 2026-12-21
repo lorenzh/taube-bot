@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "207672f5-472f-4a7b-a93a-cc62dd90d04d",
+  "id": "2d1b18d9-eb5f-4591-9d50-078ae4f0ed78",
   "prevId": "eef47f96-1c61-4613-ac14-fd74bdd0cd8b",
   "tables": {
     "agents": {
@@ -58,13 +58,6 @@
         },
         "instruction": {
           "name": "instruction",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "setup_script": {
-          "name": "setup_script",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

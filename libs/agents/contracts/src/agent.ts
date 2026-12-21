@@ -9,6 +9,7 @@ import {
   MODEL_ID_MAX_LENGTH,
   SETUP_KINDS,
   SETUP_SCRIPT_MAX_BYTES,
+  SETUP_SCRIPT_STATES,
   WORKING_MODES,
 } from './agents.constants';
 import { utf8Length } from './utf8-length';
@@ -32,10 +33,13 @@ export const Instruction = z.string().refine((text) => utf8Length(text) <= INSTR
   message: `at most ${INSTRUCTION_MAX_BYTES} bytes`,
 });
 
-/** The agent's setup script (spec §3.4), rendered to `/workspace/setup.sh`. */
+/** The agent's setup script (spec §3.4); `/workspace/setup.sh` holds it, and the agent may change it. */
 export const SetupScript = z.string().refine((text) => utf8Length(text) <= SETUP_SCRIPT_MAX_BYTES, {
   message: `at most ${SETUP_SCRIPT_MAX_BYTES} bytes`,
 });
+
+export const SetupScriptState = z.enum(SETUP_SCRIPT_STATES);
+export type SetupScriptState = z.infer<typeof SetupScriptState>;
 
 const UtcTime = z.iso.datetime();
 
@@ -50,7 +54,9 @@ export const Agent = z.object({
   /** `null`: the idle time of the server settings applies. */
   idleMinutes: IdleMinutes.nullable(),
   instruction: z.string(),
+  /** Content of `/workspace/setup.sh`; empty unless `setupScriptState` is `ok`. */
   setupScript: z.string(),
+  setupScriptState: SetupScriptState,
   createdAt: UtcTime,
   updatedAt: UtcTime,
   lastActivityAt: UtcTime.nullable(),

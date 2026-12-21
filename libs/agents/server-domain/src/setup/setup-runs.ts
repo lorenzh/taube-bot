@@ -9,7 +9,8 @@ import type { Database } from '@taube-bot/platform/db';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import { err, ok, type AgentId, type Result } from '@taube-bot/shared/contracts';
 import { oneAtATime } from '../one-at-a-time';
-import { setupHash } from './setup-hash';
+import { createAgentSetupScripts, type AgentSetupScripts } from './agent-setup-scripts';
+import { setupHash, sha256 } from './setup-hash';
 import type { SetupRunner } from './setup-runner';
 import { TIMED_OUT, withTimeLimit } from './with-time-limit';
 
@@ -20,8 +21,6 @@ export interface SetupInput {
   readonly containerId: string;
   /** Content of `DATA/global/setup.sh` as the server rendered it. */
   readonly globalScript: string;
-  /** Content of the agent's `/workspace/setup.sh` as the server rendered it. */
-  readonly agentScript: string;
 }
 
 export interface SetupReport {
@@ -38,6 +37,8 @@ export interface SetupRuns {
 
 interface SetupDependencies {
   readonly runner: SetupRunner;
+  /** The agent script is whatever `/workspace/setup.sh` holds now (spec §3.4). */
+  readonly agentScripts: Pick<AgentSetupScripts, 'digest'>;
   readonly hashes: SetupHashRepository;
   readonly clock: Clock;
   readonly logger: Logger;
@@ -67,8 +68,9 @@ function runScript(deps: SetupDependencies, agentId: AgentId, kind: SetupKind) {
   };
 }
 
-const scriptOf = (input: SetupInput, kind: SetupKind) =>
-  kind === 'global' ? input.globalScript : input.agentScript;
+function scriptDigest(deps: SetupDependencies, input: SetupInput, kind: SetupKind): string {
+  return kind === 'global' ? sha256(input.globalScript) : deps.agentScripts.digest(input.agentId);
+}
 
 /**
  * Setup runs of all agents (spec §3.4): one script at a time on the host, at most 15 min
@@ -82,7 +84,7 @@ export function createSetupRuns(deps: SetupDependencies): SetupRuns {
       const stored = deps.hashes.find(input.agentId);
       const ran: SetupKind[] = [];
       for (const kind of SETUP_KINDS) {
-        const hash = setupHash({ ...input, script: scriptOf(input, kind) });
+        const hash = setupHash({ ...input, scriptDigest: scriptDigest(deps, input, kind) });
         if (stored[kind] === hash) continue;
         const outcome = await oneSlot(ONLY_SLOT, runScript(deps, input.agentId, kind));
         if (outcome !== 'ok') return err(outcome);
@@ -96,12 +98,18 @@ export function createSetupRuns(deps: SetupDependencies): SetupRuns {
 
 export interface SetupRunsSetup {
   readonly db: Database;
+  /** `DATA` (spec §3.1). */
+  readonly dataDir: string;
   readonly runner: SetupRunner;
   readonly clock: Clock;
   readonly logger: Logger;
 }
 
 /** Setup runs on the server's database. */
-export function openSetupRuns({ db, ...ports }: SetupRunsSetup): SetupRuns {
-  return createSetupRuns({ hashes: createSetupHashRepository(db), ...ports });
+export function openSetupRuns({ db, dataDir, ...ports }: SetupRunsSetup): SetupRuns {
+  return createSetupRuns({
+    hashes: createSetupHashRepository(db),
+    agentScripts: createAgentSetupScripts(dataDir),
+    ...ports,
+  });
 }

@@ -4,9 +4,9 @@ import { err, ok, type AgentId, type Result } from '@taube-bot/shared/contracts'
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertSlug } from '../agent-folders';
-import { writeReplacing } from './write-replacing';
+import { writeReplacing } from '../files/write-replacing';
 
-/** Rendered content of one `AGENTS.md` and its `setup.sh` (spec §9.2). */
+/** Rendered content of `DATA/global/AGENTS.md` and `setup.sh` (spec §9.2). */
 export interface RenderedFiles {
   readonly instructions: string;
   readonly setupScript: string;
@@ -14,12 +14,16 @@ export interface RenderedFiles {
 
 export type FileWriteError = typeof AGENTS_ERROR.fileWriteFailed;
 
-/** The server writes these files before each start, also into a stopped agent's workspace (spec §3.2). */
+/**
+ * The server writes these files before each start, also into a stopped agent's workspace
+ * (spec §3.2). The agent's own `setup.sh` is not among them: the agent may change it
+ * (spec §3.4), so only the API writes it (`createAgentSetupScripts`).
+ */
 export interface InstructionFiles {
   /** `DATA/global/AGENTS.md` and `setup.sh`, mounted read-only at `/root/.agents`. */
   writeGlobal(files: RenderedFiles): Result<void, FileWriteError>;
-  /** `DATA/workspaces/<id>/AGENTS.md` and `setup.sh`, the agent's `/workspace`. */
-  writeWorkspace(id: AgentId, files: RenderedFiles): Result<void, FileWriteError>;
+  /** `DATA/workspaces/<id>/AGENTS.md`, in the agent's `/workspace`. */
+  writeWorkspace(id: AgentId, instructions: string): Result<void, FileWriteError>;
 }
 
 const INSTRUCTION_FILE = 'AGENTS.md';
@@ -31,7 +35,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function writeBoth(dir: string, files: RenderedFiles): void {
+function writeGlobalFiles(dir: string, files: RenderedFiles): void {
   writeReplacing(dir, INSTRUCTION_FILE, files.instructions, READABLE);
   writeReplacing(dir, SETUP_FILE, files.setupScript, EXECUTABLE);
 }
@@ -47,9 +51,9 @@ export function createInstructionFiles({
   dataDir,
   logger,
 }: InstructionFilesSetup): InstructionFiles {
-  const write = (dir: string, files: RenderedFiles): Result<void, FileWriteError> => {
+  const write = (dir: string, writeFiles: () => void): Result<void, FileWriteError> => {
     try {
-      writeBoth(dir, files);
+      writeFiles();
       return ok(undefined);
     } catch (error) {
       logger.error('writing instruction files failed', { dir, cause: messageOf(error) });
@@ -60,11 +64,12 @@ export function createInstructionFiles({
     writeGlobal(files) {
       const dir = join(dataDir, 'global');
       mkdirSync(dir, { recursive: true });
-      return write(dir, files);
+      return write(dir, () => writeGlobalFiles(dir, files));
     },
-    writeWorkspace(id, files) {
+    writeWorkspace(id, instructions) {
       assertSlug(id);
-      return write(join(dataDir, 'workspaces', id), files);
+      const dir = join(dataDir, 'workspaces', id);
+      return write(dir, () => writeReplacing(dir, INSTRUCTION_FILE, instructions, READABLE));
     },
   };
 }
