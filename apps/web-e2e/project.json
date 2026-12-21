@@ -6,5 +6,5 @@
   "tags": ["scope:web", "type:e2e", "platform:server"],
   "implicitDependencies": ["web"],
   "// targets": "to see all targets run: nx show project web-e2e --web",
-  "targets": {}
+  "targets": { "e2e": { "dependsOn": [{ "target": "build", "projects": ["web"] }] } }
 }
