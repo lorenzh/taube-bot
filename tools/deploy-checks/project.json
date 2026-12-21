@@ -10,7 +10,12 @@
       "options": {
         "cwd": "tools/deploy-checks"
       },
-      "inputs": ["default", "{workspaceRoot}/docker-compose.yml", "{workspaceRoot}/images/**/*"]
+      "inputs": [
+        "default",
+        "{workspaceRoot}/docker-compose.yml",
+        "{workspaceRoot}/images/**/*",
+        "{workspaceRoot}/.github/**/*"
+      ]
     },
     "typecheck": {
       "command": "tsc -p tools/deploy-checks/tsconfig.json --noEmit"

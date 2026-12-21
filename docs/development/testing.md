@@ -7,7 +7,7 @@
 | Server unit        | `bun:test`                                              | `*.spec.ts` beside the code                   | Domain logic, config, routes through `app.request()`              |
 | Library unit       | `bun:test`                                              | `*.spec.ts` beside the code                   | Libraries without Angular: contracts, util, server code           |
 | Workspace rules    | `bun:test`                                              | `tools/workspace-rules`                       | Import rules, format lint rules, architecture map                 |
-| Deploy files       | `bun:test`                                              | `tools/deploy-checks`                         | Rights, networks and pins of Compose and the Dockerfiles          |
+| Deploy files       | `bun:test`                                              | `tools/deploy-checks`                         | Compose, Dockerfiles and CI verification on main                  |
 | App unit/component | Vitest through `@angular/build:unit-test`, jsdom        | `*.spec.ts` beside the code                   | Stores, helpers, components with `HttpTestingController`          |
 | Server integration | `bun:test` with the real Taube CLI and `taube-test-acp` | `*.integration.spec.ts`, target `integration` | Chat and restart reconcile on a database, fake matches real Taube |
 | E2E                | Playwright                                              | `apps/web-e2e/src`                            | Main flows in the real app against the real server                |
@@ -50,3 +50,13 @@ Coverage is reported, never a gate, so it never forces artificial tests.
 ## Data
 
 Use synthetic data in tests and fixtures. Never real chats, tokens, logs or personal data.
+
+## CI after a squash merge
+
+Pull requests always run the full workflow. A push to main keeps the same required job. Its first check after checkout runs `.github/verified-squash.sh` from the pushed commit with read access to repository contents, pull requests and Actions metadata. The script uses Bash, Git, jq and GitHub CLI. It reads the PR commit as metadata only. It never checks out or runs that commit.
+
+The short path requires a single commit whose sole parent is the previous main tip. Exactly one merged PR from this repository must identify that commit as its merge result on that base. The tested head must contain the base and have the same Git tree as the pushed commit. GitHub must report one successful pull request run for that head and branch in this workflow. The main job must have completed every required check successfully by merge time. The final successful PR step records the exact PR number and base SHA in its name. This binds the run to the original PR even after deletion of the head branch. Older runs without this marker require full CI.
+
+A direct push, ambiguous association, unrelated run, missing step or API error falls back to full CI. The workflow retries the proof once after five seconds to allow metadata to appear. Each attempt has a 30-second limit. A successful short run logs the original run ID, head and tree. Only the full verification steps are skipped, so consumers can still require a successful main job.
+
+Run `bun nx test deploy-checks` with Bash and jq installed to exercise offline scenarios. The fixtures replace Git and GitHub CLI. When changing a required workflow command, update its step name in the script and tests together.
