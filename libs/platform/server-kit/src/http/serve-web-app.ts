@@ -8,8 +8,8 @@ const SERVER_PREFIXES = ['/api', '/ws'] as const;
 const INDEX_FILE = 'index.html';
 /** Read on every visit, so a new build (and its service worker) reaches the PWA. */
 const NEVER_CACHED = new Set([INDEX_FILE, 'ngsw.json', 'ngsw-worker.js']);
-/** Angular's output hashing names files such as `main-ABCD1234.js`; their content never changes. */
-const HASHED_FILE = /-[A-Z0-9]{8,}\.[a-z0-9]+$/;
+/** Angular's output hashing names files such as `main-ABCD1234.js` and `chunk-1ffOxfuZ.js`; their content never changes. */
+const HASHED_FILE = /-[A-Za-z0-9]{8,}\.[a-z0-9]+$/;
 const NO_CACHE = 'no-cache';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 

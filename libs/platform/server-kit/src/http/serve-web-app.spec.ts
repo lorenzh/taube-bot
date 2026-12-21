@@ -17,6 +17,7 @@ beforeAll(async () => {
   await mkdir(join(root, 'media'), { recursive: true });
   await writeFile(join(root, 'index.html'), INDEX);
   await writeFile(join(root, 'main-ABC12345.js'), 'console.log(1);');
+  await writeFile(join(root, 'chunk-1ffOxfuZ.js'), 'export {};');
   await writeFile(join(root, 'ngsw.json'), '{}');
   await writeFile(join(root, 'ngsw-worker.js'), '// worker');
   await writeFile(join(root, 'favicon.ico'), 'icon');
@@ -40,6 +41,13 @@ describe('serveWebApp', () => {
 
     expect(response.status).toBe(200);
     expect(await response.text()).toBe('console.log(1);');
+    expect(response.headers.get('cache-control')).toBe(IMMUTABLE);
+  });
+
+  it('§1: serves a chunk with a mixed-case hash as immutable', async () => {
+    const response = await app().request('/chunk-1ffOxfuZ.js');
+
+    expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe(IMMUTABLE);
   });
 
