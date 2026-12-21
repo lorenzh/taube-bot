@@ -38,7 +38,14 @@ const routes: Record<string, Hono> = migration.ok
   : {};
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).
-const appServer = Bun.serve({ port: value.port, fetch: createApp({ migration, routes }).fetch });
+const appServer = Bun.serve({
+  port: value.port,
+  fetch: createApp({
+    migration,
+    routes,
+    ...(value.webDir === undefined ? {} : { webDir: value.webDir }),
+  }).fetch,
+});
 const agentServer = Bun.serve({
   port: value.agentPort,
   fetch: createAgentApp({ agentSubnet: value.agentSubnet, migration }).fetch,

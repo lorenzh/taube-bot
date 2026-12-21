@@ -1,0 +1,115 @@
+# Taube Bot on one Linux host (spec §1). Setup: docs/host-setup.md.
+# nginx is not part of this file: it runs in its own container, joins the
+# network `edge` and forwards `/`, `/api` and `/ws` to `server:8080`.
+# Settings come from `.env` beside this file: PUBLIC_ORIGIN (required),
+# TAUBE_BOT_DATA (default /srv/taube-bot), EDGE_SUBNET and AGENT_SUBNET.
+name: taube-bot
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: images/server/Dockerfile
+    image: taube-bot/server:current
+    pull_policy: build
+    restart: unless-stopped
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    environment:
+      NODE_ENV: production
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN in .env, e.g. https://bot.example.com}
+      EDGE_SUBNET: ${EDGE_SUBNET:-172.30.0.0/24}
+      AGENT_SUBNET: ${AGENT_SUBNET:-172.31.0.0/24}
+      TAUBE_BOT_DATA: /data
+      TAUBE_BOT_SECRETS: /run/secrets
+      TAUBE_BOT_MIGRATIONS: /app/migrations
+      TAUBE_BOT_WEB: /app/web
+    volumes:
+      # Spec §3.2: DATA read-write, cred read-only (backup only).
+      - type: bind
+        source: ${TAUBE_BOT_DATA:-/srv/taube-bot}
+        target: /data
+      - type: bind
+        source: ${TAUBE_BOT_DATA:-/srv/taube-bot}/cred
+        target: /data/cred
+        read_only: true
+    tmpfs: [/tmp]
+    secrets: [launcher.secret, vault.key]
+    networks: [edge, control, agents]
+    depends_on:
+      launcher:
+        condition: service_started
+    healthcheck:
+      test: ['CMD', 'bun', '/app/healthcheck.ts']
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  launcher:
+    build:
+      context: .
+      dockerfile: images/launcher/Dockerfile
+    image: taube-bot/launcher:current
+    pull_policy: build
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    environment:
+      # The host path of DATA: Docker resolves bind sources on the host, and the
+      # launcher checks them (lstat, realpath) at the same path, read-only.
+      TAUBE_BOT_DATA: ${TAUBE_BOT_DATA:-/srv/taube-bot}
+      TAUBE_BOT_SECRETS: /run/secrets
+    volumes:
+      # Spec §8.1: the only service with the Docker socket.
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - type: bind
+        source: ${TAUBE_BOT_DATA:-/srv/taube-bot}
+        target: ${TAUBE_BOT_DATA:-/srv/taube-bot}
+        read_only: true
+    tmpfs: [/tmp]
+    secrets: [launcher.secret]
+    networks: [control]
+    healthcheck:
+      test: ['CMD', 'bun', '/app/healthcheck.ts']
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  # Build only (spec §10.3): `docker compose build agent`. The launcher starts
+  # agent and login containers from this image; Compose never runs it.
+  agent:
+    build:
+      context: .
+      dockerfile: images/agent/Dockerfile
+    image: taube-bot/agent:current
+    pull_policy: build
+    profiles: [build]
+
+networks:
+  # nginx joins this network from its own container (external network `edge`).
+  edge:
+    name: edge
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.30.0.0/24}
+  control:
+    internal: true
+  # The launcher's template attaches agent containers to the network `agents`.
+  agents:
+    name: agents
+    ipam:
+      config:
+        - subnet: ${AGENT_SUBNET:-172.31.0.0/24}
+
+secrets:
+  launcher.secret:
+    file: /etc/taube-bot/secrets/launcher.secret
+  vault.key:
+    file: /etc/taube-bot/secrets/vault.key

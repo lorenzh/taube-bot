@@ -16,4 +16,5 @@ export {
   type LoggerOptions,
   type LogLevel,
 } from './logging/logger';
+export { serveWebApp } from './http/serve-web-app';
 export { restrictToSubnet, type RequestIpSource } from './network/restrict-to-subnet';

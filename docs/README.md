@@ -14,4 +14,10 @@ Most of the system is still a design. Each document marks what exists in the rep
 | [Conventions](development/conventions.md)   | TypeScript, code structure, Angular, server, UI, time and format |
 | [Testing](development/testing.md)           | Test levels, which tests to write, E2E on Chrome                 |
 
-User guides (installation, operation, backup) follow once there is something to install.
+## Operation
+
+| Document                    | Content                                                                     |
+| --------------------------- | --------------------------------------------------------------------------- |
+| [Host setup](host-setup.md) | Install on a Linux host: secrets, `DATA`, building the images, nginx, start |
+
+Guides for backup and updates follow.

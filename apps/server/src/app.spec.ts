@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { DB_ERROR, type MigrationOutcome } from '@taube-bot/platform/db';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createApp, HEALTH_PATH } from './app';
 
 const MIGRATED: MigrationOutcome = { ok: true, value: { applied: [], backupFile: null } };
@@ -35,5 +38,14 @@ describe('createApp', () => {
       migration: '0002_synthetic',
       cause: 'SQLITE_ERROR',
     });
+  });
+
+  it('§1: serves the web app on the app port when a web folder is set', async () => {
+    const webDir = await mkdtemp(join(tmpdir(), 'server-web-'));
+    await writeFile(join(webDir, 'index.html'), '<title>synthetic</title>');
+
+    const response = await createApp({ migration: MIGRATED, webDir }).request('/');
+
+    expect(await response.text()).toBe('<title>synthetic</title>');
   });
 });

@@ -41,7 +41,7 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 | es-toolkit                | planned   | Small helpers instead of hand-written utilities                                                         |
 | `@losoft/taube/contract`  | planned   | Types of the Taube CLI, in the same version as the CLI in the agent image                               |
 | Docker Engine API         | installed | The launcher calls API v1.44 over `/var/run/docker.sock` with Bun's `fetch`; exec hijacks a raw socket  |
-| Docker, built on the host | planned   | Images for server, launcher and agent; the agent image is never pulled from a registry                  |
+| Docker, built on the host | installed | Images for server, launcher and agent; the agent image is never pulled from a registry                  |
 
 ## Quality
 
