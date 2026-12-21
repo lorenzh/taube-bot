@@ -8,6 +8,10 @@ export const appRoutes: Route[] = [
     path: '',
     canActivate: [signedInGuard],
     children: [
+      {
+        path: 'search',
+        loadComponent: () => import('@taube-bot/search/web-feature').then((m) => m.SearchPage),
+      },
       { path: 'settings', loadChildren: () => import('./settings.routes') },
       { path: 'vault', loadChildren: () => import('./vault.routes') },
       { path: 'audit', loadChildren: () => import('./vault.routes').then((m) => m.auditRoutes) },

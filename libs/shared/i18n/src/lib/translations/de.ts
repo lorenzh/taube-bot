@@ -4,6 +4,7 @@
 export const de = {
   app: {
     title: 'Taube Bot',
+    search: 'Suche',
     settings: 'Einstellungen',
   },
   selectRow: {
