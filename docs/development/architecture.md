@@ -311,7 +311,6 @@ The push domain stores VAPID keys and up to 64 subscriptions in the server datab
 ## Audit
 
 The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the server database. Agents cannot reach it; the user reads it in the app.
-| `libs/backup/*` | exists | Nightly database and file snapshots, rotation and failure reporting (§14.1) |
 
 - `append()` and `appendEntryChange()` of `@taube-bot/audit/server-domain` are the only write paths; `append()` refuses "changed" also at runtime. Each checks the event against the strict payload schema of its type: a field that is not listed refuses the event, and no schema has a field meant for a secret value. "value-set" records only which field was set and when.
 - What the schemas cannot see: free-text fields (a description, an open field's value, a proposal's content) are stored as given. "changed" events go only through `appendEntryChange(event, secretFields)`, which refuses a change that names one of the entry's secret fields; the vault must still never put a secret value into any other field.
