@@ -2,10 +2,11 @@
 // database from `@taube-bot/audit/server-data/testing`.
 import { AUDIT_EVENT_TYPE, USER_ACTOR, VaultRunId } from '@taube-bot/audit/contracts';
 import type { Database } from '@taube-bot/platform/db';
-import { createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId, TaubeSessionId, VaultEntryId } from '@taube-bot/shared/contracts';
 import type { AppendableEventInput, AuditLog } from '../audit-log';
 import { openAuditLog } from '../open-audit-log';
+import { createQueryBundler, type QueryBundler } from '../query-bundler';
 
 type RunStartedInput = Extract<AppendableEventInput, { type: 'run-started' }>;
 
@@ -80,4 +81,23 @@ export function appendAll(audit: AuditLog, events: readonly AppendableEventInput
     const result = audit.append(event);
     if (!result.ok) throw new Error(`rejected ${event.type}: ${result.code}`);
   }
+}
+
+export interface TestBundler extends TestAudit {
+  readonly bundler: QueryBundler;
+  /** Lines the bundler logged. */
+  readonly logged: string[];
+}
+
+/** A query bundler on a fresh audit, with a logger whose lines the test can read. */
+export function createTestBundler(db: Database): TestBundler {
+  const test = createTestAudit(db);
+  const logged: string[] = [];
+  const logger = createLogger({
+    level: 'info',
+    clock: test.clock,
+    write: (line) => logged.push(line),
+  });
+  const bundler = createQueryBundler({ audit: test.audit, clock: test.clock, logger });
+  return { ...test, bundler, logged };
 }

@@ -8,7 +8,7 @@ import {
   type TurnKey,
 } from '@taube-bot/audit/server-domain';
 import { openMemoryDatabase, type Database } from '@taube-bot/platform/db';
-import { createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId, TaubeSessionId, type VaultEntryId } from '@taube-bot/shared/contracts';
 import type { UserCreateEntryInput } from '@taube-bot/vault/contracts';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
@@ -40,7 +40,8 @@ export interface TestVault {
 export function createTestVault(key: Uint8Array = TEST_KEY, db = migratedDatabase()): TestVault {
   const clock = createManualClock(TEST_START);
   const audit = openAuditLog({ db, clock });
-  const queries = createQueryBundler(audit);
+  const logger = createLogger({ level: 'error', clock, write: () => undefined });
+  const queries = createQueryBundler({ audit, clock, logger });
   const cipher = createVaultCipher(key);
   const agents = new Set([RESEARCH, MAIL]);
   const agentExists = (id: AgentId) => agents.has(id);

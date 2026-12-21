@@ -16,6 +16,8 @@ export type VaultRunId = z.infer<typeof VaultRunId>;
 const Name = z.string().min(1).max(AUDIT_LIMITS.name);
 const Path = z.string().min(1).max(AUDIT_LIMITS.path);
 const FieldValue = z.string().max(AUDIT_LIMITS.fieldValue);
+/** Calls past the cap of a turn's bundle; present only when some were not listed. */
+const Overflow = z.number().int().positive().optional();
 
 /** Host, type and programs of a vault entry (spec §5.2). */
 export const AuditedVaultRules = z.strictObject({
@@ -77,18 +79,24 @@ export const VaultRefusal = z.strictObject({
 });
 export type VaultRefusal = z.infer<typeof VaultRefusal>;
 
-/** Refused requests of one turn; identical ones collapse into one item with a count. */
+/**
+ * Refused requests of one turn; identical ones collapse into one item with a count. Up to 256
+ * distinct refusals are listed; `overflow` counts the refused calls past them.
+ */
 export const RefusedPayload = z.strictObject({
   turnId: Name,
   refusals: z
     .array(VaultRefusal.extend({ count: z.number().int().positive() }))
     .min(1)
     .max(AUDIT_LIMITS.listItems),
+  overflow: Overflow,
 });
 
+/** The first 256 `ta vault list/get` calls of a turn; `overflow` counts the rest. */
 export const QueriedPayload = z.strictObject({
   turnId: Name,
   queries: z.array(VaultQuery).min(1).max(AUDIT_LIMITS.listItems),
+  overflow: Overflow,
 });
 
 /** `entry.field` of `--stdin`, by name as `vault run` names it. */

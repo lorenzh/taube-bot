@@ -100,9 +100,22 @@ function agentCommands(deps: VaultDependencies): VaultAgentCommands {
 export function openVaultCleanup({
   db,
   audit,
-}: Pick<OpenVaultOptions, 'db' | 'audit'>): Pick<VaultService, 'onAgentDeleted'> {
-  const deps = { repository: createVaultRepository(db), audit };
-  return { onAgentDeleted: (agentId) => withdrawAgent(deps, agentId) };
+  queries,
+}: Pick<OpenVaultOptions, 'db' | 'audit' | 'queries'>): Pick<VaultService, 'onAgentDeleted'> {
+  const deps = { repository: createVaultRepository(db), audit, queries };
+  return { onAgentDeleted: (agentId) => onAgentDeleted(deps, agentId) };
+}
+
+/**
+ * Writes the agent's open `ta vault` bundles first, so its calls are audited before its
+ * assignments go; a bundle the audit refuses is logged by the bundler and does not stop that.
+ */
+function onAgentDeleted(
+  deps: Pick<VaultDependencies, 'repository' | 'audit' | 'queries'>,
+  agentId: AgentId,
+): void {
+  deps.queries.flushAgent(agentId);
+  withdrawAgent(deps, agentId);
 }
 
 /** The vault (spec §5.1, §5.2, §5.4) on the server's database. */
@@ -112,6 +125,6 @@ export function openVault({ db, ...rest }: OpenVaultOptions): VaultService {
     user: userCommands(deps),
     agent: agentCommands(deps),
     release: (agentId, refs) => releaseSecrets(deps, agentId, refs),
-    onAgentDeleted: (agentId) => withdrawAgent(deps, agentId),
+    onAgentDeleted: (agentId) => onAgentDeleted(deps, agentId),
   };
 }

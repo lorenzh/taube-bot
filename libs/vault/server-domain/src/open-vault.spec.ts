@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { AUDIT_ERROR } from '@taube-bot/audit/contracts';
 import { createQueryBundler, openAuditLog } from '@taube-bot/audit/server-domain';
-import { createManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import { err } from '@taube-bot/shared/contracts';
 import { createVaultCipher } from './crypto/vault-cipher';
 import { openVault } from './open-vault';
@@ -19,6 +19,7 @@ describe('openVault', () => {
     const db = migratedDatabase();
     const clock = createManualClock(TEST_START);
     const realAudit = openAuditLog({ db, clock });
+    const logger = createLogger({ level: 'error', clock, write: () => undefined });
     const refusingValueSet = {
       ...realAudit,
       append: (event: Parameters<typeof realAudit.append>[0]) =>
@@ -28,7 +29,7 @@ describe('openVault', () => {
       db,
       cipher: createVaultCipher(TEST_KEY),
       audit: refusingValueSet,
-      queries: createQueryBundler(realAudit),
+      queries: createQueryBundler({ audit: realAudit, clock, logger }),
       clock,
       agentExists: () => true,
     });

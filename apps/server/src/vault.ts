@@ -39,7 +39,7 @@ export interface StartedVault {
   readonly service: VaultService | undefined;
   /** Collects `ta vault list/get` per turn; the agent API flushes it at turn end. */
   readonly queries: QueryBundler;
-  /** Withdraws a deleted agent's entries (spec §9.1). */
+  /** Flushes a deleted agent's open bundles and withdraws its entries (spec §9.1). */
   readonly onAgentDeleted: AgentDeletionHook;
 }
 
@@ -56,10 +56,10 @@ export function startVault({
   guard,
 }: VaultStart): StartedVault {
   const key = loadVaultKey(secretsDir);
-  const queries = createQueryBundler(audit);
+  const queries = createQueryBundler({ audit, clock, logger });
   if (!key.ok) {
     logger.error('vault unavailable', { code: key.code, secretsDir });
-    const { onAgentDeleted } = openVaultCleanup({ db, audit });
+    const { onAgentDeleted } = openVaultCleanup({ db, audit, queries });
     const routes = createVaultUnavailableRoutes(guard);
     return { routes, service: undefined, queries, onAgentDeleted };
   }

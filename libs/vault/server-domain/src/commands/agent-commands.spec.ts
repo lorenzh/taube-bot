@@ -282,6 +282,19 @@ describe('agent commands', () => {
     ]);
   });
 
+  it('§9.1: deleting an agent writes its open turn before its assignments are withdrawn', () => {
+    requested();
+    t.vault.agent.list(research);
+    t.vault.agent.get(research, 'unknown');
+    t.vault.agent.list(mail);
+
+    t.vault.onAgentDeleted(RESEARCH);
+
+    const types = events().map(({ type, agentId }) => `${type}:${agentId ?? ''}`);
+    expect(types.slice(-2)).toEqual(['queried:research', 'revoked:research']);
+    expect(types).not.toContain('queried:mail');
+  });
+
   it('§9.1: an agent deleted while its call comes in gets no entry and no assignment', () => {
     requested();
     t.vault.onAgentDeleted(RESEARCH);

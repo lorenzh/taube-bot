@@ -1,19 +1,30 @@
-import {
-  AUDIT_EVENT_TYPE,
-  AUDIT_LIMITS,
-  type AuditLink,
-  type VaultQuery,
-  type VaultRefusal,
+import type {
+  AuditErrorCode,
+  AuditLink,
+  VaultQuery,
+  VaultRefusal,
 } from '@taube-bot/audit/contracts';
-import type { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
+import type { Clock, Logger } from '@taube-bot/platform/server-kit';
+import { ok, type AgentId, type Err, type Result } from '@taube-bot/shared/contracts';
 import type { AuditLog } from './audit-log';
+import {
+  addQuery,
+  addRefusal,
+  eventsOf,
+  newBundle,
+  type TurnBundle,
+  type TurnKey,
+} from './turn-bundle';
 
-/** One turn of one agent; its `ta vault` calls become bundled events (spec §6). */
-export interface TurnKey {
-  readonly agentId: AgentId;
-  readonly taubeSessionId: TaubeSessionId;
-  readonly turnId: string;
-}
+export type { TurnKey } from './turn-bundle';
+
+/** Bounds of the open bundles; a bundle past them is flushed, never dropped. */
+export const QUERY_BUNDLER_LIMITS = {
+  /** Open turns of all agents together; a new one flushes the least recently used. */
+  openTurns: 64,
+  /** A turn without a call for this long is flushed at the next call. */
+  idleMs: 2 * 60 * 60 * 1000,
+} as const;
 
 export interface QueryBundler {
   /** Remembers a `ta vault list` or `ta vault get` call of a turn. */
@@ -21,92 +32,94 @@ export interface QueryBundler {
   /** Remembers a refused `ta vault get/create/update`; identical refusals only count up. */
   refuse(turn: TurnKey, refusal: VaultRefusal): void;
   /**
-   * At the end of a turn: writes its calls as "queried" events and its refusals as "refused"
-   * events, each only if there were any and at most 256 items per event, none cut.
+   * At the end of a turn: writes its calls as one "queried" event and its refusals as one
+   * "refused" event, each only if there were any. A refused write is logged and returned.
    */
-  flush(turn: TurnKey, link: AuditLink | null): void;
+  flush(turn: TurnKey, link: AuditLink | null): Result<void, AuditErrorCode>;
+  /** Flushes every open turn of an agent, without a link; for the agent's deletion. */
+  flushAgent(agentId: AgentId): Result<void, AuditErrorCode>;
 }
 
-type CountedRefusal = VaultRefusal & { count: number };
-
-interface OpenTurn {
-  readonly queries: VaultQuery[];
-  readonly refusals: Map<string, CountedRefusal>;
+export interface QueryBundlerOptions {
+  readonly audit: Pick<AuditLog, 'append'>;
+  readonly clock: Clock;
+  readonly logger: Logger;
 }
 
 const keyOf = ({ agentId, taubeSessionId, turnId }: TurnKey): string =>
   JSON.stringify([agentId, taubeSessionId, turnId]);
 
-const refusalKey = ({ command, name, entryId, reason }: VaultRefusal): string =>
-  JSON.stringify([command, name, entryId, reason]);
-
-function chunks<Item>(items: readonly Item[]): Item[][] {
-  const parts: Item[][] = [];
-  for (let start = 0; start < items.length; start += AUDIT_LIMITS.listItems) {
-    parts.push(items.slice(start, start + AUDIT_LIMITS.listItems));
-  }
-  return parts;
-}
-
-/** Calls are kept in memory until the turn ends; a server restart loses open bundles. */
-export function createQueryBundler(audit: Pick<AuditLog, 'append'>): QueryBundler {
-  const open = new Map<string, OpenTurn>();
-  const turnOf = (turn: TurnKey): OpenTurn => {
-    const existing = open.get(keyOf(turn));
-    if (existing !== undefined) return existing;
-    const created: OpenTurn = { queries: [], refusals: new Map() };
-    open.set(keyOf(turn), created);
-    return created;
+/**
+ * Calls are kept in memory until the turn ends, it idles too long or more turns are open
+ * than allowed; a server restart loses open bundles.
+ */
+export function createQueryBundler(options: QueryBundlerOptions): QueryBundler {
+  // Kept in order of last use, so the first bundle is the one to evict or expire first.
+  const open = new Map<string, TurnBundle>();
+  const write = (key: string, link: AuditLink | null) => writeBundle(options, open, key, link);
+  const bundleOf = (turn: TurnKey): TurnBundle => {
+    const nowMs = options.clock.now().getTime();
+    expireIdle(open, nowMs, write);
+    const key = keyOf(turn);
+    const bundle = open.get(key) ?? newBundle(turn, nowMs);
+    open.delete(key);
+    const oldest = open.keys().next();
+    if (open.size >= QUERY_BUNDLER_LIMITS.openTurns && oldest.done !== true)
+      write(oldest.value, null);
+    bundle.lastUsedMs = nowMs;
+    open.set(key, bundle);
+    return bundle;
   };
   return {
-    record(turn, query) {
-      turnOf(turn).queries.push(query);
-    },
-    refuse(turn, refusal) {
-      const { refusals } = turnOf(turn);
-      const key = refusalKey(refusal);
-      const seen = refusals.get(key);
-      refusals.set(key, { ...refusal, count: (seen?.count ?? 0) + 1 });
-    },
-    flush(turn, link) {
-      const bundle = open.get(keyOf(turn));
-      open.delete(keyOf(turn));
-      if (bundle === undefined) return;
-      for (const queries of chunks(bundle.queries)) appendQueries(audit, turn, link, queries);
-      for (const refusals of chunks([...bundle.refusals.values()])) {
-        appendRefusals(audit, turn, link, refusals);
-      }
+    record: (turn, query) => addQuery(bundleOf(turn), query),
+    refuse: (turn, refusal) => addRefusal(bundleOf(turn), refusal),
+    flush: (turn, link) => write(keyOf(turn), link),
+    flushAgent: (agentId) => {
+      const keys = [...open].filter(([, bundle]) => bundle.turn.agentId === agentId);
+      return firstFailure(keys.map(([key]) => write(key, null)));
     },
   };
 }
 
-function turnFields(turn: TurnKey, link: AuditLink | null) {
-  const { agentId, taubeSessionId } = turn;
-  return { actor: agentId, agentId, vaultEntryId: null, taubeSessionId, link };
+function expireIdle(
+  open: ReadonlyMap<string, TurnBundle>,
+  nowMs: number,
+  write: (key: string, link: AuditLink | null) => unknown,
+): void {
+  for (const [key, bundle] of [...open]) {
+    if (nowMs - bundle.lastUsedMs < QUERY_BUNDLER_LIMITS.idleMs) return;
+    write(key, null);
+  }
 }
 
-function appendQueries(
-  audit: Pick<AuditLog, 'append'>,
-  turn: TurnKey,
+/** Takes the bundle out and appends its events; a refused event is logged without payload. */
+function writeBundle(
+  { audit, logger }: QueryBundlerOptions,
+  open: Map<string, TurnBundle>,
+  key: string,
   link: AuditLink | null,
-  queries: VaultQuery[],
-): void {
-  audit.append({
-    ...turnFields(turn, link),
-    type: AUDIT_EVENT_TYPE.queried,
-    payload: { turnId: turn.turnId, queries },
+): Result<void, AuditErrorCode> {
+  const bundle = open.get(key);
+  open.delete(key);
+  if (bundle === undefined) return ok(undefined);
+  const results = eventsOf(bundle, link).map((event) => {
+    const result = audit.append(event);
+    if (!result.ok) {
+      const { agentId, turnId } = bundle.turn;
+      logger.error('audit bundle not written', {
+        type: event.type,
+        agentId,
+        turnId,
+        code: result.code,
+      });
+    }
+    return result;
   });
+  return firstFailure(results);
 }
 
-function appendRefusals(
-  audit: Pick<AuditLog, 'append'>,
-  turn: TurnKey,
-  link: AuditLink | null,
-  refusals: CountedRefusal[],
-): void {
-  audit.append({
-    ...turnFields(turn, link),
-    type: AUDIT_EVENT_TYPE.refused,
-    payload: { turnId: turn.turnId, refusals },
-  });
+function firstFailure(
+  results: readonly Result<unknown, AuditErrorCode>[],
+): Result<void, AuditErrorCode> {
+  return results.find((result): result is Err<AuditErrorCode> => !result.ok) ?? ok(undefined);
 }
