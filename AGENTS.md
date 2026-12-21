@@ -21,6 +21,7 @@ Taube Bot is a self-hosted AI assistant for one user. It runs on a Linux host wi
 | Format                                                                           | `bun run format`                                 |
 | Build app and server binary                                                      | `bun run build`                                  |
 | Server binary for Linux on ARM64                                                 | `bun nx build server -c linux-arm64`             |
+| Launcher binary for Linux on ARM64                                               | `bun nx build launcher -c linux-arm64`           |
 
 Run `bun run check`, `bun run test` and `bun run e2e` before proposing a change.
 
@@ -45,6 +46,7 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 | `apps/web`              | Angular PWA (zoneless, standalone, OnPush), unit tests with Vitest                                                                                                |
 | `apps/web-e2e`          | Playwright E2E against server and app; projects `desktop-chrome` and `android-chrome` (Pixel 7)                                                                   |
 | `apps/server`           | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API (port 8081), `src/main.ts` serves both; tests with `bun:test`                      |
+| `apps/launcher`         | Launcher start (port 9000, shared secret, Docker socket); the logic lives in `libs/launcher/*`; tests use a fake Docker Engine API, no daemon                     |
 | `libs/<domain>/<type>`  | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util` |
 | `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`, format functions); planned `ui`, `i18n`           |
 | `libs/platform/…`       | `server-kit` (config from the environment, JSON-line logger, injectable `Clock`, agent API subnet guard); planned: DB, Taube calls, launcher client, realtime     |

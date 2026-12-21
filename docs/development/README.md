@@ -37,26 +37,50 @@ The server reads these variables once at start (`loadConfig` in `libs/platform/s
 | `LOG_LEVEL`         | `info`                   | `debug`, `info`, `warn` or `error`                                                                                                       |
 | `NODE_ENV`          | `development`            | `development`, `test` or `production`                                                                                                    |
 
+## Launcher
+
+`apps/launcher` is the only service with Docker access (see [Architecture](architecture.md#launcher)). Its tests run against a fake Docker Engine API on a temporary unix socket and need no Docker. To run the launcher itself you need a Docker Engine 25 or newer and access to its socket:
+
+```sh
+mkdir -p /tmp/taube-bot-dev/secrets
+openssl rand -hex 32 > /tmp/taube-bot-dev/secrets/launcher.secret
+TAUBE_BOT_SECRETS=/tmp/taube-bot-dev/secrets TAUBE_BOT_DATA=/tmp/taube-bot-dev/data bun nx serve launcher
+curl -H "Authorization: Bearer $(cat /tmp/taube-bot-dev/secrets/launcher.secret)" http://localhost:9000/host
+```
+
+`ensure` needs the image `taube-bot/agent:current` on the host, the Docker network `agents`, and the bind sources below `TAUBE_BOT_DATA` (`workspaces/<id>`, `homes/<id>`, `global`, `cred/codex`, `cred/grok`); the launcher never pulls an image and Docker does not create bind sources.
+
+| Variable            | Default                  | Meaning                                                                                       |
+| ------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
+| `TAUBE_BOT_DATA`    | `/srv/taube-bot`         | `DATA` as a path on the host; Docker resolves bind sources there, the launcher mounts nothing |
+| `TAUBE_BOT_SECRETS` | `/etc/taube-bot/secrets` | Directory with `launcher.secret`; the launcher does not start without it                      |
+| `DOCKER_SOCKET`     | `/var/run/docker.sock`   | Docker Engine API socket                                                                      |
+| `PORT`              | `9000`                   | Launcher API port (network `control`)                                                         |
+| `LOG_LEVEL`         | `info`                   | `debug`, `info`, `warn` or `error`                                                            |
+
 ## Commands
 
 Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
 
-| Task                             | Command                              |
-| -------------------------------- | ------------------------------------ |
-| Dev mode (app and server)        | `bun run dev`                        |
-| Lint, typecheck and format check | `bun run check`                      |
-| Format all files                 | `bun run format`                     |
-| All unit tests                   | `bun run test`                       |
-| Server unit tests                | `bun nx test server`                 |
-| Tests of one library             | `bun nx test shared-contracts`       |
-| Import rules and architecture    | `bun nx test workspace-rules`        |
-| App unit tests                   | `bun nx test web`                    |
-| E2E tests                        | `bun run e2e`                        |
-| Build app and server binary      | `bun run build`                      |
-| Server binary for Linux on ARM64 | `bun nx build server -c linux-arm64` |
-| Project graph                    | `bun nx graph`                       |
+| Task                             | Command                                            |
+| -------------------------------- | -------------------------------------------------- |
+| Dev mode (app and server)        | `bun run dev`                                      |
+| Lint, typecheck and format check | `bun run check`                                    |
+| Format all files                 | `bun run format`                                   |
+| All unit tests                   | `bun run test`                                     |
+| Server unit tests                | `bun nx test server`                               |
+| Tests of one library             | `bun nx test shared-contracts`                     |
+| Import rules and architecture    | `bun nx test workspace-rules`                      |
+| App unit tests                   | `bun nx test web`                                  |
+| E2E tests                        | `bun run e2e`                                      |
+| Build app and server binary      | `bun run build`                                    |
+| Server binary for Linux on ARM64 | `bun nx build server -c linux-arm64`               |
+| Launcher (needs Docker)          | `bun nx serve launcher`                            |
+| Launcher binary for Linux, ARM64 | `bun nx build launcher -c linux-arm64`             |
+| Launcher tests (fake Docker)     | `bun nx run-many -t test -p launcher 'launcher-*'` |
+| Project graph                    | `bun nx graph`                                     |
 
-Build output goes to `dist/`: the app to `dist/apps/web`, the server as a single executable to `dist/apps/server/server`.
+Build output goes to `dist/`: the app to `dist/apps/web`, the server and the launcher as single executables to `dist/apps/server/server` and `dist/apps/launcher/launcher`.
 
 ## Before you propose a change
 
