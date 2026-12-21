@@ -62,3 +62,8 @@ test('§11.3: the sheet overlay is no popover, so it stays below position-fixed 
   await expect(page.locator('.cdk-overlay-popover')).toHaveCount(0);
   await expect(page.locator('.cdk-overlay-pane').first()).toBeAttached();
 });
+
+test('§14.1: server settings show when the next backup will run', async ({ page }) => {
+  await page.goto('/settings?area=server');
+  await expect(page.getByTestId('backup-status')).toContainText('Nächste Sicherung');
+});

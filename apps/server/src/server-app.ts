@@ -1,3 +1,4 @@
+import { backupRoutes } from './backup';
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import type { AuditLog } from '@taube-bot/audit/server-domain';
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
@@ -125,6 +126,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
+    '/api/backup': backupRoutes({ ...common, dataDir, notify: () => undefined }),
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
     [CHAT_PATH]: chat.routes,

@@ -370,6 +370,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `apps/server`              | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both                                                          |
 | `apps/launcher`            | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                                                                             |
 | `apps/ta`                  | exists  | `ta` CLI with `vault run`, compiled with Bun for Linux on ARM64 and x64                                                                                            |
+| `libs/backup/*`            | exists  | Nightly database and file snapshots, rotation and failure reporting (§14.1)                                                                                        |
 | `libs/agent-api/*`         | exists  | Agent API for `ta`: container token check, notify limit, vault calls, commands only Taube may use                                                                  |
 | `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                                                                                    |
 | `libs/audit/*`             | exists  | Append-only audit events and their API                                                                                                                             |
@@ -383,7 +384,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                                                                        |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                                                                                     |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls                                                         |
-| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `search`, `push`, `backup`, `logins`                                                                                            |
+| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `search`, `push`, `logins`                                                                                                      |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n, `markdown` (worker, sanitizer, `ta-markdown`), `trusted-types` (Trusted Types policies) |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                                                                              |
 | `images/server`            | folder  | Dockerfile of the server                                                                                                                                           |

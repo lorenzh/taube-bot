@@ -5,6 +5,15 @@ import type { de } from './de';
 // language fails the type check.
 export const en: Messages<typeof de> = {
   heading: 'Settings',
+  backup: {
+    title: 'Backup',
+    pending: 'No backup since server startup',
+    running: 'Backup in progress',
+    failed: 'Backup failed',
+    success: 'Backup successful',
+    next: 'Next backup',
+    unknown: 'Status unavailable',
+  },
   areas: {
     label: 'Area',
     device: 'This device',
