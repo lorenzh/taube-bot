@@ -30,6 +30,7 @@ export function installDefaultPolicy({
       throw new TypeError('Only an icon may be written as HTML without a policy.');
     },
     createScriptURL(input, _type, sink) {
+      if (sink === 'ServiceWorkerContainer register' && input === '/ngsw-worker.js') return input;
       const url = new URL(input, origin);
       if (sink !== 'Worker constructor' || url.origin !== origin || url.protocol === 'blob:') {
         throw new TypeError('Only a worker from this origin may use a script URL string.');

@@ -1,3 +1,4 @@
+import { DEFAULT_TOPICS, PushTopics } from '@taube-bot/push/contracts';
 import { DEFAULT_FORMAT_PREFERENCES, FormatPreferences } from '@taube-bot/shared/contracts';
 import * as z from 'zod';
 import {
@@ -19,6 +20,7 @@ const FORMAT_DEFAULTS = DEFAULT_FORMAT_PREFERENCES;
  * the defaults, old values are not migrated.
  */
 const DeviceSettingsSchema = z.object({
+  pushTopics: PushTopics.catch(DEFAULT_TOPICS),
   theme: z.enum(THEMES).catch(DEFAULT_THEME),
   language: language.catch(FORMAT_DEFAULTS.language),
   displayTimeZone: displayTimeZone.catch(FORMAT_DEFAULTS.displayTimeZone),
@@ -34,6 +36,7 @@ const DeviceSettingsSchema = z.object({
 export type DeviceSettings = z.infer<typeof DeviceSettingsSchema>;
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
+  pushTopics: DEFAULT_TOPICS,
   theme: DEFAULT_THEME,
   ...FORMAT_DEFAULTS,
   toolCallsCollapsed: DEFAULT_TOOL_CALLS_COLLAPSED,

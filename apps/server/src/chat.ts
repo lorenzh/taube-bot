@@ -1,5 +1,7 @@
 import type { StartedLogins } from './logins';
 import { observers } from './subagents';
+import type { PushNotify } from '@taube-bot/push/server-domain';
+import { agentNotifications } from './push';
 import type { Subagents } from '@taube-bot/subagents/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
 import { CHAT_API_PATH, createChatRoutes } from '@taube-bot/chat/server-api';
@@ -18,6 +20,7 @@ export const CHAT_PATH = CHAT_API_PATH;
 
 export interface ChatStart {
   readonly logins: StartedLogins;
+  readonly notify: PushNotify;
   readonly db: Database;
   readonly dataDir: string;
   readonly launcher: LauncherClient | undefined;
@@ -86,7 +89,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
 }
 
 function chatService(
-  { db, queue, clock, logger, settings, publish, agents, launcher, logins }: ChatStart,
+  { db, queue, clock, logger, settings, publish, agents, launcher, logins, notify }: ChatStart,
   late: { runtime?: ServerRuntime; subs?: Subagents },
   taube: ReturnType<typeof createTaubeClient>,
 ) {
@@ -110,7 +113,10 @@ function chatService(
     idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, settings.current().idleMinutes),
     grokSessionMode: logins.service.grokMode,
     modeMissing: logins.service.modeMissing,
-    onAnswer: logins.answer,
+    onAnswer(id, kind) {
+      logins.answer(id, kind);
+      if (kind === 'finished') agentNotifications(agents, notify)(id, kind);
+    },
     containersAvailable: () => launcher !== undefined,
   });
 }
@@ -120,7 +126,7 @@ function control(
   service: ChatService,
   monitor: ReturnType<typeof observers>,
 ) {
-  const { logger } = rest;
+  const push = agentNotifications(agents, rest.notify);
   return startRuntime({
     ...rest,
     launcher,
@@ -138,7 +144,7 @@ function control(
       } else if (effect.type === 'stopSubagent') {
         void monitor.service.stop(agentId, effect.subagent);
       } else {
-        logger.info('runtime effect without a handler', { agentId, effect: effect.type });
+        push(agentId, 'startFailed', effect.cause);
       }
     },
   });

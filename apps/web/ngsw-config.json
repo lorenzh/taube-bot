@@ -1,0 +1,11 @@
+{
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "shell",
+      "installMode": "prefetch",
+      "resources": { "files": ["/index.html", "/favicon.ico", "/*.css", "/*.js", "/media/**"] }
+    }
+  ],
+  "navigationUrls": ["/**", "!/**/*.*", "!/api", "!/api/**", "!/ws", "!/ws/**"]
+}

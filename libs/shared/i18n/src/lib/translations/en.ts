@@ -72,6 +72,7 @@ export const en: Messages<typeof de> = {
       'agent-not-found': 'This agent no longer exists.',
       'message-not-found': 'This chat message no longer exists.',
       'no-turn-running': 'The agent is not working on anything right now.',
+      'login-expired': 'Login expired. Sign in to the backend again.',
       'dispatch-failed': 'The message could not be handed to the agent.',
       'run-failed': 'The agent could not finish this answer.',
       'run-lost': 'The end of this answer could not be read.',

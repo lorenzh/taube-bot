@@ -1,3 +1,6 @@
+import { createPush } from '@taube-bot/push/server-domain';
+import { createPushRoutes } from '@taube-bot/push/server-api';
+import { PUSH_PATH } from '@taube-bot/push/contracts';
 import { searchRoutes } from './search';
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import type { AuditLog } from '@taube-bot/audit/server-domain';
@@ -59,7 +62,7 @@ export interface ServerAppStart {
 }
 
 type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
-  Pick<ChatStart, 'settings' | 'guard' | 'publish'> & {
+  Pick<ChatStart, 'settings' | 'guard' | 'publish' | 'notify'> & {
     readonly secretsDir: string;
     readonly dataDir: string;
     readonly vault: StartedVault;
@@ -81,6 +84,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
   const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
   const logins = startLogins({
+    notify: rest.notify,
     db,
     clock,
     logger,
@@ -96,6 +100,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
   const agentApi = startAgentApi({
+    notify: rest.notify,
     agents: agents.service,
     chat: chat.service,
     subagents: chat.subagents.summary,
@@ -111,14 +116,8 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   return { agents, chat, agentApi, logins };
 }
 
-/**
- * Wires the domains into the app API and the agent API. Every route of the app API sits
- * behind the session check (spec §11.4); only `/api/health` and the login under `/api/auth`
- * stay open. The WebSocket at `/ws` checks the session on upgrade and at every heartbeat
- * (spec §11.5). Every route of the agent API checks the container token (spec §8.2).
- */
-export function startServerApp({ db, config, clock, logger, launcher }: ServerAppStart) {
-  const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
+function startServices({ db, config, clock, logger, launcher }: ServerAppStart) {
+  const { secretsDir, publicOrigin } = config;
   const auth = createAuthDomain({ db, clock, publicOrigin, logger });
   auth.announceSetupToken();
   const guard = requireSession(auth.engine);
@@ -132,14 +131,34 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     hub: realtime.hub,
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
+  const push = createPush({
+    db,
+    subject: publicOrigin,
+    onFailure: () => logger.warn('push delivery failed', {}),
+  });
+  return { auth, turns, audit, vault, realtime, settings, push, guard };
+}
+
+/**
+ * Wires the domains into the app API and the agent API. Every route of the app API sits
+ * behind the session check (spec §11.4); only `/api/health` and the login under `/api/auth`
+ * stay open. The WebSocket at `/ws` checks the session on upgrade and at every heartbeat
+ * (spec §11.5). Every route of the agent API checks the container token (spec §8.2).
+ */
+export function startServerApp(start: ServerAppStart) {
+  const { db, config, clock, logger, launcher } = start;
+  const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
+  const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
   const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
   const { agents, chat, agentApi, logins } = startAgentsAndChat({
     ...shared,
+    notify: push.notify,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
     '/api/logins': logins.routes,
+    [PUSH_PATH]: createPushRoutes(push, guard),
     '/api/search': searchRoutes(db, guard),
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard, hasSubagent: chat.subagents.has }),
@@ -150,5 +169,9 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     [REALTIME_PATH]: realtime.routes,
   };
   const web = webDir === undefined ? {} : { webDir };
-  return { app: createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web }), agentApi };
+  return {
+    notify: push.notify,
+    app: createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web }),
+    agentApi,
+  };
 }

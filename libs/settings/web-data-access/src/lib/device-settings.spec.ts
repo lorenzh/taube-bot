@@ -3,6 +3,7 @@ import { DEFAULT_DEVICE_SETTINGS, parseDeviceSettings } from './device-settings'
 describe('parseDeviceSettings', () => {
   it('§11.3: reads every stored setting of this device', () => {
     const stored = {
+      pushTopics: { ...DEFAULT_DEVICE_SETTINGS.pushTopics, routines: false },
       theme: 'dark',
       language: 'en',
       displayTimeZone: 'Europe/Berlin',
@@ -18,6 +19,7 @@ describe('parseDeviceSettings', () => {
 
   it('§11.3, E74: the defaults are System, German, "like the server" and "by language"', () => {
     expect(parseDeviceSettings(null)).toEqual({
+      pushTopics: { finished: true, routines: true, approvals: true, logins: true, errors: true },
       theme: 'system',
       language: 'de',
       displayTimeZone: 'server',
