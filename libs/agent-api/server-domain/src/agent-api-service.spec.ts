@@ -283,6 +283,7 @@ describe('ta vault (spec §4.2, §6)', () => {
       queue: { listSent: () => [] },
       statusOf: () => ({ state: 'stopped' }),
       vault: undefined,
+      vaultRunner: undefined,
       queries: t.world.queries,
       notify: () => undefined,
       clock: t.world.clock,
@@ -296,5 +297,21 @@ describe('ta vault (spec §4.2, §6)', () => {
 
     expect(service.vault.list(RESEARCH)).toEqual(err(VAULT_ERROR.keyMissing));
     expect(service.vault.get(RESEARCH, 'github')).toEqual(err(VAULT_ERROR.keyMissing));
+  });
+
+  it('§5.4: without a vault key `vault run` is vault.key-missing', async () => {
+    const input = {
+      argv: ['gh'],
+      cwd: '/workspace',
+      env: [{ variable: 'GH_TOKEN', entry: 'github', field: 'pat' }],
+      stdin: null,
+      forwardedEnv: {},
+      timeoutSeconds: 60,
+      dispatcher: null,
+    };
+
+    const answer = await t.service.vaultRun(RESEARCH, input, new AbortController().signal);
+
+    expect(answer).toEqual(err(VAULT_ERROR.keyMissing));
   });
 });

@@ -36,3 +36,18 @@ export {
   VAULT_ENTRY_TYPES,
   VAULT_LIMITS,
 } from './vault.constants';
+export {
+  EnvBinding,
+  EnvVariableName,
+  ForwardedEnv,
+  VaultRunFrame,
+  VaultRunInput,
+  VaultSecretRef,
+} from './vault-run';
+export {
+  BLOCKED_PROGRAMS,
+  FORWARDED_ENV,
+  VAULT_RUN_FAILED_EXIT,
+  VAULT_RUN_LIMITS,
+  VAULT_RUN_TIMEOUT_EXIT,
+} from './vault-run.constants';

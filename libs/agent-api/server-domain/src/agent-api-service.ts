@@ -7,6 +7,7 @@ import type {
   NotifyResult,
 } from '@taube-bot/agent-api/contracts';
 import type { AgentId, Result } from '@taube-bot/shared/contracts';
+import type { VaultRunInput } from '@taube-bot/vault/contracts';
 import type { AgentApiDependencies } from './agent-api-dependencies';
 import { authenticate } from './authenticate';
 import { flushEndedTurn, type EndedTurn } from './end-of-turn';
@@ -14,6 +15,7 @@ import { notifyUser } from './notify';
 import { createNotifyLimiter } from './notify-limiter';
 import { chatHistory, listAgents, proposeChange, requireTaube } from './taube-commands';
 import { createAgentVaultApi, type AgentVaultApi } from './vault-commands';
+import { runInVault, type VaultRunAnswer } from './vault-run';
 
 type Code<Key extends keyof typeof AGENT_API_ERROR> = (typeof AGENT_API_ERROR)[Key];
 
@@ -23,6 +25,8 @@ export interface AgentApiService {
   authenticate(header: string | undefined): Result<AgentId, Code<'unauthorized'>>;
   notify(caller: AgentId, input: NotifyInput): Result<NotifyResult, Code<'notifyLimit'>>;
   readonly vault: AgentVaultApi;
+  /** `ta vault run` (spec §5.3): checks, starts and streams; `signal` aborts when `ta` leaves. */
+  vaultRun(caller: AgentId, input: VaultRunInput, signal: AbortSignal): Promise<VaultRunAnswer>;
   /** `forbidden` unless the caller is Taube; for a route to ask before it reads its input. */
   requireTaube(caller: AgentId): Result<undefined, Code<'forbidden'>>;
   /** Taube only: every other caller gets `forbidden`. */
@@ -46,6 +50,7 @@ export function createAgentApiService(deps: AgentApiDependencies): AgentApiServi
     authenticate: (header) => authenticate(deps, header),
     notify: (caller, input) => notifyUser(deps, limiter, caller, input),
     vault: createAgentVaultApi(deps),
+    vaultRun: (caller, input, signal) => runInVault(deps, caller, input, signal),
     requireTaube,
     listAgents: (caller) => listAgents(deps, caller),
     chatHistory: (caller, agentId, query) => chatHistory(deps, caller, agentId, query),

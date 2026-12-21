@@ -1,4 +1,5 @@
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
+import type { AuditLog } from '@taube-bot/audit/server-domain';
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
 import { openAuditLog } from '@taube-bot/audit/server-domain';
 import { requireSession } from '@taube-bot/auth/server-api';
@@ -58,6 +59,7 @@ type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'
   Pick<ChatStart, 'settings' | 'guard' | 'publish'> & {
     readonly dataDir: string;
     readonly vault: StartedVault;
+    readonly audit: AuditLog;
     /** The queue of every domain, which tells the agent API when a turn ends. */
     readonly turns: TurnEnds;
   };
@@ -67,7 +69,7 @@ type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'
  * the container control, and every deletion hook runs when an agent is deleted (spec §9.1).
  * The agent API needs both, and the container control for its tokens (spec §8.2).
  */
-function startAgentsAndChat({ vault, turns, launcher, ...rest }: AgentsAndChatStart) {
+function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAndChatStart) {
   const { db, dataDir, clock, logger, guard } = rest;
   const { queue } = turns;
   // The control answers once it exists; no turn runs before.
@@ -84,6 +86,8 @@ function startAgentsAndChat({ vault, turns, launcher, ...rest }: AgentsAndChatSt
     queue,
     runtime: chat.runtime,
     vault,
+    audit,
+    launcher,
     turns,
     clock,
     logger,
@@ -114,16 +118,10 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     hub: realtime.hub,
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
+  const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
   const { agents, chat, agentApi } = startAgentsAndChat({
-    db,
-    dataDir,
-    launcher,
+    ...shared,
     settings: settings.service,
-    clock,
-    logger,
-    guard,
-    turns,
-    vault,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {

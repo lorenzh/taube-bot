@@ -1,6 +1,6 @@
 /**
  * Size limits of event payloads. They are generous: the audit stores a command whole
- * (spec §6) and never cuts it. `vault run` (T72) does not run a command over a limit; its
+ * (spec §6) and never cuts it. `vault run` does not run a command over a limit; its
  * "run-rejected" event has the reason `COMMAND_TOO_LONG` and only the program as `argv`.
  */
 export const AUDIT_LIMITS = {
