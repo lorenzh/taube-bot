@@ -18,6 +18,8 @@ export interface AppOptions {
   readonly publicOrigin: string;
   /** `EDGE_SUBNET`: the network of nginx (spec §11.5). */
   readonly edgeSubnet: string | undefined;
+  /** Domain routes by mount path, e.g. `/api/agents`; each guards itself with `requireSession`. */
+  readonly routes?: Readonly<Record<string, Hono>>;
 }
 
 /** While the database could not be migrated, only the health check answers (spec §10.4). */
@@ -30,10 +32,13 @@ export function createUnavailableApp({ code, migration, cause }: MigrationFailur
 }
 
 /** The app API behind nginx. Routes of other domains use `requireSession` of the auth API. */
-export function createApp({ auth, clock, publicOrigin, edgeSubnet }: AppOptions) {
+export function createApp({ auth, clock, publicOrigin, edgeSubnet, routes = {} }: AppOptions) {
   const app = new Hono<{ Bindings: RequestIpSource }>();
   app.use('/api/*', checkOrigin(publicOrigin));
   app.get(HEALTH_PATH, (c) => c.json<HealthResponse>({ status: 'ok' }));
   app.route(AUTH_BASE_PATH, createAuthRoutes({ auth, clock, edgeSubnet }));
+  for (const [path, domainRoutes] of Object.entries(routes)) {
+    app.route(path, domainRoutes);
+  }
   return app;
 }

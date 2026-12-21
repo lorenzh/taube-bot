@@ -1,8 +1,8 @@
-import { createAuthDomain } from '@taube-bot/auth/server-domain';
 import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/server-kit';
 import { createAgentApp } from './agent-app';
-import { createApp, createUnavailableApp } from './app';
+import { createUnavailableApp } from './app';
 import { startDatabase } from './database';
+import { startServerApp } from './server-app';
 
 const config = loadConfig(process.env);
 if (!config.ok) {
@@ -24,9 +24,7 @@ if (migration.ok) {
 
 function buildApp() {
   if (!migration.ok) return createUnavailableApp(migration);
-  const auth = createAuthDomain({ db, clock, publicOrigin: value.publicOrigin, logger });
-  auth.announceSetupToken();
-  return createApp({ auth, clock, publicOrigin: value.publicOrigin, edgeSubnet: value.edgeSubnet });
+  return startServerApp({ db, config: value, clock, logger });
 }
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).
