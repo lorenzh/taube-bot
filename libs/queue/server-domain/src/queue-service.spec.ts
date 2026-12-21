@@ -31,6 +31,16 @@ const claim = (agentId = MIRA) => setup.queue.claimNext(agentId, { containerRunn
 const sendNext = (agentId = MIRA) => startTurn(setup.queue, agentId);
 
 describe('FIFO per agent', () => {
+  it('§11.1: a page of waiting entries reads only the first ones and counts all', () => {
+    ['one', 'two', 'three'].forEach((content) => message(content));
+    message('other agent', JONAS);
+
+    const page = setup.queue.waitingPage(MIRA, 2);
+
+    expect(page.entries.map(({ content }) => content)).toEqual(['one', 'two']);
+    expect(page.total).toBe(3);
+  });
+
   it('§2: two messages and a routine arriving at the same moment run as three turns in arrival order', () => {
     message('first');
     enqueued(setup.queue, { agentId: MIRA, kind: 'routine', content: 'daily report' });

@@ -11,7 +11,7 @@ import {
   agentBudgetMib,
   IDLE_MINUTES,
   MEMORY_PER_CONTAINER_MIB,
-} from '@taube-bot/runtime/contracts';
+} from '@taube-bot/runtime/contracts/settings';
 import { suggestedTaubeSessions } from '@taube-bot/settings/contracts';
 import { FormatSettingsStore } from '@taube-bot/settings/web-data-access/formats';
 import {

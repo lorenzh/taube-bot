@@ -1,0 +1,17 @@
+{
+  "name": "chat-server-data",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/chat/server-data/src",
+  "tags": ["scope:chat", "type:server-data", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/chat/server-data" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/chat/server-data/tsconfig.lib.json --noEmit && tsc -p libs/chat/server-data/tsconfig.json --noEmit"
+    }
+  }
+}

@@ -69,6 +69,23 @@ export const de = {
       'setup-script-too-large': 'Das Setup-Skript ist größer als 1 MiB und wird nicht ausgeführt.',
       'setup-timed-out': 'Das Setup-Skript lief länger als 15 Minuten.',
     },
+    chat: {
+      'dispatch-uncertain':
+        'Unklar, ob der Agent diese Nachricht erhalten hat. Prüfe die Antwort und sende sie bei Bedarf erneut.',
+      'agent-deleting': 'Dieser Agent wird gerade gelöscht und nimmt keine Nachrichten mehr an.',
+      'turn-failed': 'Diese Antwort brach wegen eines Fehlers auf dem Server ab.',
+      'stop-failed': 'Der Agent ließ sich nicht sauber stoppen; die Antwort endet hier.',
+      'agent-not-found': 'Diesen Agenten gibt es nicht mehr.',
+      'message-not-found': 'Diese Chat-Nachricht gibt es nicht mehr.',
+      'no-turn-running': 'Der Agent arbeitet gerade an nichts.',
+      'dispatch-failed': 'Die Nachricht konnte dem Agenten nicht übergeben werden.',
+      'run-failed': 'Der Agent konnte diese Antwort nicht beenden.',
+      'run-lost': 'Das Ende dieser Antwort konnte nicht gelesen werden.',
+      'session-mode-missing': 'Wähle zuerst in den Einstellungen einen Sitzungsmodus für Grok.',
+      'answer-too-large': 'Die Antwort ist zu lang zum Speichern.',
+      'continue-failed':
+        'Das Fortsetzen ist fehlgeschlagen, daher begann eine neue Sitzung mit den letzten Nachrichten.',
+    },
     queue: {
       'not-found': 'Diese Nachricht gibt es nicht mehr.',
       'content-too-large': 'Die Nachricht ist zu lang.',
@@ -82,6 +99,27 @@ export const de = {
     audit: {
       'invalid-event': 'Dieses Audit-Ereignis ist ungültig und wurde nicht aufgezeichnet.',
       'secret-field-change': 'Geheime Werte werden nie im Audit aufgezeichnet.',
+    },
+    vault: {
+      'not-found': 'Diesen Vault-Eintrag gibt es nicht.',
+      'name-taken': 'Ein Vault-Eintrag mit diesem Namen existiert schon.',
+      'field-name-taken': 'Ein offenes Feld kann nicht wie ein geheimes Feld heißen.',
+      'field-not-found': 'Dieser Eintrag hat kein geheimes Feld mit diesem Namen.',
+      'value-missing': 'Ein geheimer Wert dieses Eintrags fehlt noch.',
+      'key-lost':
+        'Dieser Wert wurde mit einem verlorenen Vault-Schlüssel gespeichert. Bitte neu setzen.',
+      'key-missing': 'Der Vault-Schlüssel fehlt auf dem Server. Der Vault ist nicht verfügbar.',
+      'decrypt-failed': 'Ein gespeicherter Wert ließ sich nicht entschlüsseln. Bitte neu setzen.',
+      'rules-changed':
+        'Der Agent hat Typ, Host, Programme oder offene Felder geändert. Bitte prüfe sie und setze den Wert erneut.',
+      'rules-locked': 'Host, Typ und Programme änderst nach dem Setzen nur du.',
+      'interpreter-not-allowed': 'Nur du kannst eine Shell oder einen Interpreter erlauben.',
+      'interpreter-needs-confirmation':
+        'Bitte bestätige, dass eine Shell oder ein Interpreter diesen Wert nutzen darf.',
+      'entry-limit': 'Dieser Agent hat schon 50 Vault-Einträge.',
+      'daily-limit': 'Dieser Agent hat in 24 Stunden 10 Vault-Einträge angelegt.',
+      'not-requested': 'Nur eine offene Anfrage kann abgelehnt werden.',
+      'agent-not-found': 'Diesen Agent gibt es nicht.',
     },
     runtime: {
       'memory-over-budget': 'Der Speicher der Container übersteigt das Budget der Agents.',

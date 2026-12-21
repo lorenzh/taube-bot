@@ -1,4 +1,4 @@
-import { IDLE_MINUTES, MEMORY_PER_CONTAINER_MIB } from '@taube-bot/runtime/contracts';
+import { IDLE_MINUTES, MEMORY_PER_CONTAINER_MIB } from '@taube-bot/runtime/contracts/settings';
 import { sql } from 'drizzle-orm';
 import { check, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 

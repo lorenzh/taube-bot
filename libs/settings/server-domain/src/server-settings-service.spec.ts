@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
-import { RUNTIME_ERROR, type RuntimeSettings } from '@taube-bot/runtime/contracts';
+import { RUNTIME_ERROR, type RuntimeSettings } from '@taube-bot/runtime/contracts/settings';
 import { SETTINGS_ERROR, type SavedServerSettings } from '@taube-bot/settings/contracts';
 import {
   createServerSettingsRepository,

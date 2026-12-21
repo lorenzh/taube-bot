@@ -2,7 +2,7 @@ import {
   checkMemoryBudget,
   largestMemoryPerContainerMib,
   type RuntimeSettings,
-} from '@taube-bot/runtime/contracts';
+} from '@taube-bot/runtime/contracts/settings';
 import type { ServerSettingsChange } from '@taube-bot/settings/contracts';
 
 const touchesBudget = (change: ServerSettingsChange) =>

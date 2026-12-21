@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4ff5ddc6-a035-4ff3-8ded-1031a5825a86",
+  "id": "01cd1224-e821-4f75-b0d5-6ac80003fbb2",
   "prevId": "3c293c03-eec8-4cfc-afad-8c7155b9926a",
   "tables": {
     "agents": {
@@ -1024,40 +1024,150 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "server_settings": {
-      "name": "server_settings",
+    "vault_assignments": {
+      "name": "vault_assignments",
+      "columns": {
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "assigned_at": {
+          "name": "assigned_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "vault_assignments_agent_id_idx": {
+          "name": "vault_assignments_agent_id_idx",
+          "columns": [
+            "agent_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "vault_assignments_entry_id_vault_entries_id_fk": {
+          "name": "vault_assignments_entry_id_vault_entries_id_fk",
+          "tableFrom": "vault_assignments",
+          "tableTo": "vault_entries",
+          "columnsFrom": [
+            "entry_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "vault_assignments_entry_id_agent_id_pk": {
+          "columns": [
+            "entry_id",
+            "agent_id"
+          ],
+          "name": "vault_assignments_entry_id_agent_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "vault_entries": {
+      "name": "vault_entries",
       "columns": {
         "id": {
           "name": "id",
-          "type": "integer",
+          "type": "text",
           "primaryKey": true,
           "notNull": true,
           "autoincrement": false
         },
-        "idle_minutes": {
-          "name": "idle_minutes",
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "host": {
+          "name": "host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "programs": {
+          "name": "programs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "open_fields": {
+          "name": "open_fields",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "output_mode": {
+          "name": "output_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "orphaned": {
+          "name": "orphaned",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "max_running": {
-          "name": "max_running",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "memory_per_container_mib": {
-          "name": "memory_per_container_mib",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -1070,28 +1180,101 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "vault_entries_name_idx": {
+          "name": "vault_entries_name_idx",
+          "columns": [
+            "name"
+          ],
+          "isUnique": true
+        },
+        "vault_entries_created_by_idx": {
+          "name": "vault_entries_created_by_idx",
+          "columns": [
+            "created_by",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "server_settings_single_row_check": {
-          "name": "server_settings_single_row_check",
-          "value": "\"server_settings\".\"id\" = 1"
+      "checkConstraints": {}
+    },
+    "vault_secret_fields": {
+      "name": "vault_secret_fields",
+      "columns": {
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         },
-        "server_settings_idle_check": {
-          "name": "server_settings_idle_check",
-          "value": "\"server_settings\".\"idle_minutes\" BETWEEN 5 AND 120"
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         },
-        "server_settings_running_check": {
-          "name": "server_settings_running_check",
-          "value": "\"server_settings\".\"max_running\" >= 1"
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         },
-        "server_settings_memory_check": {
-          "name": "server_settings_memory_check",
-          "value": "\"server_settings\".\"memory_per_container_mib\" >= 1536 AND \"server_settings\".\"memory_per_container_mib\" % 512 = 0"
+        "sealed": {
+          "name": "sealed",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "key_id": {
+          "name": "key_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "set_at": {
+          "name": "set_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
-      }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vault_secret_fields_entry_id_vault_entries_id_fk": {
+          "name": "vault_secret_fields_entry_id_vault_entries_id_fk",
+          "tableFrom": "vault_secret_fields",
+          "tableTo": "vault_entries",
+          "columnsFrom": [
+            "entry_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "vault_secret_fields_entry_id_name_pk": {
+          "columns": [
+            "entry_id",
+            "name"
+          ],
+          "name": "vault_secret_fields_entry_id_name_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     }
   },
   "views": {},

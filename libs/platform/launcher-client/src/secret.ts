@@ -1,4 +1,5 @@
 import { err, ok } from '@taube-bot/shared/contracts';
+import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LAUNCHER_CLIENT_ERROR, type LauncherClientResult } from './error-codes.constants';
 
@@ -9,16 +10,22 @@ export const LAUNCHER_SECRET_FILE = 'launcher.secret';
 export const MIN_SECRET_LENGTH = 32;
 
 /**
- * Reads the shared secret from `<secretsDir>/launcher.secret`. The file holds one
- * line; a trailing newline is dropped. The secret never appears in the result of
- * a failure.
+ * Reads the shared secret from `<secretsDir>/launcher.secret`. The file holds one line; a
+ * trailing newline is dropped. A missing file is `secretMissing`; a file that cannot be read
+ * or holds a too short secret is `secretInvalid`. The secret never appears in a failure.
  */
 export async function loadLauncherSecret(
   secretsDir: string,
 ): Promise<LauncherClientResult<string>> {
-  const content = await Bun.file(join(secretsDir, LAUNCHER_SECRET_FILE))
+  const path = join(secretsDir, LAUNCHER_SECRET_FILE);
+  const exists = await lstat(path).then(
+    () => true,
+    (error: NodeJS.ErrnoException) => error.code !== 'ENOENT',
+  );
+  if (!exists) return err(LAUNCHER_CLIENT_ERROR.secretMissing);
+  const content = await Bun.file(path)
     .text()
-    .catch(() => '');
-  const secret = content.trim();
-  return secret.length < MIN_SECRET_LENGTH ? err(LAUNCHER_CLIENT_ERROR.secretMissing) : ok(secret);
+    .catch(() => undefined);
+  const secret = content?.trim() ?? '';
+  return secret.length < MIN_SECRET_LENGTH ? err(LAUNCHER_CLIENT_ERROR.secretInvalid) : ok(secret);
 }

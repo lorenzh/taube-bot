@@ -1,5 +1,5 @@
 import type { Logger } from '@taube-bot/platform/server-kit';
-import type { RuntimeSettings } from '@taube-bot/runtime/contracts';
+import type { RuntimeSettings } from '@taube-bot/runtime/contracts/settings';
 import type { SavedServerSettings } from '@taube-bot/settings/contracts';
 
 export type ChangeListener = (settings: RuntimeSettings) => void;

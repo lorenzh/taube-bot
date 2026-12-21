@@ -7,7 +7,8 @@ Drizzle tables and repositories of the agents domain: the agent records (spec §
 ## Public API
 
 - `agents`, `AgentRow`: the `agents` table.
-- `createAgentRepository(db)`, `AgentRepository`, `AgentChanges`: records; a change never writes the ID or the creation time.
+- `createAgentRepository(db)`, `AgentRepository`, `AgentChanges`: records; a change never writes the ID or the creation time. `remove` keeps the ID in `deleted_agent_ids`, and `isIdTaken` counts those IDs, so a deleted agent's ID is never given out again.
+- `deletedAgentIds`, `DeletedAgentIdRow`: the `deleted_agent_ids` table.
 - `agentSetupHashes`, `AgentSetupHashesRow`: the `agent_setup_hashes` table.
 - `createSetupHashRepository(db)`, `SetupHashRepository`, `StoredSetupHashes`: read and save the global and agent script hashes.
 

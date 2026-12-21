@@ -2,7 +2,7 @@ import {
   agentBudgetMib,
   MEMORY_PER_CONTAINER_MIB,
   MIB_PER_GIB,
-} from '@taube-bot/runtime/contracts';
+} from '@taube-bot/runtime/contracts/settings';
 import type { SelectOption } from '@taube-bot/shared/ui';
 
 /** Memory per container the user can choose: 1.5 GiB up to the agent budget, in 0.5 GiB steps. */

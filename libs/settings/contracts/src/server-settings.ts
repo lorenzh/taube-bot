@@ -1,4 +1,8 @@
-import { IdleMinutes, MaxRunning, MemoryPerContainerMib } from '@taube-bot/runtime/contracts';
+import {
+  IdleMinutes,
+  MaxRunning,
+  MemoryPerContainerMib,
+} from '@taube-bot/runtime/contracts/settings';
 import * as z from 'zod';
 
 /** The date a revision was saved at; UTC ISO string like every time in the API (spec §10.4). */

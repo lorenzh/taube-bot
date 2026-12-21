@@ -1,0 +1,127 @@
+import {
+  CHAT_ERROR,
+  type ChatMessage,
+  type ChatPage,
+  type ChatPageQuery,
+  type ChatState,
+  type SendMessageInput,
+  type WaitingEntry,
+} from '@taube-bot/chat/contracts';
+import type { ChatRunRow } from '@taube-bot/chat/server-data';
+import type { ContainerEffect } from '@taube-bot/runtime/contracts';
+import { err, ok, type AgentId, type RequestId, type Result } from '@taube-bot/shared/contracts';
+import type { ChatAgent, ChatDependencies } from './chat-dependencies';
+import { chatPage } from './chat-page';
+import { checkedPublish } from './checked-publish';
+import { chatState } from './chat-state';
+import { discardEntry, sendMessage, type DiscardError, type SendError } from './send-message';
+import { toChatMessage } from './to-chat-message';
+import { createTurnRegistry } from './turn/active-turns';
+import { nextEntryOf } from './turn/finish-turn';
+import { runNext, type TurnControl } from './turn/run-next';
+import { abortTurn } from './turn/stop-run';
+
+/** Effects of the container control that belong to the chat (spec §2.1). */
+export type ChatEffect = Extract<ContainerEffect, { type: 'runNextTurn' | 'abortRunningTurn' }>;
+
+type AgentNotFound = typeof CHAT_ERROR.agentNotFound;
+
+export interface ChatService {
+  /** Queues a message; `mode: 'new'` starts a new session with handover (spec §9.4). */
+  send(agentId: AgentId, input: SendMessageInput): Result<WaitingEntry, SendError>;
+  /** The user discards a waiting message (spec §2.3). */
+  discard(agentId: AgentId, requestId: RequestId): Result<undefined, DiscardError>;
+  /** "Stopp": aborts the running turn; waiting messages stay (spec §2.3). */
+  stop(agentId: AgentId): Result<undefined, typeof CHAT_ERROR.noTurnRunning>;
+  /** "Neue Session" and "Neu beginnen": the next turn starts a new session (spec §9.4). */
+  startNewSession(agentId: AgentId): Result<undefined, AgentNotFound>;
+  /** History, also of a deleted agent: its chat stays readable (spec §9.1). */
+  page(agentId: AgentId, query: ChatPageQuery): ChatPage;
+  message(agentId: AgentId, id: number): Result<ChatMessage, typeof CHAT_ERROR.messageNotFound>;
+  state(agentId: AgentId): Result<ChatState, AgentNotFound>;
+  /** For the port `onEffect` of the container control: `runNextTurn`, `abortRunningTurn`. */
+  onRuntimeEffect(agentId: AgentId, effect: ChatEffect): void;
+  /**
+   * Runs of a queue entry, oldest first, for the restart reconcile (spec §2.4): each names
+   * Taube's request ID, which finds a run whose receipt never arrived.
+   */
+  runsOfEntry(requestId: RequestId): ChatRunRow[];
+  /**
+   * Hook for the agents domain's `onDelete`, registered first: from now on the chat takes no
+   * message of the agent and runs no turn, so no container starts while the control removes
+   * it; the running turn is aborted and the sessions close. The mark stays: an agent ID is
+   * never given out again, and after a failed delete the user retries it.
+   */
+  readonly onAgentDeleted: (agentId: AgentId) => void;
+}
+
+function requestAbort(control: TurnControl, agentId: AgentId, reason: 'user' | 'time-limit') {
+  const { deps, turns } = control;
+  const turn = turns.active(agentId);
+  if (turn === undefined || turn.settled || turn.abortReason !== undefined) return false;
+  turn.abortReason = reason;
+  const nextEntry = nextEntryOf(deps, agentId);
+  deps.runtime.dispatch(agentId, { type: 'turnAborted', reason, nextEntry });
+  abortTurn(deps, turn, reason);
+  return true;
+}
+
+function onEffect(control: TurnControl, agentId: AgentId, effect: ChatEffect) {
+  if (effect.type === 'runNextTurn') {
+    void control.turns.schedule(agentId, () => runNext(control, agentId));
+    return;
+  }
+  const turn = control.turns.active(agentId);
+  if (turn !== undefined) abortTurn(control.deps, turn, effect.reason);
+}
+
+function onAgentDeleted({ deps, turns, deleting }: TurnControl, agentId: AgentId) {
+  deleting.add(agentId);
+  const turn = turns.active(agentId);
+  if (turn !== undefined) {
+    turn.deleted = true;
+    abortTurn(deps, turn, 'container-exited');
+  }
+  deps.sessions.closeSessions(agentId, deps.clock.now().toISOString());
+  deps.newSessionRequests.removeOfAgent(agentId);
+}
+
+export function createChatService(ports: ChatDependencies): ChatService {
+  const deps = { ...ports, publish: checkedPublish(ports.publish, ports.logger) };
+  const turns = createTurnRegistry((agentId, error) =>
+    deps.logger.error('a chat task failed', { agentId, cause: String(error) }),
+  );
+  const control: TurnControl = {
+    deps,
+    turns,
+    deleting: new Set(),
+    requestAbort: (agentId, reason) => requestAbort(control, agentId, reason),
+  };
+  const withAgent = <Value>(agentId: AgentId, use: (agent: ChatAgent) => Value) => {
+    const agent = deps.findAgent(agentId);
+    return agent === undefined ? err(CHAT_ERROR.agentNotFound) : ok(use(agent));
+  };
+  return {
+    send: (agentId, input) =>
+      control.deleting.has(agentId)
+        ? err(CHAT_ERROR.agentDeleting)
+        : sendMessage(deps, agentId, input),
+    discard: (agentId, requestId) => discardEntry(deps, agentId, requestId),
+    stop: (agentId) =>
+      requestAbort(control, agentId, 'user') ? ok(undefined) : err(CHAT_ERROR.noTurnRunning),
+    startNewSession: (agentId) =>
+      withAgent(agentId, () => {
+        deps.sessions.closeSessions(agentId, deps.clock.now().toISOString());
+        return undefined;
+      }),
+    page: (agentId, query) => chatPage(deps, agentId, query),
+    message(agentId, id) {
+      const row = deps.messages.find(agentId, id);
+      return row === undefined ? err(CHAT_ERROR.messageNotFound) : ok(toChatMessage(row));
+    },
+    state: (agentId) => withAgent(agentId, (agent) => chatState(deps, turns, agent)),
+    onRuntimeEffect: (agentId, effect) => onEffect(control, agentId, effect),
+    runsOfEntry: (requestId) => deps.sessions.runsOfEntry(requestId),
+    onAgentDeleted: (agentId) => onAgentDeleted(control, agentId),
+  };
+}

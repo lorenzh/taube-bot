@@ -1,4 +1,4 @@
-import { RUNTIME_ERROR, type RuntimeErrorCode } from '@taube-bot/runtime/contracts';
+import { RUNTIME_ERROR, type RuntimeErrorCode } from '@taube-bot/runtime/contracts/settings';
 import { SETTINGS_ERROR, type SettingsErrorCode } from '@taube-bot/settings/contracts';
 import { SHARED_ERROR, type SharedErrorCode } from '@taube-bot/shared/contracts';
 import type { Context } from 'hono';

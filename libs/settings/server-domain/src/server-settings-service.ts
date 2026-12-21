@@ -2,7 +2,7 @@ import {
   checkMemoryBudget,
   RuntimeSettings,
   type RUNTIME_ERROR,
-} from '@taube-bot/runtime/contracts';
+} from '@taube-bot/runtime/contracts/settings';
 import {
   SETTINGS_ERROR,
   type SavedServerSettings,

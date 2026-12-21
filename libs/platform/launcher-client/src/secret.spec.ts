@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LAUNCHER_CLIENT_ERROR } from './error-codes.constants';
@@ -34,10 +34,20 @@ describe('loadLauncherSecret', () => {
     });
   });
 
-  it('§8.1: a secret shorter than 32 characters counts as none, like at the launcher', async () => {
+  it('§8.1: a secret shorter than 32 characters is invalid, like at the launcher', async () => {
     expect(await loadLauncherSecret(secretsDir('too-short\n'))).toEqual({
       ok: false,
-      code: LAUNCHER_CLIENT_ERROR.secretMissing,
+      code: LAUNCHER_CLIENT_ERROR.secretInvalid,
+    });
+  });
+
+  it('§8.1: a secret path that cannot be read as a file is invalid, not missing', async () => {
+    const dir = secretsDir();
+    mkdirSync(join(dir, LAUNCHER_SECRET_FILE));
+
+    expect(await loadLauncherSecret(dir)).toEqual({
+      ok: false,
+      code: LAUNCHER_CLIENT_ERROR.secretInvalid,
     });
   });
 });

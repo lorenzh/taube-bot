@@ -7,7 +7,7 @@ The server settings (spec §11.3, §8.4): idle time, `maxRunning` and memory per
 ## Public API
 
 - `openServerSettings({ db, clock, logger, hostMemoryBytes, publish })` on the database, or `createServerSettings(deps)` on a repository: a `ServerSettingsService`.
-- `current()`: the `RuntimeSettings` the container runtime reads, fresh at every call (defaults until the first save). Pass it as `settings` of the container control; the chat reads its start configuration here too.
+- `current()`: the `RuntimeSettings` the container runtime reads, fresh at every call (defaults until the first save). `apps/server/src/runtime.ts` passes it as `settings` of the container control and calls `control.reevaluate()` from `onChange`; the chat reads the default idle time here.
 - `onChange(listener)`: called after every saved change with the runtime settings, for `control.reevaluate()`; returns its remover.
 - `view()`: saved values with revision, plus the host memory (`null` when the launcher cannot be asked).
 - `update(change)`: validates the budget, saves, publishes. Changes run one after another, each on what the one before saved. Errors: `settings.host-unavailable`, `settings.save-failed`, `runtime.memory-over-budget`, `runtime.invalid-memory-input`.

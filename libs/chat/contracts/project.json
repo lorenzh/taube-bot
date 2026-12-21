@@ -1,0 +1,16 @@
+{
+  "name": "chat-contracts",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/chat/contracts/src",
+  "tags": ["scope:chat", "type:contracts", "platform:shared"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/chat/contracts" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/chat/contracts/tsconfig.lib.json --noEmit && tsc -p libs/chat/contracts/tsconfig.json --noEmit"
+    }
+  }
+}

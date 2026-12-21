@@ -13,8 +13,10 @@ export interface QueueRepository {
   insert(row: NewQueueRow): QueueRow;
   findByRequestId(requestId: RequestId): QueueRow | undefined;
   findByTaubeSessionId(taubeSessionId: TaubeSessionId): QueueRow | undefined;
-  /** The agent's entries with the status, in the order they fall due. */
-  listOfAgent(agentId: AgentId, status: QueueStatus): QueueRow[];
+  /** The agent's entries with the status, in the order they fall due; the first `limit`. */
+  listOfAgent(agentId: AgentId, status: QueueStatus, limit?: number): QueueRow[];
+  /** Number of the agent's entries with the status. */
+  countOfAgent(agentId: AgentId, status: QueueStatus): number;
   /** Entries with the status of all agents, in the order they fall due. */
   listByStatus(status: QueueStatus): QueueRow[];
   /** Changes the entry only while it still has the status `from`; `undefined` otherwise. */
@@ -36,6 +38,24 @@ function countCreatedAfter(db: Database, agentId: AgentId, kind: QueueKind, sinc
   return row?.entries ?? 0;
 }
 
+function listOfAgent(db: Database, agentId: AgentId, status: QueueStatus, limit?: number) {
+  const query = db
+    .select()
+    .from(queue)
+    .where(and(eq(queue.agentId, agentId), eq(queue.status, status)))
+    .orderBy(...dueOrder);
+  return (limit === undefined ? query : query.limit(limit)).all();
+}
+
+function countOfAgent(db: Database, agentId: AgentId, status: QueueStatus) {
+  const row = db
+    .select({ entries: count() })
+    .from(queue)
+    .where(and(eq(queue.agentId, agentId), eq(queue.status, status)))
+    .get();
+  return row?.entries ?? 0;
+}
+
 export function createQueueRepository(db: Database): QueueRepository {
   return {
     insert: (row) => db.insert(queue).values(row).returning().get(),
@@ -43,13 +63,8 @@ export function createQueueRepository(db: Database): QueueRepository {
       db.select().from(queue).where(eq(queue.requestId, requestId)).get(),
     findByTaubeSessionId: (taubeSessionId) =>
       db.select().from(queue).where(eq(queue.taubeSessionId, taubeSessionId)).get(),
-    listOfAgent: (agentId, status) =>
-      db
-        .select()
-        .from(queue)
-        .where(and(eq(queue.agentId, agentId), eq(queue.status, status)))
-        .orderBy(...dueOrder)
-        .all(),
+    listOfAgent: (agentId, status, limit) => listOfAgent(db, agentId, status, limit),
+    countOfAgent: (agentId, status) => countOfAgent(db, agentId, status),
     listByStatus: (status) =>
       db
         .select()
