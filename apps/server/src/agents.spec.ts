@@ -6,8 +6,7 @@ import type { MiddlewareHandler } from 'hono';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AGENTS_PATH, startAgents } from './agents';
-import { createApp } from './app';
+import { startAgents } from './agents';
 import { startDatabase } from './database';
 
 const allowAll: MiddlewareHandler = (_c, next) => next();
@@ -21,7 +20,7 @@ function startServer() {
   dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-server-'));
   const config = loadConfig({ TAUBE_BOT_DATA: dataDir });
   if (!config.ok) throw new Error(config.issues.join('\n'));
-  const { db, migration } = startDatabase({ ...config.value, clock: systemClock });
+  const { db } = startDatabase({ ...config.value, clock: systemClock });
   const queue = openQueue({ db, clock: systemClock });
   const agents = startAgents({
     db,
@@ -31,25 +30,22 @@ function startServer() {
     guard: allowAll,
     deletionHooks: [queue.onAgentDeleted],
   });
-  return { db, migration, queue, agents };
+  return { db, queue, agents };
 }
 
 describe('startAgents', () => {
   it('§9.1: Taube is there after the first start', async () => {
-    const { db, migration, agents } = startServer();
+    const { db, agents } = startServer();
 
-    const response = await createApp({ migration, routes: { [AGENTS_PATH]: agents } }).request(
-      AGENTS_PATH,
-    );
+    const response = await agents.request('/');
 
     expect(await response.json()).toMatchObject([{ id: 'taube', workingMode: 'orchestrator' }]);
     db.$client.close();
   });
 
-  it('§9.1: deleting an agent discards its waiting queue entries', async () => {
-    const { db, migration, queue, agents } = startServer();
-    const app = createApp({ migration, routes: { [AGENTS_PATH]: agents } });
-    await app.request(AGENTS_PATH, {
+  it('§9.1: deleting an agent removes its queue entries', async () => {
+    const { db, queue, agents } = startServer();
+    await agents.request('/', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Mira', backend: 'codex' }),
@@ -57,7 +53,7 @@ describe('startAgents', () => {
     const mira = AgentId.parse('mira');
     queue.enqueue({ agentId: mira, kind: 'message', content: 'hello' });
 
-    const response = await app.request(`${AGENTS_PATH}/mira`, { method: 'DELETE' });
+    const response = await agents.request('/mira', { method: 'DELETE' });
 
     expect(response.ok).toBe(true);
     expect(queue.listWaiting(mira)).toEqual([]);

@@ -7,8 +7,10 @@ export const QUEUE_KINDS = ['message', 'routine', 'subagent'] as const;
 
 /**
  * Status of a queue entry (spec §2.3); the spec calls them `wartet`, `gesendet`, `fertig`,
- * `fehlgeschlagen` and `verworfen`. `sent` means Taube registered the run; `failed` means
- * Taube reported the run as failed. A start error of the container changes no status.
+ * `fehlgeschlagen` and `verworfen`. `sent` means the turn was claimed for dispatch; the
+ * Taube session ID follows with `attachSession` once Taube registered the run. `failed`
+ * means Taube reported the run as failed or its dispatch failed. A start error of the
+ * container changes no status.
  */
 export const QUEUE_STATUSES = ['waiting', 'sent', 'done', 'failed', 'discarded'] as const;
 

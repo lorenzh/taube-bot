@@ -84,6 +84,13 @@ export const DOMAIN_PUBLIC_TYPES = ['contracts', 'server-domain'];
 
 const tags = (dimension, values) => values.map((value) => `${dimension}:${value}`);
 
+/**
+ * Scopes that only their own app and libraries may import, also not from apps,
+ * which may import every other library. `launcher` holds the Docker client;
+ * the server has none and reaches Docker only through the launcher API (spec §1.1).
+ */
+export const PRIVATE_SCOPES = ['launcher'];
+
 function scopeConstraints() {
   const domainConstraints = DOMAINS.map((domain) => ({
     sourceTag: `scope:${domain}`,
@@ -93,8 +100,14 @@ function scopeConstraints() {
       ...COMMON_SCOPES,
     ]),
   }));
+  // Domains and platform never list a private scope, so only the other app scopes need a rule.
+  const privateConstraints = APP_SCOPES.map((scope) => ({
+    sourceTag: `scope:${scope}`,
+    notDependOnLibsWithTags: tags('scope', PRIVATE_SCOPES),
+  }));
   return [
     ...domainConstraints,
+    ...privateConstraints,
     { sourceTag: 'scope:platform', onlyDependOnLibsWithTags: tags('scope', COMMON_SCOPES) },
     { sourceTag: 'scope:shared', onlyDependOnLibsWithTags: ['scope:shared'] },
   ];

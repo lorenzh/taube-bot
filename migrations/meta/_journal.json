@@ -12,8 +12,15 @@
     {
       "idx": 1,
       "version": "6",
-      "when": 1797814647523,
-      "tag": "0001_queue",
+      "when": 1797813126768,
+      "tag": "0001_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797816272311,
+      "tag": "0002_queue",
       "breakpoints": true
     }
   ]
