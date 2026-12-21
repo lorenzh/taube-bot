@@ -4,6 +4,12 @@ import {
   createSoftAuthenticator,
   registerPasskey,
 } from '@taube-bot/auth/server-api/testing';
+import { realtimeWebSocketHandler } from '@taube-bot/platform/realtime/server';
+import {
+  HEARTBEAT_INTERVAL_MS,
+  REALTIME_CLOSE,
+  REALTIME_PATH,
+} from '@taube-bot/platform/realtime/contracts';
 import { createLogger, createManualClock, loadConfig } from '@taube-bot/platform/server-kit';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,8 +19,11 @@ import { startServerApp } from './server-app';
 
 const PUBLIC_ORIGIN = 'https://bot.example.com';
 let dataDir: string | undefined;
+let stopListener: (() => void) | undefined;
 
 afterEach(() => {
+  stopListener?.();
+  stopListener = undefined;
   if (dataDir !== undefined) rmSync(dataDir, { recursive: true, force: true });
 });
 
@@ -30,8 +39,38 @@ function startServer() {
   const setupToken = logLines
     .map((line) => JSON.parse(line) as { setupToken?: string })
     .find((entry) => entry.setupToken !== undefined)?.setupToken;
-  return { app, setupToken };
+  return { app, clock, setupToken };
 }
+
+/** The app on a real port, because a WebSocket upgrade needs Bun's server. */
+function listen(app: ReturnType<typeof startServer>['app']): string {
+  const server = Bun.serve({ port: 0, fetch: app.fetch, websocket: realtimeWebSocketHandler });
+  stopListener = () => void server.stop(true);
+  return `ws://localhost:${server.port}${REALTIME_PATH}`;
+}
+
+async function signedInBrowser({ app, setupToken }: ReturnType<typeof startServer>) {
+  const browser = createBrowser(app, { origin: PUBLIC_ORIGIN });
+  const passkey = createSoftAuthenticator({ origin: PUBLIC_ORIGIN, rpId: 'bot.example.com' });
+  await registerPasskey(browser, passkey, { setupToken: setupToken ?? '', name: 'Pixel 7' });
+  const line = browser.setCookieHeaders().find((cookie) => cookie.includes('session_token'));
+  return { browser, cookie: line?.split(';')[0] ?? '' };
+}
+
+function openSocket(url: string, cookie: string) {
+  const headers = { origin: PUBLIC_ORIGIN, cookie };
+  const socket = new WebSocket(url, { headers } as unknown as string[]);
+  const messages: unknown[] = [];
+  socket.addEventListener('message', (event) => messages.push(JSON.parse(String(event.data))));
+  const closed = new Promise<number>((resolve) =>
+    socket.addEventListener('close', (event) => resolve(event.code)),
+  );
+  return { messages, closed };
+}
+
+const until = async (check: () => boolean) => {
+  while (!check()) await Bun.sleep(5);
+};
 
 describe('startServerApp', () => {
   it('§11.4: the agents routes refuse a request without a session', async () => {
@@ -82,5 +121,30 @@ describe('startServerApp', () => {
     const response = await createBrowser(app, { origin: PUBLIC_ORIGIN }).get('/api/health');
 
     expect(response.status).toBe(200);
+  });
+
+  it('§11.5: the WebSocket refuses an upgrade without a session', async () => {
+    const { app } = startServer();
+
+    const response = await createBrowser(app, {
+      origin: PUBLIC_ORIGIN,
+      headers: { upgrade: 'websocket', connection: 'Upgrade' },
+    }).get(REALTIME_PATH);
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ code: 'realtime.unauthenticated' });
+  });
+
+  it('§11.5: a signed-in device opens the WebSocket; signing out closes it at the next heartbeat', async () => {
+    const started = startServer();
+    const { browser, cookie } = await signedInBrowser(started);
+    const client = openSocket(listen(started.app), cookie);
+    await until(() => client.messages.length === 1);
+
+    await browser.delete('/api/auth/devices');
+    started.clock.advance(HEARTBEAT_INTERVAL_MS);
+
+    expect(await client.closed).toBe(REALTIME_CLOSE.sessionEnded);
+    expect(client.messages).toEqual([{ kind: 'hello', stream: expect.any(String), seq: 0 }]);
   });
 });

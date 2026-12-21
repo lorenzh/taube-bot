@@ -5,7 +5,9 @@ import { AUTH_ERROR } from '@taube-bot/auth/contracts';
 import { DB_ERROR } from '@taube-bot/platform/db';
 import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
 import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
+import { REALTIME_ERROR } from '@taube-bot/platform/realtime/contracts';
 import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
+import { TAUBE_ERROR } from '@taube-bot/platform/taube';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
 import { RUNTIME_ERROR } from '@taube-bot/runtime/contracts';
 import { LANGUAGES, SHARED_ERROR } from '@taube-bot/shared/contracts';
@@ -32,6 +34,8 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/runtime/contracts/src/error-codes.constants.ts': RUNTIME_ERROR,
   // A failed migration stops the server, and /health reports the code (spec §10.4).
   'libs/platform/db/src/error-codes.constants.ts': DB_ERROR,
+  // The WebSocket closes with `realtime.session-ended` as its reason, which the app shows.
+  'libs/platform/realtime/contracts/src/error-codes.constants.ts': REALTIME_ERROR,
 };
 
 /** Catalogs the app never sees, with the reason. */
@@ -42,6 +46,9 @@ const HIDDEN_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/platform/launcher-contracts/src/error-codes.constants.ts': LAUNCHER_ERROR,
   // Internal: the client's own codes stay between server and launcher.
   'libs/platform/launcher-client/src/error-codes.constants.ts': LAUNCHER_CLIENT_ERROR,
+  // Internal: what goes wrong between the server and the Taube CLI in an agent container; the
+  // chat shows its own codes for a failed run.
+  'libs/platform/taube/src/error-codes.constants.ts': TAUBE_ERROR,
 };
 
 async function loadTranslation(language: string): Promise<unknown> {

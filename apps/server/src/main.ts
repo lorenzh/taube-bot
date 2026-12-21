@@ -1,3 +1,4 @@
+import { realtimeWebSocketHandler } from '@taube-bot/platform/realtime/server';
 import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/server-kit';
 import { createAgentApp } from './agent-app';
 import { createUnavailableApp } from './app';
@@ -28,7 +29,11 @@ function buildApp() {
 }
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).
-const appServer = Bun.serve({ port: value.port, fetch: buildApp().fetch });
+const appServer = Bun.serve({
+  port: value.port,
+  fetch: buildApp().fetch,
+  websocket: realtimeWebSocketHandler,
+});
 const agentServer = Bun.serve({
   port: value.agentPort,
   fetch: createAgentApp({ agentSubnet: value.agentSubnet, migration }).fetch,
