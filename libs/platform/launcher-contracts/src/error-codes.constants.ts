@@ -18,6 +18,15 @@ export const LAUNCHER_ERROR = {
   imageMissing: 'launcher.image-missing',
   /** Starting would exceed the agent memory budget (spec §8.4). */
   budgetExceeded: 'launcher.budget-exceeded',
+  /**
+   * A bind source below `DATA` is a symlink, not a directory, or resolves outside
+   * its expected place; a compromised server must not mount the host (spec §8.5).
+   */
+  mountRejected: 'launcher.mount-rejected',
+  /** A bind source below `DATA` does not exist; the server creates it, never the launcher. */
+  mountMissing: 'launcher.mount-missing',
+  /** The caller read exec output too slowly; the launcher dropped the connection. */
+  execOutputOverflow: 'launcher.exec-output-overflow',
   /** No running exec with this ID takes input. */
   execNotFound: 'launcher.exec-not-found',
   /** Docker answered with an error the launcher does not expect. */

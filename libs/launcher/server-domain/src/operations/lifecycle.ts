@@ -11,6 +11,7 @@ import { err, ok } from '@taube-bot/shared/contracts';
 import { agentBudget, fitsBudget, isAgentRole } from '../template/limits';
 import { LABELS } from '../template/template.constants';
 import { fromDocker, type LauncherContext, type LauncherResult } from './context';
+import { checkMounts, inspectManaged } from './managed';
 
 const NOT_FOUND = { 'not-found': LAUNCHER_ERROR.containerNotFound } as const;
 
@@ -75,17 +76,20 @@ async function checkBudget(
     : err(LAUNCHER_ERROR.budgetExceeded);
 }
 
-async function startChecked(
+async function startNow(
   context: LauncherContext,
   name: ContainerName,
 ): Promise<LauncherResult<undefined>> {
-  const inspected = fromDocker(await context.docker.inspectContainer(name), NOT_FOUND);
-  if (!inspected.ok) return inspected;
-  const { State, Config } = inspected.value;
-  if (State.Running) return ok(undefined);
-  const role = Role.safeParse(Config.Labels[LABELS.role]);
-  if (role.success && isAgentRole(role.data)) {
-    const fits = await checkBudget(context, name, Number(Config.Labels[LABELS.memoryBytes] ?? 0));
+  const managed = await inspectManaged(context, name);
+  if (!managed.ok) return managed;
+  const { container, placement } = managed.value;
+  if (container.State.Running) return ok(undefined);
+  // Docker resolves bind sources again at every start.
+  const mounts = await checkMounts(context, name, placement);
+  if (!mounts.ok) return mounts;
+  if (isAgentRole(placement.role)) {
+    const memoryBytes = Number(container.Config.Labels[LABELS.memoryBytes] ?? 0);
+    const fits = await checkBudget(context, name, memoryBytes);
     if (!fits.ok) return fits;
   }
   const started = fromDocker(await context.docker.startContainer(name), NOT_FOUND);
@@ -97,20 +101,31 @@ export function start(
   context: LauncherContext,
   name: ContainerName,
 ): Promise<LauncherResult<undefined>> {
-  return context.serialize(() => startChecked(context, name));
+  return context.serializeContainer(name, () =>
+    context.serializeStarts(() => startNow(context, name)),
+  );
 }
 
-export async function stop(
+async function stopNow(
   context: LauncherContext,
   name: ContainerName,
 ): Promise<LauncherResult<undefined>> {
+  const managed = await inspectManaged(context, name);
+  if (!managed.ok) return managed;
   const stopped = fromDocker(await context.docker.stopContainer(name), NOT_FOUND);
   if (stopped.ok) context.logger.info('container stopped', { container: name });
   return stopped;
 }
 
+export function stop(
+  context: LauncherContext,
+  name: ContainerName,
+): Promise<LauncherResult<undefined>> {
+  return context.serializeContainer(name, () => stopNow(context, name));
+}
+
 /** Removes a container, running or not; a missing one counts as removed. */
-export async function removeContainer(
+export async function removeNow(
   { docker, logger }: LauncherContext,
   name: ContainerName,
 ): Promise<LauncherResult<undefined>> {
@@ -118,4 +133,20 @@ export async function removeContainer(
   if (!removed.ok && removed.code !== 'not-found') return err(LAUNCHER_ERROR.dockerFailed);
   logger.info('container removed', { container: name });
   return ok(undefined);
+}
+
+async function removeManaged(
+  context: LauncherContext,
+  name: ContainerName,
+): Promise<LauncherResult<undefined>> {
+  const managed = await inspectManaged(context, name);
+  if (managed.ok) return removeNow(context, name);
+  return managed.code === LAUNCHER_ERROR.containerNotFound ? ok(undefined) : managed;
+}
+
+export function removeContainer(
+  context: LauncherContext,
+  name: ContainerName,
+): Promise<LauncherResult<undefined>> {
+  return context.serializeContainer(name, () => removeManaged(context, name));
 }

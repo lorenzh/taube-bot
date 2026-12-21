@@ -1,3 +1,4 @@
+import type { Clock } from '@taube-bot/platform/server-kit';
 import { ok } from '@taube-bot/shared/contracts';
 import type { z } from 'zod';
 import {
@@ -19,6 +20,20 @@ import { createDockerHttp, type DockerResult } from './http/docker-http';
 const STOP_TIMEOUT_SECONDS = 10;
 
 const ContainerList = DockerContainerSummary.array();
+const MIB = 1024 * 1024;
+const DEFAULT_HEAD_TIMEOUT_MS = 10_000;
+/** Output held for a slow reader; a turn's deltas stay far below it. */
+const DEFAULT_MAX_BUFFERED_BYTES = 8 * MIB;
+
+export interface DockerEngineOptions {
+  /** Usually `/var/run/docker.sock`. */
+  readonly socketPath: string;
+  readonly clock: Clock;
+  /** How long Docker may take to answer an exec start; default 10 s. */
+  readonly headTimeoutMs?: number;
+  /** Output bytes held per exec for a slow reader before it is dropped; default 8 MiB. */
+  readonly maxBufferedBytes?: number;
+}
 
 /**
  * The Docker Engine calls the launcher needs, and no others: no image pull, no
@@ -50,9 +65,14 @@ const idOf = (result: DockerResult<z.output<typeof DockerCreated>>): DockerResul
 
 const name = encodeURIComponent;
 
-/** Docker Engine API over the unix socket at `socketPath`, usually `/var/run/docker.sock`. */
-export function createDockerEngine(socketPath: string): DockerEngine {
+/** Docker Engine API over its unix socket. */
+export function createDockerEngine(options: DockerEngineOptions): DockerEngine {
+  const { socketPath, clock } = options;
   const http = createDockerHttp(socketPath);
+  const limits = {
+    headTimeoutMs: options.headTimeoutMs ?? DEFAULT_HEAD_TIMEOUT_MS,
+    maxBufferedBytes: options.maxBufferedBytes ?? DEFAULT_MAX_BUFFERED_BYTES,
+  };
   return {
     info: () => http.json('GET', '/info', DockerInfo),
     // Image names hold a slash (`taube-bot/agent:current`); Docker expects it unencoded.
@@ -76,7 +96,7 @@ export function createDockerEngine(socketPath: string): DockerEngine {
       http.send('DELETE', `/containers/${name(container)}?force=true`),
     createExec: async (container, body) =>
       idOf(await http.json('POST', `/containers/${name(container)}/exec`, DockerCreated, body)),
-    startExec: (execId, tty) => startExec(socketPath, execId, tty),
+    startExec: (execId, tty) => startExec({ socketPath, execId, tty, clock, ...limits }),
     inspectExec: (execId) => http.json('GET', `/exec/${name(execId)}/json`, DockerExec),
     events: (filters, signal) => dockerEvents(http, filters, signal),
   };

@@ -1,5 +1,6 @@
 import {
   AGENT_ROLES,
+  MIN_CPUS,
   type ContainerLimits,
   type Role,
 } from '@taube-bot/platform/launcher-contracts';
@@ -45,8 +46,11 @@ export function clampLimits(
   };
 }
 
-/** Docker counts CPUs in billionths. */
-export const nanoCpus = (cpus: number): number => Math.round(cpus * NANO);
+/**
+ * Docker counts CPUs in billionths and reads 0 as no limit, so the result is
+ * never below the schema's lower bound.
+ */
+export const nanoCpus = (cpus: number): number => Math.round(Math.max(cpus, MIN_CPUS) * NANO);
 
 /** Whether a container may start next to the running ones (spec §8.4). */
 export function fitsBudget(

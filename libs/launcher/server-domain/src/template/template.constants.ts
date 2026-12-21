@@ -15,6 +15,12 @@ export const LABELS = {
   memoryBytes: 'taube-bot.memory-bytes',
 } as const;
 
+/** Processes per container, sub-agents included; stops a fork bomb (spec §8.5). */
+export const PIDS_LIMIT = 1024;
+
+/** setuid binaries in the image cannot raise privileges. */
+export const SECURITY_OPTIONS = ['no-new-privileges'] as const;
+
 /** Per-start state such as the agent API token (spec §8.2); lost on stop. */
 export const RUN_DIR = '/run/taube-bot';
 const MIB = 1024 * 1024;

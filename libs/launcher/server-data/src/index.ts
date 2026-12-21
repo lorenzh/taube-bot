@@ -1,4 +1,4 @@
-export { createDockerEngine, type DockerEngine } from './docker-engine';
+export { createDockerEngine, type DockerEngine, type DockerEngineOptions } from './docker-engine';
 export type {
   ContainerCreateBody,
   DockerContainer,

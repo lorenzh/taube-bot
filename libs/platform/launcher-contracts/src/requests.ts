@@ -9,6 +9,8 @@ import { ROLES } from './roles.constants';
 const MIB = 1024 * 1024;
 /** Docker refuses less; real limits are far above (spec §8.4). */
 export const MIN_MEMORY_BYTES = 64 * MIB;
+/** Docker reads 0 NanoCpus as no limit, so a tiny value must never round down to it. */
+export const MIN_CPUS = 0.1;
 
 export const Role = z.enum(ROLES);
 export type Role = z.infer<typeof Role>;
@@ -16,7 +18,7 @@ export type Role = z.infer<typeof Role>;
 /** Wanted limits; the launcher clamps them to its upper bounds (spec §8.4). */
 export const ContainerLimits = z.strictObject({
   memoryBytes: z.number().int().min(MIN_MEMORY_BYTES),
-  cpus: z.number().positive(),
+  cpus: z.number().min(MIN_CPUS),
 });
 export type ContainerLimits = z.infer<typeof ContainerLimits>;
 

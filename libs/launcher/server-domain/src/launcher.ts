@@ -10,9 +10,10 @@ import type {
   LauncherEvent,
 } from '@taube-bot/platform/launcher-contracts';
 import type { DockerEngine } from '@taube-bot/launcher/server-data';
-import type { Logger } from '@taube-bot/platform/server-kit';
+import { systemClock, type Clock, type Logger } from '@taube-bot/platform/server-kit';
 import { randomUUID } from 'node:crypto';
 import {
+  createKeyedSerializer,
   createSerializer,
   type ExecSession,
   type LauncherContext,
@@ -45,7 +46,12 @@ export interface LauncherOptions {
   readonly logger: Logger;
   /** Source of exec IDs; tests pass a fixed one. */
   readonly randomUuid?: () => string;
+  readonly clock?: Clock;
+  /** Waits between looks at an exec that Docker still reports as running after its output ended. */
+  readonly exitPollDelaysMs?: readonly number[];
 }
+
+const EXIT_POLL_DELAYS_MS = [50, 100, 200, 400, 800] as const;
 
 export function createLauncher(options: LauncherOptions): Launcher {
   const context: LauncherContext = {
@@ -53,7 +59,10 @@ export function createLauncher(options: LauncherOptions): Launcher {
     dataDir: options.dataDir,
     logger: options.logger,
     randomUuid: options.randomUuid ?? randomUUID,
-    serialize: createSerializer(),
+    clock: options.clock ?? systemClock,
+    exitPollDelaysMs: options.exitPollDelaysMs ?? EXIT_POLL_DELAYS_MS,
+    serializeStarts: createSerializer(),
+    serializeContainer: createKeyedSerializer(),
     ttyExecs: new Map(),
   };
   return {

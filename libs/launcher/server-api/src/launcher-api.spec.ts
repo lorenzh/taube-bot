@@ -102,6 +102,41 @@ describe('createLauncherApi', () => {
     expect(calls).toEqual([]);
   });
 
+  it('§8.4: rejects a CPU limit below 0.1, which Docker would round to no limit', async () => {
+    const { post, calls } = api();
+
+    const response = await post('/containers/agent-research/ensure', {
+      ...ENSURE,
+      limits: { ...ENSURE.limits, cpus: 0.01 },
+    });
+
+    expect(response.status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  it('§8.1: rejects a request body over 1 MiB before it reaches the launcher', async () => {
+    const { post, calls } = api();
+
+    const response = await post('/containers/agent-research/exec', {
+      argv: ['echo', 'x'.repeat(1024 * 1024)],
+    });
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ code: 'launcher.invalid-request' });
+    expect(calls).toEqual([]);
+  });
+
+  it('§8.5: answers a refused bind source with 403 and the error code', async () => {
+    const { post } = api({
+      ensure: () => Promise.resolve({ ok: false, code: 'launcher.mount-rejected' }),
+    });
+
+    const response = await post('/containers/agent-research/ensure', ENSURE);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ code: 'launcher.mount-rejected' });
+  });
+
   it.each(['nginx', 'server', 'agent-..%2F..%2Fetc'])(
     '§8.1: exec only in agent-* and login-* containers (%s is refused)',
     async (name) => {

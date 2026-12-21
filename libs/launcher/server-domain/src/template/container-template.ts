@@ -11,6 +11,8 @@ import {
   CLAUDE_TOKEN_ENV,
   LABELS,
   LOGIN_COMMAND,
+  PIDS_LIMIT,
+  SECURITY_OPTIONS,
   TIME_ZONE_ENV,
 } from './template.constants';
 
@@ -36,7 +38,8 @@ function environment({ placement, claudeToken, timezone }: TemplateInput): strin
 /**
  * The create body of a container (spec §8.1): the local agent image, mounts only
  * from spec §3.2, network `agents`, memory equal to swap, `--init`, not
- * privileged, no added capabilities, no Docker socket, no published port.
+ * privileged, no added capabilities, no new privileges, a process limit, no
+ * Docker socket, no published port.
  */
 export function containerBody(input: TemplateInput): ContainerCreateBody {
   const { name, placement, limits, dataDir } = input;
@@ -55,6 +58,8 @@ export function containerBody(input: TemplateInput): ContainerCreateBody {
       Init: true,
       Privileged: false,
       CapAdd: [],
+      SecurityOpt: SECURITY_OPTIONS,
+      PidsLimit: PIDS_LIMIT,
     },
   };
 }

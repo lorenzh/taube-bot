@@ -11,7 +11,8 @@ import { clampLimits } from '../template/limits';
 import { placementFor } from '../template/placement';
 import { AGENT_IMAGE, LABELS } from '../template/template.constants';
 import { fromDocker, type LauncherContext, type LauncherResult } from './context';
-import { removeContainer } from './lifecycle';
+import { removeNow } from './lifecycle';
+import { checkMounts, inspectManaged } from './managed';
 
 interface Planned {
   readonly body: ContainerCreateBody;
@@ -20,12 +21,15 @@ interface Planned {
 
 /** Builds the create body from the template and hashes it with the image ID. */
 async function plan(
-  { docker, dataDir }: LauncherContext,
+  context: LauncherContext,
   name: ContainerName,
   request: EnsureRequest,
 ): Promise<LauncherResult<Planned>> {
+  const { docker, dataDir } = context;
   const placement = placementFor(name, request.role);
   if (!placement.ok) return placement;
+  const mounts = await checkMounts(context, name, placement.value);
+  if (!mounts.ok) return mounts;
   const info = fromDocker(await docker.info());
   if (!info.ok) return info;
   const imageId = fromDocker(await docker.imageId(AGENT_IMAGE), {
@@ -63,29 +67,24 @@ async function replace(
   name: ContainerName,
   planned: Planned,
 ): Promise<LauncherResult<EnsureResponse>> {
-  const removed = await removeContainer(context, name);
+  const removed = await removeNow(context, name);
   return removed.ok ? create(context, name, planned, 'recreated') : removed;
 }
 
-/**
- * Creates the container when it is missing, recreates it when its config hash
- * differs (spec §3.3), and leaves it otherwise. An outdated container that runs
- * is refused: the server stops it first, once no sub-agent runs.
- */
-export async function ensure(
+async function ensureNow(
   context: LauncherContext,
   name: ContainerName,
   request: EnsureRequest,
 ): Promise<LauncherResult<EnsureResponse>> {
   const planned = await plan(context, name, request);
   if (!planned.ok) return planned;
-  const existing = await context.docker.inspectContainer(name);
+  const existing = await inspectManaged(context, name);
   if (!existing.ok) {
-    return existing.code === 'not-found'
+    return existing.code === LAUNCHER_ERROR.containerNotFound
       ? create(context, name, planned.value, 'created')
-      : err(LAUNCHER_ERROR.dockerFailed);
+      : existing;
   }
-  const { Id, Config, State } = existing.value;
+  const { Id, Config, State } = existing.value.container;
   if (Config.Labels[LABELS.configHash] === planned.value.hash) {
     return ok({ action: 'unchanged', containerId: Id });
   }
@@ -94,12 +93,38 @@ export async function ensure(
     : replace(context, name, planned.value);
 }
 
-/** Removes the container, running or not, and creates it from the template. */
-export async function recreate(
+async function recreateNow(
   context: LauncherContext,
   name: ContainerName,
   request: EnsureRequest,
 ): Promise<LauncherResult<EnsureResponse>> {
   const planned = await plan(context, name, request);
-  return planned.ok ? replace(context, name, planned.value) : planned;
+  if (!planned.ok) return planned;
+  const existing = await inspectManaged(context, name);
+  if (existing.ok) return replace(context, name, planned.value);
+  return existing.code === LAUNCHER_ERROR.containerNotFound
+    ? create(context, name, planned.value, 'created')
+    : existing;
+}
+
+/**
+ * Creates the container when it is missing, recreates it when its config hash
+ * differs (spec §3.3), and leaves it otherwise. An outdated container that runs
+ * is refused: the server stops it first, once no sub-agent runs.
+ */
+export function ensure(
+  context: LauncherContext,
+  name: ContainerName,
+  request: EnsureRequest,
+): Promise<LauncherResult<EnsureResponse>> {
+  return context.serializeContainer(name, () => ensureNow(context, name, request));
+}
+
+/** Removes the container, running or not, and creates it from the template. */
+export function recreate(
+  context: LauncherContext,
+  name: ContainerName,
+  request: EnsureRequest,
+): Promise<LauncherResult<EnsureResponse>> {
+  return context.serializeContainer(name, () => recreateNow(context, name, request));
 }

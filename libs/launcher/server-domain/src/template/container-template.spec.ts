@@ -28,10 +28,18 @@ describe('containerBody', () => {
         Init: true,
         Privileged: false,
         CapAdd: [],
+        SecurityOpt: ['no-new-privileges'],
+        PidsLimit: 1024,
       },
     });
     expect(Object.keys(body.HostConfig)).not.toContain('PortBindings');
     expect(JSON.stringify(body)).not.toContain('docker.sock');
+  });
+
+  it('§8.4: never sets NanoCpus 0, which Docker reads as no limit', () => {
+    const body = containerBody({ ...INPUT, limits: { memoryBytes: 2 * GIB, cpus: 1e-10 } });
+
+    expect(body.HostConfig.NanoCpus).toBe(100_000_000);
   });
 
   it('§3.2: passes time zone, Claude token and agent ID as environment', () => {

@@ -13,6 +13,7 @@ import { EXEC_ID_ENV } from '../template/template.constants';
 import { fromDocker, type ExecSession, type LauncherContext, type LauncherResult } from './context';
 import { execFrames } from './exec-frames';
 import { KILL_SCRIPT } from './kill-script';
+import { inspectManaged } from './managed';
 
 const EXEC_FAILURES = {
   'not-found': LAUNCHER_ERROR.containerNotFound,
@@ -38,6 +39,8 @@ async function open(
   name: ContainerName,
   body: ExecCreateBody,
 ): Promise<LauncherResult<{ dockerExecId: string; stream: ExecStream }>> {
+  const managed = await inspectManaged(context, name);
+  if (!managed.ok) return managed;
   const created = fromDocker(await context.docker.createExec(name, body), EXEC_FAILURES);
   if (!created.ok) return created;
   const stream = fromDocker(await context.docker.startExec(created.value, body.Tty), EXEC_FAILURES);
@@ -67,14 +70,14 @@ export async function exec(
   context.logger.info('exec started', { container: name, execId, command: request.argv[0] });
   await feedStdin(stream, request);
   if (request.tty === true) context.ttyExecs.set(execId, stream);
-  const frames = execFrames({
-    docker: context.docker,
-    execId,
-    dockerExecId,
-    stream,
-    onEnd: () => context.ttyExecs.delete(execId),
-  });
-  return ok({ execId, frames, detach: () => stream.detach() });
+  const forget = (): boolean => context.ttyExecs.delete(execId);
+  const frames = execFrames({ context, execId, dockerExecId, stream, onEnd: forget });
+  // A caller that leaves before reading never runs the frames' cleanup.
+  const detach = (): void => {
+    forget();
+    stream.detach();
+  };
+  return ok({ execId, frames, detach });
 }
 
 /** More input for a running exec with a TTY, such as a login code (spec §11.7). */

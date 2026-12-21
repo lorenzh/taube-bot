@@ -51,15 +51,15 @@ TAUBE_BOT_SECRETS=/tmp/taube-bot-dev/secrets TAUBE_BOT_DATA=/tmp/taube-bot-dev/d
 curl -H "Authorization: Bearer $(cat /tmp/taube-bot-dev/secrets/launcher.secret)" http://localhost:9000/host
 ```
 
-`ensure` needs the image `taube-bot/agent:current` on the host, the Docker network `agents`, and the bind sources below `TAUBE_BOT_DATA` (`workspaces/<id>`, `homes/<id>`, `global`, `cred/codex`, `cred/grok`); the launcher never pulls an image and Docker does not create bind sources.
+`ensure` needs the image `taube-bot/agent:current` on the host, the Docker network `agents`, and the bind sources below `TAUBE_BOT_DATA` (`workspaces/<id>`, `homes/<id>`, `global`, `cred/codex`, `cred/grok`); the launcher never pulls an image and Docker does not create bind sources. The launcher refuses a bind source that is a symlink or has a symlink above it below `TAUBE_BOT_DATA`.
 
-| Variable            | Default                  | Meaning                                                                                       |
-| ------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
-| `TAUBE_BOT_DATA`    | `/srv/taube-bot`         | `DATA` as a path on the host; Docker resolves bind sources there, the launcher mounts nothing |
-| `TAUBE_BOT_SECRETS` | `/etc/taube-bot/secrets` | Directory with `launcher.secret`; the launcher does not start without it                      |
-| `DOCKER_SOCKET`     | `/var/run/docker.sock`   | Docker Engine API socket                                                                      |
-| `PORT`              | `9000`                   | Launcher API port (network `control`)                                                         |
-| `LOG_LEVEL`         | `info`                   | `debug`, `info`, `warn` or `error`                                                            |
+| Variable            | Default                  | Meaning                                                                                                                          |
+| ------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `TAUBE_BOT_DATA`    | `/srv/taube-bot`         | `DATA` as a path on the host; Docker resolves bind sources there, the launcher reads it read-only at the same path to check them |
+| `TAUBE_BOT_SECRETS` | `/etc/taube-bot/secrets` | Directory with `launcher.secret` (at least 32 characters); the launcher does not start without it                                |
+| `DOCKER_SOCKET`     | `/var/run/docker.sock`   | Docker Engine API socket                                                                                                         |
+| `PORT`              | `9000`                   | Launcher API port (network `control`)                                                                                            |
+| `LOG_LEVEL`         | `info`                   | `debug`, `info`, `warn` or `error`                                                                                               |
 
 ## Commands
 

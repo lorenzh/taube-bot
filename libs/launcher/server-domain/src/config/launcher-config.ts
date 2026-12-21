@@ -51,8 +51,14 @@ export function loadLauncherConfig(
   };
 }
 
-/** The shared secret is one line; a trailing newline from `echo` or an editor is dropped. */
+/** At least 32 characters, e.g. `openssl rand -hex 32` gives 64. */
+export const MIN_SECRET_LENGTH = 32;
+
+/**
+ * The shared secret is one line; a trailing newline from `echo` or an editor is
+ * dropped. A secret shorter than 32 characters counts as none.
+ */
 export function parseSecret(fileContent: string): string | undefined {
   const secret = fileContent.trim();
-  return secret === '' ? undefined : secret;
+  return secret.length < MIN_SECRET_LENGTH ? undefined : secret;
 }

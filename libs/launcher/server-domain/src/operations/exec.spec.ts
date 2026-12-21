@@ -3,7 +3,9 @@ import { muxFrame } from '@taube-bot/launcher/server-data';
 import { ExecId } from '@taube-bot/platform/launcher-contracts';
 import {
   EXEC_UUID,
+  inspected,
   launcherFixture,
+  managedBy,
   readFrames,
   RESEARCH,
   stopFixture,
@@ -11,8 +13,11 @@ import {
 
 const EXEC_ID = `agent-research.${EXEC_UUID}`;
 
+const MANAGED = { 'GET /containers/agent-research/json': inspected(managedBy('agent'), true) };
+
 function execRoutes(output: Uint8Array, exitCode = 0, waitForStdinEnd = false) {
   return {
+    ...MANAGED,
     'POST /containers/agent-research/exec': { status: 201, json: { Id: 'd-exec' } },
     'POST /exec/d-exec/start': { hijack: output, waitForStdinEnd },
     'GET /exec/d-exec/json': { status: 200, json: { Running: false, ExitCode: exitCode } },
@@ -83,6 +88,7 @@ describe('exec', () => {
 
   it('§8.1: an exec in a stopped container fails with container-not-running', async () => {
     const { launcher } = launcherFixture({
+      ...MANAGED,
       'POST /containers/agent-research/exec': { status: 409, json: {} },
     });
 
@@ -104,6 +110,81 @@ describe('exec', () => {
     await readFrames(session.value.frames);
 
     expect(logLines.join('\n')).not.toMatch(/synthetic-vault-value|synthetic-stdin-secret/);
+  });
+});
+
+describe('exec safeguards', () => {
+  it('§8.1: refuses exec in an agent-* container that the launcher did not create', async () => {
+    const { launcher, calls } = launcherFixture({
+      ...execRoutes(new Uint8Array(0)),
+      'GET /containers/agent-research/json': inspected({}, true),
+    });
+
+    expect(await launcher.exec(RESEARCH, { argv: ['id'] })).toEqual({
+      ok: false,
+      code: 'launcher.forbidden-container',
+    });
+    expect(calls()).not.toContain('POST /containers/agent-research/exec');
+  });
+
+  it('§8.5: ends an exec whose output nobody reads with exec-output-overflow', async () => {
+    const output = Buffer.concat([muxFrame(1, 'x'.repeat(600)), muxFrame(1, 'y'.repeat(600))]);
+    const { launcher } = launcherFixture(execRoutes(output), { maxBufferedBytes: 1000 });
+
+    const session = await launcher.exec(RESEARCH, { argv: ['yes'] });
+    if (!session.ok) throw new Error(session.code);
+    await Bun.sleep(50);
+
+    expect((await readFrames(session.value.frames)).slice(-2)).toEqual([
+      { type: 'output', stream: 'stdout', data: 'x'.repeat(600) },
+      { type: 'error', code: 'launcher.exec-output-overflow' },
+    ]);
+  });
+
+  it('§2.2: waits for Docker to report the exit code after the output ended', async () => {
+    let looks = 0;
+    const { launcher } = launcherFixture({
+      ...execRoutes(muxFrame(1, 'done\n')),
+      'GET /exec/d-exec/json': () => {
+        looks += 1;
+        return looks < 3
+          ? { status: 200, json: { Running: true, ExitCode: null } }
+          : { status: 200, json: { Running: false, ExitCode: 0 } };
+      },
+    });
+
+    const session = await launcher.exec(RESEARCH, { argv: ['true'] });
+    if (!session.ok) throw new Error(session.code);
+
+    expect((await readFrames(session.value.frames)).at(-1)).toEqual({ type: 'exit', exitCode: 0 });
+  });
+
+  it('§2.2: ends with an error when Docker never reports an exit code', async () => {
+    const { launcher } = launcherFixture({
+      ...execRoutes(new Uint8Array(0)),
+      'GET /exec/d-exec/json': { status: 200, json: { Running: true, ExitCode: null } },
+    });
+
+    const session = await launcher.exec(RESEARCH, { argv: ['true'] });
+    if (!session.ok) throw new Error(session.code);
+
+    expect((await readFrames(session.value.frames)).at(-1)).toEqual({
+      type: 'error',
+      code: 'launcher.docker-failed',
+    });
+  });
+
+  it('§11.7: an exec whose caller left before reading takes no more input', async () => {
+    const { launcher } = launcherFixture(execRoutes(new Uint8Array(0), 0, true));
+
+    const session = await launcher.exec(RESEARCH, { argv: ['claude', 'setup-token'], tty: true });
+    if (!session.ok) throw new Error(session.code);
+    session.value.detach();
+
+    expect(await launcher.input(session.value.execId, 'SYN-CODE\r')).toEqual({
+      ok: false,
+      code: 'launcher.exec-not-found',
+    });
   });
 });
 

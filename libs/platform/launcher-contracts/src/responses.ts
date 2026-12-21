@@ -57,7 +57,10 @@ export const ExecFrame = z.discriminatedUnion('type', [
     data: z.string(),
   }),
   z.strictObject({ type: z.literal('exit'), exitCode: z.number().int() }),
-  z.strictObject({ type: z.literal('error'), code: z.literal('launcher.docker-failed') }),
+  z.strictObject({
+    type: z.literal('error'),
+    code: z.enum(['launcher.docker-failed', 'launcher.exec-output-overflow']),
+  }),
 ]);
 export type ExecFrame = z.infer<typeof ExecFrame>;
 

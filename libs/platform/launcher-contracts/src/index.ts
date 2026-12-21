@@ -26,6 +26,7 @@ export {
   KILL_SIGNALS,
   KillRequest,
   KillSignal,
+  MIN_CPUS,
   MIN_MEMORY_BYTES,
   Role,
 } from './requests';

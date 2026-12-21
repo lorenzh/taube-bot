@@ -23,7 +23,9 @@ export interface RecordedRequest {
 export type FakeReply =
   | { readonly status: number; readonly json?: unknown }
   | { readonly status: number; readonly lines: readonly unknown[] }
-  | { readonly hijack: Uint8Array; readonly waitForStdinEnd?: boolean };
+  | { readonly hijack: Uint8Array; readonly waitForStdinEnd?: boolean }
+  /** Reads the request and never answers. */
+  | { readonly silent: true };
 
 /** Replies by `METHOD /path`, e.g. `GET /info`; unknown routes answer 404. */
 export type FakeRoutes = Readonly<
@@ -74,6 +76,7 @@ function parseRequest(bytes: Uint8Array): RecordedRequest | undefined {
 }
 
 function reply(socket: Socket<Connection>, request: RecordedRequest, answer: FakeReply): void {
+  if ('silent' in answer) return;
   if ('hijack' in answer) {
     socket.data.hijacked = request;
     socket.data.closeOnStdinEnd = answer.waitForStdinEnd === true;

@@ -12,13 +12,16 @@ const STATUS: Readonly<Record<LauncherErrorCode, ContentfulStatusCode>> = {
   [LAUNCHER_ERROR.invalidRequest]: 400,
   [LAUNCHER_ERROR.roleMismatch]: 400,
   [LAUNCHER_ERROR.forbiddenContainer]: 403,
+  [LAUNCHER_ERROR.mountRejected]: 403,
   [LAUNCHER_ERROR.containerNotFound]: 404,
   [LAUNCHER_ERROR.execNotFound]: 404,
   [LAUNCHER_ERROR.containerNotRunning]: 409,
   [LAUNCHER_ERROR.containerRunning]: 409,
   [LAUNCHER_ERROR.imageMissing]: 409,
   [LAUNCHER_ERROR.budgetExceeded]: 409,
+  [LAUNCHER_ERROR.mountMissing]: 409,
   [LAUNCHER_ERROR.dockerFailed]: 502,
+  [LAUNCHER_ERROR.execOutputOverflow]: 502,
 };
 
 export function errorResponse(c: Context, code: LauncherErrorCode): Response {

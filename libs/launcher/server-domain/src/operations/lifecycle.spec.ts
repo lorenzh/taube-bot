@@ -1,5 +1,7 @@
 import { ContainerName } from '@taube-bot/platform/launcher-contracts';
 import { afterEach, describe, expect, it } from 'bun:test';
+import { rmSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   GIB,
   inspected,
@@ -61,6 +63,33 @@ describe('start', () => {
     );
 
     expect(await launcher.start(RESEARCH)).toEqual({ ok: true, value: undefined });
+  });
+});
+
+describe('stop and remove', () => {
+  it('§8.1: refuses to stop a container whose role label does not fit its name', async () => {
+    const { launcher, calls } = launcherFixture({
+      'GET /containers/agent-research/json': inspected({ [ROLE]: 'login-codex' }, true),
+    });
+
+    expect(await launcher.stop(RESEARCH)).toEqual({
+      ok: false,
+      code: 'launcher.forbidden-container',
+    });
+    expect(await launcher.remove(RESEARCH)).toEqual({
+      ok: false,
+      code: 'launcher.forbidden-container',
+    });
+    expect(calls().filter((call) => !call.startsWith('GET'))).toEqual([]);
+  });
+
+  it('§8.5: start refuses a home that became a symlink after the container was created', async () => {
+    const { launcher, dataDir, calls } = launcherFixture(hostWith([]));
+    rmSync(join(dataDir, 'homes', 'research'), { recursive: true });
+    symlinkSync('/', join(dataDir, 'homes', 'research'));
+
+    expect(await launcher.start(RESEARCH)).toEqual({ ok: false, code: 'launcher.mount-rejected' });
+    expect(calls()).not.toContain('POST /containers/agent-research/start');
   });
 });
 

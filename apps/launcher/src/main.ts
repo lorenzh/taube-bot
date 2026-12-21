@@ -1,6 +1,7 @@
 import {
   LAUNCHER_SECRET_FILE,
   loadLauncherConfig,
+  MIN_SECRET_LENGTH,
   parseSecret,
 } from '@taube-bot/launcher/server-domain';
 import { createLogger, systemClock } from '@taube-bot/platform/server-kit';
@@ -24,7 +25,7 @@ const secret = parseSecret(
     .catch(() => ''),
 );
 if (secret === undefined) {
-  fail(`Missing or empty shared secret: ${secretPath}`);
+  fail(`Missing shared secret or shorter than ${MIN_SECRET_LENGTH} characters: ${secretPath}`);
 }
 const logger = createLogger({ level: value.logLevel, clock: systemClock, write: console.log });
 

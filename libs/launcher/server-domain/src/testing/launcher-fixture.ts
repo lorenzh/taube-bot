@@ -10,13 +10,25 @@ import {
   type FakeRoutes,
   type RecordedRequest,
 } from '@taube-bot/launcher/server-data';
-import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock, systemClock } from '@taube-bot/platform/server-kit';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createLauncher, type Launcher } from '../launcher';
 
 // Test fixture: a launcher on a fake Docker Engine API with synthetic data.
 
 export const GIB = 1024 * 1024 * 1024;
-export const DATA_DIR = '/srv/taube-bot';
+/** Folders the server creates below DATA for the agents `research` and `taube`. */
+const DATA_FOLDERS = [
+  'workspaces/research',
+  'workspaces/taube',
+  'homes/research',
+  'homes/taube',
+  'global',
+  'cred/codex',
+  'cred/grok',
+];
 export const IMAGE_ID = 'sha256:1111111111111111';
 export const EXEC_UUID = '00000000-0000-4000-8000-000000000001';
 export const RESEARCH = ContainerName.parse('agent-research');
@@ -35,6 +47,8 @@ export const HOST_ROUTES: FakeRoutes = {
 
 export interface LauncherFixture {
   readonly launcher: Launcher;
+  /** A temporary DATA with the folders of `research` and `taube`. */
+  readonly dataDir: string;
   readonly fake: FakeDockerEngine;
   readonly logLines: string[];
   /** Requests as `METHOD /path`. */
@@ -42,17 +56,29 @@ export interface LauncherFixture {
   find(call: string): RecordedRequest | undefined;
 }
 
-let current: FakeDockerEngine | undefined;
+export interface FixtureOptions {
+  readonly maxBufferedBytes?: number;
+}
 
-/** Stops the fake of the last fixture; call in `afterEach`. */
+let current: { fake: FakeDockerEngine; dataDir: string } | undefined;
+
+/** Stops the fake and removes DATA of the last fixture; call in `afterEach`. */
 export function stopFixture(): void {
-  current?.stop();
+  current?.fake.stop();
+  if (current !== undefined) rmSync(current.dataDir, { recursive: true, force: true });
   current = undefined;
 }
 
-export function launcherFixture(routes: FakeRoutes): LauncherFixture {
+function createDataDir(): string {
+  const dataDir = mkdtempSync(join(tmpdir(), 'launcher-data-'));
+  DATA_FOLDERS.forEach((folder) => mkdirSync(join(dataDir, folder), { recursive: true }));
+  return dataDir;
+}
+
+export function launcherFixture(routes: FakeRoutes, options: FixtureOptions = {}): LauncherFixture {
   const fake = startFakeDockerEngine({ ...HOST_ROUTES, ...routes });
-  current = fake;
+  const dataDir = createDataDir();
+  current = { fake, dataDir };
   const logLines: string[] = [];
   const logger = createLogger({
     level: 'debug',
@@ -60,16 +86,20 @@ export function launcherFixture(routes: FakeRoutes): LauncherFixture {
     write: (line) => logLines.push(line),
   });
   const launcher = createLauncher({
-    docker: createDockerEngine(fake.socketPath),
-    dataDir: DATA_DIR,
+    docker: createDockerEngine({ socketPath: fake.socketPath, clock: systemClock, ...options }),
+    dataDir,
     logger,
     randomUuid: () => EXEC_UUID,
+    exitPollDelaysMs: [1, 1, 1],
   });
   const calls = () => fake.requests.map(({ method, path }) => `${method} ${path}`);
   const find = (call: string) =>
     fake.requests.find(({ method, path }) => `${method} ${path}` === call);
-  return { launcher, fake, logLines, calls, find };
+  return { launcher, dataDir, fake, logLines, calls, find };
 }
+
+/** Labels of a container the launcher created with the given role. */
+export const managedBy = (role: string): Record<string, string> => ({ 'taube-bot.role': role });
 
 /** A container as Docker's inspect shows it. */
 export function inspected(labels: Record<string, string>, running: boolean) {

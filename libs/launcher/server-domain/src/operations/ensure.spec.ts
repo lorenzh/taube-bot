@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { rmSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import type { RecordedRequest } from '@taube-bot/launcher/server-data';
 import { ContainerName } from '@taube-bot/platform/launcher-contracts';
 import {
   ENSURE_RESEARCH,
   inspected,
   launcherFixture,
+  managedBy,
   RESEARCH,
   stopFixture,
 } from '../testing/launcher-fixture';
@@ -54,7 +57,10 @@ describe('ensure', () => {
   it('§3.3: recreates when the template hash changes', async () => {
     const { launcher, calls } = launcherFixture({
       ...statefulRoutes(),
-      'GET /containers/agent-research/json': inspected({ [HASH_LABEL]: 'old-template' }, false),
+      'GET /containers/agent-research/json': inspected(
+        { ...managedBy('agent'), [HASH_LABEL]: 'old-template' },
+        false,
+      ),
     });
 
     expect(await launcher.ensure(RESEARCH, ENSURE_RESEARCH)).toMatchObject({
@@ -76,7 +82,10 @@ describe('ensure', () => {
   it('§3.3: refuses to recreate an outdated container that still runs', async () => {
     const { launcher, calls } = launcherFixture({
       ...statefulRoutes(),
-      'GET /containers/agent-research/json': inspected({ [HASH_LABEL]: 'old-template' }, true),
+      'GET /containers/agent-research/json': inspected(
+        { ...managedBy('agent'), [HASH_LABEL]: 'old-template' },
+        true,
+      ),
     });
 
     expect(await launcher.ensure(RESEARCH, ENSURE_RESEARCH)).toEqual({
@@ -131,5 +140,46 @@ describe('ensure', () => {
 
     expect(result).toMatchObject({ ok: true, value: { action: 'created' } });
     expect(find('POST /containers/create')?.query.get('name')).toBe('login-codex');
+  });
+
+  it('§8.5: refuses a workspace that is a symlink to the host root and logs it', async () => {
+    const { launcher, dataDir, calls, logLines } = launcherFixture(statefulRoutes());
+    rmSync(join(dataDir, 'workspaces', 'research'), { recursive: true });
+    symlinkSync('/', join(dataDir, 'workspaces', 'research'));
+
+    expect(await launcher.ensure(RESEARCH, ENSURE_RESEARCH)).toEqual({
+      ok: false,
+      code: 'launcher.mount-rejected',
+    });
+    expect(calls()).not.toContain('POST /containers/create');
+    expect(logLines.join('\n')).toContain('launcher.mount-rejected');
+  });
+
+  it('§8.1: leaves a container of the same name that the launcher did not create', async () => {
+    const { launcher, calls } = launcherFixture({
+      ...statefulRoutes(),
+      'GET /containers/agent-research/json': inspected({}, false),
+    });
+
+    expect(await launcher.ensure(RESEARCH, ENSURE_RESEARCH)).toEqual({
+      ok: false,
+      code: 'launcher.forbidden-container',
+    });
+    expect(calls()).not.toContain('DELETE /containers/agent-research');
+  });
+
+  it('§2.3: two ensures of the same container at once create it only once', async () => {
+    const { launcher, calls } = launcherFixture(statefulRoutes());
+
+    const results = await Promise.all([
+      launcher.ensure(RESEARCH, ENSURE_RESEARCH),
+      launcher.ensure(RESEARCH, ENSURE_RESEARCH),
+    ]);
+
+    expect(results.map((result) => result.ok && result.value.action)).toEqual([
+      'created',
+      'unchanged',
+    ]);
+    expect(calls().filter((call) => call === 'POST /containers/create')).toHaveLength(1);
   });
 });

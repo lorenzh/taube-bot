@@ -64,6 +64,8 @@ export interface ContainerCreateBody {
     readonly Init: boolean;
     readonly Privileged: boolean;
     readonly CapAdd: readonly string[];
+    readonly SecurityOpt: readonly string[];
+    readonly PidsLimit: number;
   };
 }
 

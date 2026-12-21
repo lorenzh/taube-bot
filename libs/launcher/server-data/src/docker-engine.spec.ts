@@ -1,3 +1,4 @@
+import { systemClock } from '@taube-bot/platform/server-kit';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { createDockerEngine } from './docker-engine';
 import type { ExecChunk } from './exec/demux';
@@ -11,9 +12,15 @@ import {
 const EXEC_ID = 'e0e0e0e0';
 let fake: FakeDockerEngine | undefined;
 
-function engineWith(routes: FakeRoutes) {
+function engineWith(
+  routes: FakeRoutes,
+  limits: { headTimeoutMs?: number; maxBufferedBytes?: number } = {},
+) {
   fake = startFakeDockerEngine(routes);
-  return { engine: createDockerEngine(fake.socketPath), fake };
+  return {
+    engine: createDockerEngine({ socketPath: fake.socketPath, clock: systemClock, ...limits }),
+    fake,
+  };
 }
 
 async function collect(output: AsyncIterable<ExecChunk>): Promise<string[]> {
@@ -84,6 +91,30 @@ describe('createDockerEngine', () => {
 
     if (!stream.ok) throw new Error(stream.code);
     expect(await collect(stream.value.output)).toEqual(['stdout:Code: SYN-1234\r\n']);
+  });
+
+  it('§8.5: drops an exec whose output the caller does not read in time', async () => {
+    const output = Buffer.concat([muxFrame(1, 'a'.repeat(600)), muxFrame(1, 'b'.repeat(600))]);
+    const { engine } = engineWith(
+      { [`POST /exec/${EXEC_ID}/start`]: { hijack: output } },
+      { maxBufferedBytes: 1000 },
+    );
+
+    const stream = await engine.startExec(EXEC_ID, false);
+    if (!stream.ok) throw new Error(stream.code);
+    await Bun.sleep(50);
+
+    expect(await collect(stream.value.output)).toEqual([`stdout:${'a'.repeat(600)}`]);
+    expect(stream.value.overflowed()).toBe(true);
+  });
+
+  it('§2.2: gives up on an exec start that Docker never answers', async () => {
+    const { engine } = engineWith(
+      { [`POST /exec/${EXEC_ID}/start`]: { silent: true } },
+      { headTimeoutMs: 50 },
+    );
+
+    expect(await engine.startExec(EXEC_ID, false)).toEqual({ ok: false, code: 'failed' });
   });
 
   it('§2.2: reads container events line by line', async () => {
