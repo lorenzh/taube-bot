@@ -29,6 +29,20 @@ const AGENT_VERSIONS = [
 const agent = readDockerfile('agent');
 
 describe('Dockerfiles', () => {
+  it.each(IMAGES)('§10.3: images/%s uses the Bun version from CI', (image) => {
+    const manifest = readFileSync(join(WORKSPACE_ROOT, 'package.json'), 'utf8');
+    const { packageManager } = JSON.parse(manifest) as { packageManager: string };
+    const bases = fromLines(readDockerfile(image)).filter((base) =>
+      base.image.startsWith('oven/bun:'),
+    );
+
+    expect(bases.length).toBeGreaterThan(0);
+    for (const base of bases) {
+      const version = base.image.slice('oven/bun:'.length).split('-')[0];
+      expect(`bun@${version}`).toBe(packageManager);
+    }
+  });
+
   it.each(IMAGES)('§10.3: images/%s pins every base image by version and digest', (image) => {
     const dockerfile = readDockerfile(image);
     const stages = new Set(fromLines(dockerfile).map(({ stage }) => stage));
