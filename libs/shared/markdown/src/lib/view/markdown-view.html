@@ -1,0 +1,4 @@
+@if (!rendered()) {
+<div class="break-words whitespace-pre-wrap" data-testid="markdown-plain">{{ text() }}</div>
+}
+<div #target class="ta-markdown-body" [hidden]="!rendered()" data-testid="markdown-body"></div>

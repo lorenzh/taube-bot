@@ -1,3 +1,4 @@
+import { CONTENT_SECURITY_POLICY_HEADER } from '@taube-bot/shared/contracts';
 import type { Context, MiddlewareHandler } from 'hono';
 import { realpathSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
@@ -7,7 +8,7 @@ import { basename, extname, join, resolve, sep } from 'node:path';
 const SERVER_PREFIXES = ['/api', '/ws'] as const;
 const INDEX_FILE = 'index.html';
 /** Read on every visit, so a new build (and its service worker) reaches the PWA. */
-const NEVER_CACHED = new Set([INDEX_FILE, 'ngsw.json', 'ngsw-worker.js']);
+const NEVER_CACHED = new Set([INDEX_FILE, 'theme-init.js', 'ngsw.json', 'ngsw-worker.js']);
 /** Angular's output hashing names files such as `main-ABCD1234.js` and `chunk-1ffOxfuZ.js`; their content never changes. */
 const HASHED_FILE = /-[A-Za-z0-9]{8,}\.[a-z0-9]+$/;
 const NO_CACHE = 'no-cache';
@@ -36,12 +37,19 @@ function cacheControl(file: string): string | undefined {
   return HASHED_FILE.test(name) ? IMMUTABLE : undefined;
 }
 
+/** Every file of the web app carries these; the policy is the one of `index.html` plus `frame-ancestors` (spec §10.4). */
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY_HEADER,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+} as const;
+
 function fileResponse(file: string): Response {
   const header = cacheControl(file);
-  return new Response(
-    Bun.file(file),
-    header === undefined ? {} : { headers: { 'Cache-Control': header } },
-  );
+  return new Response(Bun.file(file), {
+    headers:
+      header === undefined ? SECURITY_HEADERS : { ...SECURITY_HEADERS, 'Cache-Control': header },
+  });
 }
 
 /** An existing file of the build; a symlink counts only when it resolves inside the build. */

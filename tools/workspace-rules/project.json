@@ -17,7 +17,12 @@
         "{workspaceRoot}/**/project.json",
         "{workspaceRoot}/**/eslint.config.mjs",
         "{workspaceRoot}/libs/**/src/**/*.ts",
+        "{workspaceRoot}/libs/**/src/**/*.html",
+        "{workspaceRoot}/apps/**/src/**/*.ts",
+        "{workspaceRoot}/apps/**/src/**/*.html",
         "{workspaceRoot}/apps/web/src/index.html",
+        "{workspaceRoot}/apps/web/public/theme-init.js",
+        "{workspaceRoot}/docs/host-setup.md",
         {
           "externalDependencies": ["eslint", "nx", "@nx/eslint-plugin"]
         }

@@ -5,7 +5,7 @@ import { DeviceSettingsStore } from './device-settings.store';
 import { isDark, type Theme } from './device-theme';
 
 /**
- * Design of this device (§11.3). The inline script in index.html applies the stored design
+ * Design of this device (§11.3). The script `theme-init.js` applies the stored design
  * before Angular starts; this store keeps `<html>` in step afterwards.
  */
 @Injectable({ providedIn: 'root' })

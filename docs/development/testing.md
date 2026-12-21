@@ -43,7 +43,7 @@ Coverage is reported, never a gate, so it never forces artificial tests.
 - Chrome only: projects `desktop-chrome` and `android-chrome` (Pixel 7). No Firefox or Safari.
 - Playwright starts the server and the app itself. Locally it runs them through Nx and reuses running dev servers; in CI (`CI=true`) it starts the server directly and the app in production mode.
 - On a machine with its own Chromium that does not match Playwright's build, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
-- Planned coverage: passkey login with a virtual WebAuthn authenticator, create an agent, chat with a streamed answer, continue or start over after a pause, sub-agent list with stop, vault entry without a visible value, routine, push subscription, offline view.
+- Every test also fails when the browser logs a Content Security Policy or Trusted Types violation (fixture `violations` in `support/signed-in.ts`); a test that provokes a refusal on purpose empties the list itself (`markdown.spec.ts`). Planned coverage: passkey login with a virtual WebAuthn authenticator, create an agent, chat with a streamed answer, continue or start over after a pause, sub-agent list with stop, vault entry without a visible value, routine, push subscription, offline view.
 
 ## Data
 

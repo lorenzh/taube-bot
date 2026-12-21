@@ -14,7 +14,7 @@ const FORMAT_DEFAULTS = DEFAULT_FORMAT_PREFERENCES;
  * Settings of this device (§11.3). The language and the formats are `FormatPreferences`, which
  * the device later sends with its push subscription. Each field falls back to its default on
  * its own, so an invalid design does not reset the language. The shape is flat on purpose: the
- * inline script of index.html reads `theme` and `language` before Angular starts. A change that
+ * script `theme-init.js` of the app reads `theme` and `language` before Angular starts. A change that
  * breaks old values moves `DEVICE_SETTINGS_KEY` to the next version; the device then starts from
  * the defaults, old values are not migrated.
  */

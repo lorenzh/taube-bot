@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { CONTENT_SECURITY_POLICY_HEADER } from '@taube-bot/shared/contracts';
 import { Hono } from 'hono';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -112,5 +113,22 @@ describe('serveWebApp', () => {
     const response = await app().request('/agents', { method: 'POST' });
 
     expect(response.status).toBe(404);
+  });
+
+  it.each(['/', '/agents/research', '/main-ABC12345.js', '/favicon.ico'])(
+    '§10.4: sends the Content Security Policy and the security headers with %s',
+    async (path) => {
+      const response = await app().request(path);
+
+      expect(response.headers.get('content-security-policy')).toBe(CONTENT_SECURITY_POLICY_HEADER);
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    },
+  );
+
+  it('§10.4: sends no web app headers with an API answer', async () => {
+    const response = await app().request('/api/health');
+
+    expect(response.headers.get('content-security-policy')).toBeNull();
   });
 });

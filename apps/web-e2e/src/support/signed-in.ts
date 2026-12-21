@@ -34,7 +34,39 @@ export async function signInWithPasskey(page: Page): Promise<void> {
 interface Fixtures {
   /** The authenticator of the page, which holds the owner's passkey. */
   authenticator: VirtualAuthenticator;
+  /**
+   * What the browser said about a script or HTML that the Content Security Policy or Trusted
+   * Types refused (spec §10.4). Every test fails when this is not empty at its end, so the app
+   * runs clean under the policy; a test that provokes a refusal on purpose empties it itself.
+   */
+  violations: string[];
 }
+
+const POLICY_MESSAGE = /Content Security Policy|Trusted ?Type|TrustedHTML|TrustedScript/i;
+const violationsOfPage = new WeakMap<Page, string[]>();
+
+function watchPolicyViolations(page: Page): void {
+  const found: string[] = [];
+  violationsOfPage.set(page, found);
+  page.on('console', (message) => {
+    if (POLICY_MESSAGE.test(message.text())) {
+      const { url, lineNumber } = message.location();
+      found.push(`${message.text()} (${url}:${lineNumber})`);
+    }
+  });
+  page.on('pageerror', (error) => {
+    if (POLICY_MESSAGE.test(error.message)) found.push(error.message);
+  });
+}
+
+const violationsOfThePage = [
+  async ({ page }: { page: Page }, use: (found: string[]) => Promise<void>) => {
+    const found = violationsOfPage.get(page) ?? [];
+    await use(found);
+    expect(found, 'the page broke its Content Security Policy').toEqual([]);
+  },
+  { auto: true },
+] as const;
 
 // `page` sets the authenticator up, and `authenticator` hands it to the test: a fixture cannot
 // need `page` and be needed by it.
@@ -55,20 +87,24 @@ const authenticatorOfPage = async (
  */
 export const signedOutTest = base.extend<Fixtures>({
   page: async ({ page }, use) => {
+    watchPolicyViolations(page);
     authenticators.set(page, await addOwnerDevice(page));
     await use(page);
   },
   authenticator: authenticatorOfPage,
+  violations: violationsOfThePage,
 });
 
 /** `test` whose `page` is signed in with the owner's passkey (virtual authenticator). */
 export const test = base.extend<Fixtures>({
   page: async ({ page }, use) => {
+    watchPolicyViolations(page);
     authenticators.set(page, await addOwnerDevice(page));
     await signInWithPasskey(page);
     await use(page);
   },
   authenticator: authenticatorOfPage,
+  violations: violationsOfThePage,
 });
 
 export { expect };

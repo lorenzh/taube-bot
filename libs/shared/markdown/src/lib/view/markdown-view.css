@@ -1,0 +1,95 @@
+/* The HTML is inserted at run time, so no template attribute reaches it: plain selectors under one class. */
+.ta-markdown-body {
+  font-size: 15px;
+  line-height: 23px;
+  overflow-wrap: anywhere;
+}
+.ta-markdown-body > :first-child {
+  margin-top: 0;
+}
+.ta-markdown-body > :last-child {
+  margin-bottom: 0;
+}
+.ta-markdown-body p,
+.ta-markdown-body ul,
+.ta-markdown-body ol,
+.ta-markdown-body pre,
+.ta-markdown-body blockquote,
+.ta-markdown-body table {
+  margin: 0.5em 0;
+}
+.ta-markdown-body h1,
+.ta-markdown-body h2,
+.ta-markdown-body h3,
+.ta-markdown-body h4,
+.ta-markdown-body h5,
+.ta-markdown-body h6 {
+  margin: 0.9em 0 0.4em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ta-markdown-body h1 {
+  font-size: 1.35em;
+}
+.ta-markdown-body h2 {
+  font-size: 1.2em;
+}
+.ta-markdown-body h3 {
+  font-size: 1.1em;
+}
+.ta-markdown-body ul,
+.ta-markdown-body ol {
+  padding-left: 1.5em;
+}
+.ta-markdown-body ul {
+  list-style: disc;
+}
+.ta-markdown-body ol {
+  list-style: decimal;
+}
+.ta-markdown-body a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.ta-markdown-body code {
+  border-radius: 4px;
+  background: var(--muted);
+  padding: 0.1em 0.3em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+.ta-markdown-body pre {
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--muted);
+  padding: 0.75em 1em;
+}
+.ta-markdown-body pre code {
+  background: none;
+  padding: 0;
+  white-space: pre;
+}
+.ta-markdown-body blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.9em;
+  color: var(--muted-foreground);
+}
+.ta-markdown-body hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.ta-markdown-body table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.ta-markdown-body th,
+.ta-markdown-body td {
+  border: 1px solid var(--border);
+  padding: 0.3em 0.6em;
+}
+.ta-markdown-body th {
+  background: var(--muted);
+  font-weight: 600;
+}
