@@ -1,11 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { SETUP_SCRIPT_MAX_BYTES } from '@taube-bot/agents/contracts';
+import { AGENT_SCRIPT_MAX_BYTES, SETUP_SCRIPT_MAX_BYTES } from '@taube-bot/agents/contracts';
 import { AgentId } from '@taube-bot/shared/contracts';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  rmSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAgentFolders } from '../agent-folders';
-import { createAgentSetupScripts, type AgentSetupScripts } from './agent-setup-scripts';
+import {
+  createAgentSetupScripts,
+  digestOpenScript,
+  SCRIPT_TOO_LARGE,
+  type AgentSetupScripts,
+} from './agent-setup-scripts';
 
 const MIRA = AgentId.parse('mira');
 
@@ -90,5 +104,32 @@ describe('agent setup scripts', () => {
 
     expect(scripts.read(MIRA)).toEqual({ content: 'apt-get install -y jq\n', state: 'ok' });
     expect(Bun.file(outside).size).toBe('synthetic database'.length);
+  });
+
+  it('§3.4: refuses a sparse 20 GiB script at once instead of reading it', () => {
+    writeFileSync(scriptPath(), '');
+    truncateSync(scriptPath(), 20 * 1024 ** 3);
+    const started = performance.now();
+
+    expect(scripts.digest(MIRA)).toBe(SCRIPT_TOO_LARGE);
+    expect(scripts.read(MIRA)).toEqual({ content: '', state: 'too-large' });
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('§3.4: accepts an agent script of exactly 1 MiB', () => {
+    writeFileSync(scriptPath(), 'a'.repeat(AGENT_SCRIPT_MAX_BYTES));
+
+    expect(scripts.digest(MIRA)).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('§3.4: a script that grew past 1 MiB after its size was read counts as too large', () => {
+    writeFileSync(scriptPath(), 'a'.repeat(AGENT_SCRIPT_MAX_BYTES + 1));
+    const fd = openSync(scriptPath(), 'r');
+    try {
+      // The size seen before the agent appended to the file.
+      expect(digestOpenScript(fd, 10)).toBe(SCRIPT_TOO_LARGE);
+    } finally {
+      closeSync(fd);
+    }
   });
 });

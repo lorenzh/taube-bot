@@ -19,6 +19,8 @@ export const AGENTS_ERROR = {
   fileWriteFailed: 'agents.file-write-failed',
   /** A setup script ended with an exit code other than 0, or could not run (spec §3.4). */
   setupFailed: 'agents.setup-failed',
+  /** The agent made `/workspace/setup.sh` larger than 1 MiB; it is not read or run. */
+  setupScriptTooLarge: 'agents.setup-script-too-large',
   /** A setup script ran longer than 15 min (spec §3.4). */
   setupTimedOut: 'agents.setup-timed-out',
 } as const satisfies ErrorCatalog<'agents'>;

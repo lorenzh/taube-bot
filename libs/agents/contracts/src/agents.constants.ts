@@ -63,6 +63,24 @@ export const SETUP_KINDS = ['global', 'agent'] as const;
 export const SETUP_TIME_LIMIT_MS = 15 * 60_000;
 
 /**
+ * Time a setup script gets to end after its abort. The slot stays taken until it has ended,
+ * so no two scripts run at once; after this time the setup fails while the slot waits on.
+ */
+export const SETUP_ABORT_GRACE_MS = 30_000;
+
+/**
+ * Largest `/workspace/setup.sh` the server hashes at a start. The agent writes the file
+ * itself; reading a larger one would block the server, so the setup fails instead.
+ */
+export const AGENT_SCRIPT_MAX_BYTES = 1024 * 1024;
+
+/** Longest name of a sub-agent profile (spec §11.3). */
+export const PROFILE_NAME_MAX_LENGTH = 64;
+
+/** Longest purpose of a sub-agent profile (spec §11.3). */
+export const PROFILE_PURPOSE_MAX_LENGTH = 500;
+
+/**
  * What the server found at `/workspace/setup.sh` (spec §3.4): `ok` a regular file (or none,
  * read as empty), `not-a-file` a link, folder or pipe the agent put there, which the server
  * never reads through, `too-large` a file the agent made larger than the API limit. In the

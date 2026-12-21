@@ -21,6 +21,7 @@ const STATUS = {
   [AGENTS_ERROR.globalInstructionTooLarge]: BAD_REQUEST,
   [AGENTS_ERROR.fileWriteFailed]: INTERNAL_ERROR,
   [AGENTS_ERROR.setupFailed]: INTERNAL_ERROR,
+  [AGENTS_ERROR.setupScriptTooLarge]: INTERNAL_ERROR,
   [AGENTS_ERROR.setupTimedOut]: INTERNAL_ERROR,
 } as const satisfies Record<AgentsErrorCode | SharedErrorCode, number>;
 

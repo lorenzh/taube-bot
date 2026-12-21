@@ -1,87 +1,27 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import {
-  CreateAgentInput,
-  SETUP_SCRIPT_MAX_BYTES,
-  SETUP_TIME_LIMIT_MS,
-} from '@taube-bot/agents/contracts';
+import { AGENT_SCRIPT_MAX_BYTES, SETUP_SCRIPT_MAX_BYTES } from '@taube-bot/agents/contracts';
 import { createLogger } from '@taube-bot/platform/server-kit';
-import type { AgentId } from '@taube-bot/shared/contracts';
 import { rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { openSetupRuns } from './setup-runs';
 import {
-  createAgentsTestSetup,
-  removeAgentsTestSetup,
-  type AgentsTestSetup,
-} from '../agents-test-setup';
-import type { SetupRun, SetupRunner } from './setup-runner';
-import { openSetupRuns, type SetupInput, type SetupRuns } from './setup-runs';
+  createSetupRunsTest,
+  removeSetupRunsTest,
+  startInput,
+  type SetupRunsTest,
+} from './setup-runs-test-setup';
 
-interface PendingRun extends SetupRun {
-  finish(exitCode: number): void;
-}
-
-/** A launcher `exec` that ends only when the test says so. */
-function createPendingRunner(): SetupRunner & { readonly runs: PendingRun[] } {
-  const runs: PendingRun[] = [];
-  return {
-    runs,
-    run: (run) =>
-      new Promise((resolve) => runs.push({ ...run, finish: (exitCode) => resolve({ exitCode }) })),
-  };
-}
-
-/** Lets promise callbacks run, so a waiting setup can reach the runner. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-let setup: AgentsTestSetup;
-let runner: ReturnType<typeof createPendingRunner>;
-let setupRuns: SetupRuns;
+let test: SetupRunsTest;
 
 beforeEach(() => {
-  setup = createAgentsTestSetup();
-  runner = createPendingRunner();
-  setupRuns = openSetupRuns({
-    db: setup.db,
-    dataDir: setup.dataDir,
-    runner,
-    clock: setup.clock,
-    logger: createLogger({ level: 'error', clock: setup.clock, write: () => undefined }),
-  });
+  test = createSetupRunsTest();
 });
 
-afterEach(() => removeAgentsTestSetup(setup));
+afterEach(() => removeSetupRunsTest(test));
 
-function createAgent(name: string): AgentId {
-  const created = setup.service.create(
-    CreateAgentInput.parse({ name, backend: 'codex', setupScript: 'pip install synthetic-tool\n' }),
-  );
-  if (!created.ok) throw new Error(created.code);
-  return created.value.id;
-}
-
-function startInput(agentId: AgentId, change: Partial<SetupInput> = {}): SetupInput {
-  return {
-    agentId,
-    imageId: 'sha256:1111',
-    containerId: 'c0ffee01',
-    globalScript: 'apt-get install -y jq\n',
-    ...change,
-  };
-}
-
-/** Runs a setup and finishes each script with the given exit codes, in order. */
-async function runSetup(input: SetupInput, exitCodes: readonly number[] = [0, 0]) {
-  const result = setupRuns.run(input);
-  for (const exitCode of exitCodes) {
-    await settle();
-    runner.runs.at(-1)?.finish(exitCode);
-  }
-  return result;
-}
-
-const scriptPath = (id: AgentId) => join(setup.dataDir, 'workspaces', id, 'setup.sh');
-
-const kindsRun = () => runner.runs.map(({ agentId, kind }) => `${agentId}:${kind}`);
+const createAgent = (name: string) => test.createAgent(name);
+const runSetup = (...args: Parameters<SetupRunsTest['runSetup']>) => test.runSetup(...args);
+const kindsRun = () => test.kindsRun();
+const scriptPath = (id: Parameters<SetupRunsTest['scriptPath']>[0]) => test.scriptPath(id);
 
 describe('setup runs', () => {
   it('§3.4: a new container runs the global script first, then the agent script', async () => {
@@ -99,7 +39,7 @@ describe('setup runs', () => {
     await runSetup(startInput(mira));
 
     expect(await runSetup(startInput(mira), [])).toEqual({ ok: true, value: { ran: [] } });
-    expect(runner.runs).toHaveLength(2);
+    expect(test.runs).toHaveLength(2);
   });
 
   it('§3.4: a script the agent changed itself runs again, only that one', async () => {
@@ -157,56 +97,35 @@ describe('setup runs', () => {
   it('§3.4: a script that cannot run fails the setup', async () => {
     const mira = createAgent('Mira');
     const failing = openSetupRuns({
-      db: setup.db,
-      dataDir: setup.dataDir,
+      db: test.setup.db,
+      dataDir: test.setup.dataDir,
       runner: { run: () => Promise.reject(new Error('launcher unreachable')) },
-      clock: setup.clock,
-      logger: createLogger({ level: 'error', clock: setup.clock, write: () => undefined }),
+      clock: test.setup.clock,
+      logger: createLogger({ level: 'error', clock: test.setup.clock, write: () => undefined }),
     });
 
     expect(await failing.run(startInput(mira))).toEqual({ ok: false, code: 'agents.setup-failed' });
   });
 
-  it('§3.4: setup runs of two agents run one after another', async () => {
-    const [mira, otto] = [createAgent('Mira'), createAgent('Otto')];
-    const first = setupRuns.run(startInput(mira));
-    const second = setupRuns.run(startInput(otto));
-    await settle();
+  it('§3.4: an agent script over 1 MiB fails the setup without running', async () => {
+    const mira = createAgent('Mira');
+    await runSetup(startInput(mira));
+    writeFileSync(scriptPath(mira), 'a'.repeat(AGENT_SCRIPT_MAX_BYTES + 1));
 
-    expect(kindsRun()).toEqual(['mira:global']);
-    runner.runs[0]?.finish(0);
-    await settle();
-    expect(kindsRun()).toEqual(['mira:global', 'otto:global']);
-    runner.runs[1]?.finish(0);
-    await settle();
-    runner.runs[2]?.finish(0);
-    await settle();
-    runner.runs[3]?.finish(0);
-
-    expect([await first, await second]).toEqual([
-      { ok: true, value: { ran: ['global', 'agent'] } },
-      { ok: true, value: { ran: ['global', 'agent'] } },
-    ]);
+    expect(await runSetup(startInput(mira), [])).toEqual({
+      ok: false,
+      code: 'agents.setup-script-too-large',
+    });
+    expect(test.runs).toHaveLength(2);
   });
 
-  it('§3.4: stops a script after 15 min and lets the next setup run', async () => {
-    const [mira, otto] = [createAgent('Mira'), createAgent('Otto')];
-    const hanging = setupRuns.run(startInput(mira));
-    const waiting = setupRuns.run(startInput(otto));
-    await settle();
+  it('§9.1: an agent deleted while its setup runs ends the setup without a saved hash', async () => {
+    const mira = createAgent('Mira');
+    const running = test.setupRuns.run(startInput(mira));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await test.setup.service.delete(mira);
+    test.runs[0]?.finish(0);
 
-    setup.clock.advance(SETUP_TIME_LIMIT_MS - 1);
-    await settle();
-    expect(runner.runs[0]?.signal.aborted).toBe(false);
-    setup.clock.advance(1);
-
-    expect(await hanging).toEqual({ ok: false, code: 'agents.setup-timed-out' });
-    expect(runner.runs[0]?.signal.aborted).toBe(true);
-    await settle();
-    expect(kindsRun()).toEqual(['mira:global', 'otto:global']);
-    runner.runs[1]?.finish(0);
-    await settle();
-    runner.runs[2]?.finish(0);
-    expect((await waiting).ok).toBe(true);
+    expect(await running).toEqual({ ok: false, code: 'agents.not-found' });
   });
 });

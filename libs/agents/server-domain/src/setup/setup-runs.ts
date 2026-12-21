@@ -1,18 +1,17 @@
-import {
-  AGENTS_ERROR,
-  SETUP_KINDS,
-  SETUP_TIME_LIMIT_MS,
-  type SetupKind,
-} from '@taube-bot/agents/contracts';
+import { AGENTS_ERROR, SETUP_KINDS, type SetupKind } from '@taube-bot/agents/contracts';
 import { createSetupHashRepository, type SetupHashRepository } from '@taube-bot/agents/server-data';
 import type { Database } from '@taube-bot/platform/db';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import { err, ok, type AgentId, type Result } from '@taube-bot/shared/contracts';
 import { oneAtATime } from '../one-at-a-time';
-import { createAgentSetupScripts, type AgentSetupScripts } from './agent-setup-scripts';
+import {
+  createAgentSetupScripts,
+  SCRIPT_TOO_LARGE,
+  type AgentSetupScripts,
+} from './agent-setup-scripts';
 import { setupHash, sha256 } from './setup-hash';
 import type { SetupRunner } from './setup-runner';
-import { TIMED_OUT, withTimeLimit } from './with-time-limit';
+import { runInSlot, type ScriptOutcome } from './run-in-slot';
 
 /** What one start of an agent's container needs for its setup (spec §3.4). */
 export interface SetupInput {
@@ -28,7 +27,10 @@ export interface SetupReport {
   readonly ran: SetupKind[];
 }
 
-export type SetupError = typeof AGENTS_ERROR.setupFailed | typeof AGENTS_ERROR.setupTimedOut;
+export type SetupError =
+  | Exclude<ScriptOutcome, 'ok'>
+  | typeof AGENTS_ERROR.setupScriptTooLarge
+  | typeof AGENTS_ERROR.notFound;
 
 export interface SetupRuns {
   /** Runs the global script, then the agent's, each only when its hash changed. */
@@ -44,32 +46,35 @@ interface SetupDependencies {
   readonly logger: Logger;
 }
 
-type ScriptOutcome = 'ok' | SetupError;
-
 const ONLY_SLOT = 'setup';
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function runScript(deps: SetupDependencies, agentId: AgentId, kind: SetupKind) {
-  return async (): Promise<ScriptOutcome> => {
-    try {
-      const outcome = await withTimeLimit(deps.clock, SETUP_TIME_LIMIT_MS, (signal) =>
-        deps.runner.run({ agentId, kind, signal }),
-      );
-      if (outcome === TIMED_OUT) return AGENTS_ERROR.setupTimedOut;
-      if (outcome.exitCode === 0) return 'ok';
-      deps.logger.warn('setup script failed', { agentId, kind, exitCode: outcome.exitCode });
-    } catch (error) {
-      deps.logger.error('setup script could not run', { agentId, kind, cause: messageOf(error) });
-    }
-    return AGENTS_ERROR.setupFailed;
-  };
-}
 
 function scriptDigest(deps: SetupDependencies, input: SetupInput, kind: SetupKind): string {
   return kind === 'global' ? sha256(input.globalScript) : deps.agentScripts.digest(input.agentId);
+}
+
+type Slot = (key: typeof ONLY_SLOT, task: () => Promise<void>) => Promise<void>;
+
+/** Resolves with the script's outcome, which can come before the slot is free again. */
+function runScript(deps: SetupDependencies, slot: Slot, input: SetupInput, kind: SetupKind) {
+  return new Promise<ScriptOutcome>((report) => {
+    void slot(ONLY_SLOT, () => runInSlot(deps, { agentId: input.agentId, kind, report }));
+  });
+}
+
+/** Runs one script when its hash changed, and saves the hash after exit 0. */
+async function runChanged(
+  deps: SetupDependencies,
+  slot: Slot,
+  input: SetupInput,
+  kind: SetupKind,
+): Promise<Result<boolean, SetupError>> {
+  const digest = scriptDigest(deps, input, kind);
+  if (digest === SCRIPT_TOO_LARGE) return err(AGENTS_ERROR.setupScriptTooLarge);
+  const hash = setupHash({ ...input, scriptDigest: digest });
+  if (deps.hashes.find(input.agentId)[kind] === hash) return ok(false);
+  const outcome = await runScript(deps, slot, input, kind);
+  if (outcome !== 'ok') return err(outcome);
+  return deps.hashes.save(input.agentId, kind, hash) ? ok(true) : err(AGENTS_ERROR.notFound);
 }
 
 /**
@@ -78,18 +83,14 @@ function scriptDigest(deps: SetupDependencies, input: SetupInput, kind: SetupKin
  * next start; a failed global script keeps the agent script from running.
  */
 export function createSetupRuns(deps: SetupDependencies): SetupRuns {
-  const oneSlot = oneAtATime<typeof ONLY_SLOT, ScriptOutcome>();
+  const slot: Slot = oneAtATime<typeof ONLY_SLOT, void>();
   return {
     async run(input) {
-      const stored = deps.hashes.find(input.agentId);
       const ran: SetupKind[] = [];
       for (const kind of SETUP_KINDS) {
-        const hash = setupHash({ ...input, scriptDigest: scriptDigest(deps, input, kind) });
-        if (stored[kind] === hash) continue;
-        const outcome = await oneSlot(ONLY_SLOT, runScript(deps, input.agentId, kind));
-        if (outcome !== 'ok') return err(outcome);
-        deps.hashes.save(input.agentId, kind, hash);
-        ran.push(kind);
+        const result = await runChanged(deps, slot, input, kind);
+        if (!result.ok) return result;
+        if (result.value) ran.push(kind);
       }
       return ok({ ran });
     },

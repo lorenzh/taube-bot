@@ -1,7 +1,11 @@
-import { SETUP_SCRIPT_MAX_BYTES, type SetupScriptState } from '@taube-bot/agents/contracts';
+import {
+  AGENT_SCRIPT_MAX_BYTES,
+  SETUP_SCRIPT_MAX_BYTES,
+  type SetupScriptState,
+} from '@taube-bot/agents/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
-import { createHash, type Hash } from 'node:crypto';
-import { readFileSync, readSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertSlug } from '../agent-folders';
 import { MISSING, NOT_A_FILE, readRegularFile } from '../files/read-no-follow';
@@ -20,32 +24,49 @@ export interface AgentSetupScripts {
   read(id: AgentId): AgentSetupScript;
   /** Replaces the file, also a link the agent put there. Throws when that fails. */
   write(id: AgentId, content: string): void;
-  /** Digest of the current file for the setup hash; never reads through a link. */
+  /**
+   * Digest of the current file for the setup hash; never reads through a link.
+   * `SCRIPT_TOO_LARGE` for a file over `AGENT_SCRIPT_MAX_BYTES`.
+   */
   digest(id: AgentId): string;
 }
 
 const SETUP_FILE = 'setup.sh';
 const EXECUTABLE = 0o755;
-const CHUNK_BYTES = 64 * 1024;
 
 /** Stands for anything but a regular file; no SHA-256 hex digest looks like it. */
 const NOT_A_FILE_DIGEST = 'not-a-regular-file';
 
-const EMPTY: AgentSetupScript = { content: '', state: 'ok' };
+/** `digest` of a file larger than `AGENT_SCRIPT_MAX_BYTES`, which the setup refuses. */
+export const SCRIPT_TOO_LARGE = 'too-large';
 
-function readSmallScript(fd: number, size: number): AgentSetupScript {
-  if (size > SETUP_SCRIPT_MAX_BYTES) return { content: '', state: 'too-large' };
-  return { content: readFileSync(fd, 'utf8'), state: 'ok' };
+const EMPTY: AgentSetupScript = { content: '', state: 'ok' };
+const SHOWN_TOO_LARGE: AgentSetupScript = { content: '', state: 'too-large' };
+
+/**
+ * Up to `limit + 1` bytes from the start of the file, or `undefined` when it holds more than
+ * `limit`. The size from `fstat` decides first, so a huge (or sparse) file is never read;
+ * the read stays bounded for a file the agent makes larger in between.
+ */
+function readAtMost(fd: number, size: number, limit: number): Buffer | undefined {
+  if (size > limit) return undefined;
+  const buffer = Buffer.alloc(limit + 1);
+  let length = 0;
+  for (let read = -1; read !== 0 && length < buffer.length; length += read) {
+    read = readSync(fd, buffer, length, buffer.length - length, length);
+  }
+  return length > limit ? undefined : buffer.subarray(0, length);
 }
 
-/** Streams the file, which the agent may have made any size. */
-function hashFile(fd: number): Hash {
-  const hash = createHash('sha256');
-  const buffer = Buffer.alloc(CHUNK_BYTES);
-  for (let read = readSync(fd, buffer); read > 0; read = readSync(fd, buffer)) {
-    hash.update(buffer.subarray(0, read));
-  }
-  return hash;
+function readShownScript(fd: number, size: number): AgentSetupScript {
+  const bytes = readAtMost(fd, size, SETUP_SCRIPT_MAX_BYTES);
+  return bytes === undefined ? SHOWN_TOO_LARGE : { content: bytes.toString('utf8'), state: 'ok' };
+}
+
+/** SHA-256 of an open script whose `fstat` size was `size`; exported for the growing-file case. */
+export function digestOpenScript(fd: number, size: number): string {
+  const bytes = readAtMost(fd, size, AGENT_SCRIPT_MAX_BYTES);
+  return bytes === undefined ? SCRIPT_TOO_LARGE : createHash('sha256').update(bytes).digest('hex');
 }
 
 export function createAgentSetupScripts(dataDir: string): AgentSetupScripts {
@@ -56,7 +77,7 @@ export function createAgentSetupScripts(dataDir: string): AgentSetupScripts {
   const pathOf = (id: AgentId) => join(workspaceOf(id), SETUP_FILE);
   return {
     read(id) {
-      const script = readRegularFile(pathOf(id), readSmallScript);
+      const script = readRegularFile(pathOf(id), readShownScript);
       if (script === MISSING) return EMPTY;
       return script === NOT_A_FILE ? { content: '', state: 'not-a-file' } : script;
     },
@@ -64,9 +85,9 @@ export function createAgentSetupScripts(dataDir: string): AgentSetupScripts {
       writeReplacing(workspaceOf(id), SETUP_FILE, content, EXECUTABLE);
     },
     digest(id) {
-      const hash = readRegularFile(pathOf(id), hashFile);
-      if (hash === NOT_A_FILE) return NOT_A_FILE_DIGEST;
-      return (hash === MISSING ? createHash('sha256') : hash).digest('hex');
+      const digest = readRegularFile(pathOf(id), digestOpenScript);
+      if (digest === NOT_A_FILE) return NOT_A_FILE_DIGEST;
+      return digest === MISSING ? createHash('sha256').digest('hex') : digest;
     },
   };
 }
