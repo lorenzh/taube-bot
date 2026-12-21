@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /** Events of the security log (spec §11.4); kept apart from the audit (spec §6). */
 export const SECURITY_EVENTS = [

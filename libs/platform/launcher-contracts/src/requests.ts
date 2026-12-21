@@ -1,5 +1,5 @@
 import { TimeZone } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import { ROLES } from './roles.constants';
 
 // Request bodies of the launcher API (spec §8.1). Every object is strict: an

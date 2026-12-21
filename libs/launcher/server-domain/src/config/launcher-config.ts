@@ -1,6 +1,6 @@
 import { LAUNCHER_PORT } from '@taube-bot/platform/launcher-contracts';
 import { LOG_LEVELS } from '@taube-bot/platform/server-kit';
-import { z } from 'zod';
+import * as z from 'zod';
 
 export const DEFAULT_DATA_DIR = '/srv/taube-bot';
 export const DEFAULT_SECRETS_DIR = '/etc/taube-bot/secrets';

@@ -53,7 +53,22 @@ describe('ThemeStore', () => {
     TestBed.tick();
 
     expect(root().classList.contains('dark')).toBe(true);
-    expect(JSON.parse(localStorage.getItem(DEVICE_SETTINGS_KEY) ?? '')).toEqual({ theme: 'dark' });
+    expect(JSON.parse(localStorage.getItem(DEVICE_SETTINGS_KEY) ?? '')).toMatchObject({
+      theme: 'dark',
+    });
+  });
+
+  it('§11.3: a chosen design keeps the stored language', () => {
+    fakeColorScheme(false);
+    localStorage.setItem(DEVICE_SETTINGS_KEY, '{"theme":"system","language":"en"}');
+    const store = createStore();
+
+    store.setTheme('dark');
+
+    expect(JSON.parse(localStorage.getItem(DEVICE_SETTINGS_KEY) ?? '')).toEqual({
+      theme: 'dark',
+      language: 'en',
+    });
   });
 
   it('§11.3: Hell stays light on a dark device', () => {

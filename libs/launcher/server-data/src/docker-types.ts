@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 // The parts of Docker Engine API answers (version 1.44) that the launcher reads.
 // Docker is outside input, so every answer is parsed; other fields are dropped.

@@ -1,0 +1,96 @@
+// Texts of the app shell, the shared UI and the error codes, in German, the start and
+// fallback language. Keys are grouped by the part of the app that shows them; error codes
+// sit under `errors` with the code as path (`errors.db.migration-failed`).
+export const de = {
+  app: {
+    title: 'Taube Bot',
+    settings: 'Einstellungen',
+  },
+  startPage: {
+    heading: 'Agents',
+    serverStatus: 'Server: {{status}}',
+    status: {
+      checking: 'wird geprüft',
+      reachable: 'erreichbar',
+      unreachable: 'nicht erreichbar',
+    },
+  },
+  chatPage: {
+    heading: 'Chat',
+    agent: 'Agent {{id}}',
+  },
+  settings: {
+    heading: 'Einstellungen',
+    device: {
+      heading: 'Dieses Gerät',
+      hint: 'Gespeichert nur auf diesem Gerät.',
+    },
+    server: {
+      heading: 'Server',
+      hint: 'Gilt für alle Geräte.',
+    },
+    theme: {
+      label: 'Design',
+      system: { label: 'System', description: 'Folgt der Einstellung dieses Geräts' },
+      light: { label: 'Hell', description: 'Immer helle Farben' },
+      dark: { label: 'Dunkel', description: 'Immer dunkle Farben' },
+    },
+    language: {
+      label: 'Sprache',
+      de: { label: 'Deutsch', description: 'Oberfläche auf Deutsch' },
+      en: { label: 'English', description: 'Oberfläche auf Englisch' },
+    },
+  },
+  selectRow: {
+    search: 'Suchen',
+    close: 'Schließen',
+    noMatches: 'Keine Treffer',
+  },
+  errors: {
+    unknown: 'Unbekannter Fehler ({{code}})',
+    shared: {
+      'invalid-input': 'Die Eingabe ist ungültig.',
+    },
+    auth: {
+      unauthenticated: 'Bitte melde dich an.',
+      'setup-token-invalid': 'Der Einrichtungslink ist ungültig oder abgelaufen.',
+      'last-passkey': 'Der letzte Passkey lässt sich nicht entfernen.',
+      'passkey-not-found': 'Diesen Passkey gibt es nicht.',
+      'device-not-found': 'Dieses Gerät gibt es nicht.',
+    },
+    agents: {
+      'not-found': 'Diesen Agent gibt es nicht.',
+      'invalid-name': 'Der Name braucht mindestens einen Buchstaben oder eine Ziffer.',
+      'reserved-id': 'Dieser Name gehört zum eingebauten Agent Taube.',
+      'taube-undeletable': 'Der eingebaute Agent Taube lässt sich nicht löschen.',
+      'turn-running': 'Das Backend lässt sich nicht ändern, solange der Agent arbeitet.',
+      'delete-failed': 'Der Agent konnte nicht gelöscht werden. Bitte erneut versuchen.',
+      'system-rules-too-large': 'Die Systemregeln sind größer als 16 KB.',
+      'global-instruction-too-large': 'Die globale Anweisung ist größer als 16 KB.',
+      'file-write-failed': 'Eine Datei des Agents konnte nicht geschrieben werden.',
+      'setup-failed': 'Das Setup-Skript ist fehlgeschlagen.',
+      'setup-script-too-large': 'Das Setup-Skript ist größer als 1 MiB und wird nicht ausgeführt.',
+      'setup-timed-out': 'Das Setup-Skript lief länger als 15 Minuten.',
+    },
+    queue: {
+      'not-found': 'Diese Nachricht gibt es nicht mehr.',
+      'content-too-large': 'Die Nachricht ist zu lang.',
+      'invalid-kind': 'Diese Art von Eintrag ist hier nicht erlaubt.',
+      'invalid-feedback-session': 'Die Sitzung des Sub-Agents ist ungültig.',
+      'invalid-transition': 'Die Nachricht kann diesen Status gerade nicht annehmen.',
+      'turn-running': 'Der Agent arbeitet gerade.',
+      'entry-waiting': 'Eine Nachricht wartet noch.',
+      'feedback-limit': 'Zu viele Rückmeldungen von Sub-Agents in der letzten Stunde.',
+    },
+    runtime: {
+      'memory-over-budget': 'Der Speicher der Container übersteigt das Budget der Agents.',
+      'invalid-memory-input': 'Die Speicherangabe ist keine brauchbare Zahl.',
+      'lock-timeout': 'Der Agent war zu lange beschäftigt. Bitte erneut versuchen.',
+    },
+    db: {
+      'migration-failed': 'Die Datenbank konnte nicht aktualisiert werden.',
+      'backup-failed': 'Die Sicherung vor dem Aktualisieren der Datenbank ist fehlgeschlagen.',
+      'migrations-unreadable': 'Die Aktualisierungen der Datenbank sind nicht lesbar.',
+    },
+  },
+} as const;

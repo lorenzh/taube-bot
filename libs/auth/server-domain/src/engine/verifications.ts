@@ -2,7 +2,7 @@ import { pruneVerificationRows } from '@taube-bot/auth/server-data';
 import type { Database } from '@taube-bot/platform/db';
 import type { Clock } from '@taube-bot/platform/server-kit';
 import type { Verification } from 'better-auth';
-import { z } from 'zod';
+import * as z from 'zod';
 import { MAX_OPEN_CHALLENGES } from '../auth.constants';
 import { setupTokenDigest } from '../setup/setup-tokens';
 

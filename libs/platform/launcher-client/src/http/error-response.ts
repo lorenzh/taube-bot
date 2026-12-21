@@ -1,6 +1,6 @@
 import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
 import { err } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import type { LauncherClientResult } from '../error-codes.constants';
 import { readJson } from './parse-json';
 

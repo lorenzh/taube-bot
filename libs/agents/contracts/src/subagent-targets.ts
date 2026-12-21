@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { Backend } from './agent';
 import {
   MODEL_ID_MAX_LENGTH,

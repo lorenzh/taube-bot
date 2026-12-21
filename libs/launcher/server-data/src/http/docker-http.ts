@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@taube-bot/shared/contracts';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import type { DockerFailure } from '../docker-types';
 
 /** Pinned so the answers keep their shape; Docker Engine 25 and later serve it. */

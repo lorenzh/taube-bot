@@ -23,7 +23,7 @@
         size="icon"
         class="size-11"
         hlmSheetClose
-        [attr.aria-label]="closeLabel()"
+        [attr.aria-label]="'selectRow.close' | transloco"
       >
         <ng-icon name="lucideX" aria-hidden="true" />
       </button>
@@ -33,8 +33,8 @@
       <input
         hlmInput
         type="search"
-        [attr.aria-label]="searchLabel()"
-        [placeholder]="searchLabel()"
+        [attr.aria-label]="'selectRow.search' | transloco"
+        [placeholder]="'selectRow.search' | transloco"
         [value]="query()"
         (input)="search($event)"
       />
@@ -60,7 +60,7 @@
         }
       </button>
       } @empty {
-      <p class="text-muted-foreground px-4 py-3">{{ noMatchesLabel() }}</p>
+      <p class="text-muted-foreground px-4 py-3">{{ 'selectRow.noMatches' | transloco }}</p>
       }
     </div>
   </hlm-sheet-content>

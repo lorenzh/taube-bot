@@ -1,5 +1,5 @@
 import { err, ok } from '@taube-bot/shared/contracts';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { LAUNCHER_CLIENT_ERROR, type LauncherClientResult } from '../error-codes.constants';
 
 function parseJson(text: string): unknown {

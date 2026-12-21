@@ -6,7 +6,7 @@ import {
 } from '@taube-bot/platform/launcher-contracts';
 import { err, ok, type Result } from '@taube-bot/shared/contracts';
 import type { Context } from 'hono';
-import type { z } from 'zod';
+import type * as z from 'zod';
 
 /** The `:name` parameter; any name but `agent-<id>` and `login-<backend>` is forbidden (spec §8.1). */
 export function containerParam(c: Context): Result<ContainerName, LauncherErrorCode> {

@@ -7,16 +7,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <script>
-      // Applies the stored design before Angular starts, so nothing flickers (§11.3).
-      // Key and shape: libs/settings/web-data-access/src/lib/device-settings.constants.ts.
+      // Applies the stored design and language before Angular starts, so nothing flickers (§11.3).
+      // Key and shape: libs/settings/web-data-access/src/lib/device-settings.constants.ts;
+      // languages: LANGUAGES in libs/shared/contracts/src/format-settings.ts.
       (() => {
-        let theme = 'system';
+        let device = {};
         try {
-          theme = JSON.parse(localStorage.getItem('taube-bot.device.v1')).theme;
+          device = JSON.parse(localStorage.getItem('taube-bot.device.v1')) || {};
         } catch {}
+        const root = document.documentElement;
         const deviceIsDark = matchMedia('(prefers-color-scheme: dark)').matches;
-        const dark = theme === 'dark' || (theme !== 'light' && deviceIsDark);
-        document.documentElement.classList.toggle('dark', dark);
+        root.classList.toggle(
+          'dark',
+          device.theme === 'dark' || (device.theme !== 'light' && deviceIsDark),
+        );
+        root.lang = ['de', 'en'].includes(device.language) ? device.language : 'de';
       })();
     </script>
   </head>

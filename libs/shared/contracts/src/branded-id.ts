@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /**
  * Schema for a string ID with a compile-time brand, so IDs of different kinds

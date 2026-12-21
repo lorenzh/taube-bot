@@ -1,5 +1,5 @@
 import { AgentId } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import { LOGIN_BACKENDS, type LoginBackend } from './roles.constants';
 
 const AGENT_PREFIX = 'agent-';

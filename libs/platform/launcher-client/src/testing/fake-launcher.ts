@@ -15,7 +15,7 @@ import {
 } from '@taube-bot/platform/launcher-contracts';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import type { z } from 'zod';
+import type * as z from 'zod';
 
 // Test fake of the launcher HTTP API, built from the contracts only: the real
 // launcher lives in `scope:launcher`, which the import rules keep out of a

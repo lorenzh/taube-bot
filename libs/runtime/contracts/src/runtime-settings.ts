@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { DEFAULT_MAX_RUNNING, IDLE_MINUTES, MEMORY_PER_CONTAINER_MIB } from './runtime.constants';
 
 /** Global idle time in whole minutes (spec §2.1, E76); agents may override it. */

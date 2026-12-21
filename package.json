@@ -25,6 +25,7 @@
     "@angular/router": "~22.2.0",
     "@better-auth/passkey": "1.7.31",
     "@date-fns/tz": "^1.5.0",
+    "@jsverse/transloco": "8.4.1",
     "better-auth": "1.7.31",
     "date-fns": "^4.4.0",
     "@ng-icons/core": "^33.4.0",

@@ -50,7 +50,7 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 | `apps/server`                    | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API (port 8081), `src/main.ts` serves both; tests with `bun:test`                                                                                                                                                                                    |
 | `apps/launcher`                  | Launcher start (port 9000, shared secret, Docker socket); the logic lives in `libs/launcher/*`; tests use a fake Docker Engine API, no daemon                                                                                                                                                                                   |
 | `libs/<domain>/<type>`           | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util`                                                                                                                                                               |
-| `libs/shared/…`                  | Domain-free code: `contracts` (IDs, `Result`, error catalog, `parseInput`), `util` (`assertNever`, format functions), `ui` (`SelectRow`), `helm` (Spartan); planned `i18n`                                                                                                                                                      |
+| `libs/shared/…`                  | Domain-free code: `contracts` (IDs, `Result`, error catalog, `parseInput`), `util` (`assertNever`, format functions), `ui` (`SelectRow`), `helm` (Spartan), `i18n` (Transloco, translations)                                                                                                                                    |
 | `libs/platform/…`                | `server-kit` (config from the environment, JSON-line logger, injectable `Clock`, subnet guard, origin check, client address, rate limit), `db` (Drizzle on `bun:sqlite`, migration runner), `launcher-contracts` (launcher API schemas), `launcher-client` (the server's typed launcher client); planned: Taube calls, realtime |
 | `libs/auth/…`                    | Passkey login with Better Auth: `contracts`, `server-data` (generated Better Auth schema, security log, setup token), `server-domain`, `server-api` (`/api/auth/*`, `requireSession`)                                                                                                                                           |
 | `tools/workspace-rules`          | Tag scheme and import rules for ESLint, the domain-public-api rule, the architecture test                                                                                                                                                                                                                                       |
@@ -65,6 +65,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 - ESLint rules are shared by app and server (`eslint.config.mjs`): cognitive complexity 15, cyclomatic complexity 10, `max-depth` 3, `max-params` 4, 40 lines per function, 300 lines per file. Templates: cyclomatic complexity 5, conditional complexity 3; move complex conditions into `computed()`. Never loosen a limit to make code pass; split the code.
 - Small functions with one task. Constants instead of magic values. Keep logic out of components: smart components in `web-feature`, dumb components in `web-ui`.
 - Angular: signals, `input()`/`output()`, `inject()`, new control flow, `ChangeDetectionStrategy.OnPush`. State in NgRx Signal Stores once added.
+- Texts: no fixed text in templates; use Transloco keys (`{{ 'key' | transloco }}`) from `libs/shared/i18n`, German and English. The server sends error codes; the app translates them under `errors.<code>`. See `docs/development/conventions.md` ("Texts and languages").
 - Server: routes stay thin (validate, call, answer); logic lives in domain code without HTTP or SQL.
 - Times are UTC in the API and DB; format dates and numbers only through the format functions of `@taube-bot/shared/util` (`formatDate`, `formatTime`, `formatDateTime`, `formatNumber`, `formatRelative`); lint forbids direct calls elsewhere.
 - UI: a choice from fixed values is a row with the current value and an arrow (e.g. `System ›`) that opens a bottom sheet. No dropdowns, no segmented controls. Checkboxes or switches only for on/off.
@@ -79,7 +80,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 
 ## Not Set Up Yet
 
-NgRx Signals, Transloco, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
+NgRx Signals, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
 
 ## Git
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { z } from 'zod';
+import * as z from 'zod';
 
 /** One migration of the folder that `drizzle-kit generate` writes. */
 export interface MigrationFile {

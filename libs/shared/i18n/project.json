@@ -1,0 +1,21 @@
+{
+  "name": "shared-i18n",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/i18n/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:util", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/shared/i18n/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/shared/i18n/tsconfig.lib.json --noEmit && tsc -p libs/shared/i18n/tsconfig.spec.json --noEmit"
+    }
+  }
+}

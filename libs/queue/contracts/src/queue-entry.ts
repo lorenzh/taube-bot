@@ -1,5 +1,5 @@
 import { AgentId, RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import { FEEDBACK_SESSION_MAX_LENGTH, QUEUE_KINDS, QUEUE_STATUSES } from './queue.constants';
 
 export const QueueKind = z.enum(QUEUE_KINDS);

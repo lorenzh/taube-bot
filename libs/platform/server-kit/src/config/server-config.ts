@@ -1,7 +1,7 @@
 import { LAUNCHER_PORT } from '@taube-bot/platform/launcher-contracts';
 import { ipRestriction } from 'hono/ip-restriction';
 import { join } from 'node:path';
-import { z } from 'zod';
+import * as z from 'zod';
 import { SERVER_KIT_ERROR, type ServerKitErrorCode } from '../error-codes.constants';
 import { LOG_LEVELS } from '../logging/logger';
 

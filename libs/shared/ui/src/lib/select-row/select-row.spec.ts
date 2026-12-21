@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideI18n } from '@taube-bot/shared/i18n';
 import { SelectRow } from './select-row';
 import type { SelectOption } from './select-option';
 
@@ -28,9 +29,10 @@ const ZONES: readonly SelectOption[] = [
 
 @Component({
   imports: [SelectRow],
-  template: `<ta-select-row label="Design" [options]="options()" [(value)]="value" />`,
+  template: `<ta-select-row [label]="label" [options]="options()" [(value)]="value" />`,
 })
 class Host {
+  readonly label = 'Design';
   readonly options = signal<readonly SelectOption[]>(THEMES);
   readonly value = signal('system');
 }
@@ -61,6 +63,7 @@ const optionLabels = (sheet: HTMLElement) =>
   optionButtons(sheet).map((button) => button.querySelector('[data-label]')?.textContent?.trim());
 
 describe('SelectRow', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideI18n()] }));
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove()));
 
   it('E75: shows the label, the current value and an arrow on a button', async () => {

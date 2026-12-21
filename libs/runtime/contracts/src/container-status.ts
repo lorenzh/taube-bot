@@ -1,5 +1,5 @@
 import { TaubeSessionId } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import {
   CONTAINER_STATES,
   FAILURE_CAUSES,

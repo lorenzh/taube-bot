@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 /** One signed-in device: a Better Auth session (spec §11.4 "Geräteliste"). */
 export const Device = z.object({

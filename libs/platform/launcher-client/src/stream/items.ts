@@ -1,5 +1,5 @@
 import { err } from '@taube-bot/shared/contracts';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { LAUNCHER_CLIENT_ERROR, type LauncherClientResult } from '../error-codes.constants';
 import { parseWith } from '../http/parse-json';
 import { LineTooLongError, ndjsonLines } from './ndjson';
