@@ -15,8 +15,10 @@ import type { Transport } from '../http/transport';
 
 export interface ContainerOperations {
   host(): Promise<LauncherClientResult<HostInfo>>;
-  /** Every `agent-*` and `login-*` container, running or not. */
-  status(): Promise<LauncherClientResult<ContainerStatus[]>>;
+  /** Every `agent-*` and `login-*` container, running or not; `signal` ends the request. */
+  status(options?: {
+    readonly signal?: AbortSignal;
+  }): Promise<LauncherClientResult<ContainerStatus[]>>;
   /** Creates the container when it is missing or outdated and stopped (spec §3.3). */
   ensure(
     name: ContainerName,
@@ -43,8 +45,8 @@ export function containerOperations(transport: Transport): ContainerOperations {
   return {
     host: () =>
       transport.run({ method: 'GET', path: LAUNCHER_ROUTES.host }, (r) => readJson(r, HostInfo)),
-    status: () =>
-      transport.run({ method: 'GET', path: LAUNCHER_ROUTES.status }, async (response) => {
+    status: ({ signal } = {}) =>
+      transport.run({ method: 'GET', path: LAUNCHER_ROUTES.status, signal }, async (response) => {
         const status = await readJson(response, StatusResponse);
         return status.ok ? ok(status.value.containers) : status;
       }),

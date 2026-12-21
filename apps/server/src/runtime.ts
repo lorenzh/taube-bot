@@ -17,7 +17,7 @@ import { getSystemTimeZone } from '@taube-bot/shared/util';
 
 /** The container control as the server uses it; a stub stands in without a launcher. */
 export type ServerRuntime = ChatRuntime &
-  Pick<ContainerControl, 'isTurnRunning' | 'onAgentDeleted' | 'close'>;
+  Pick<ContainerControl, 'isTurnRunning' | 'onAgentDeleted' | 'close' | 'reconcile'>;
 
 export interface RuntimeStart {
   readonly db: Database;
@@ -54,6 +54,7 @@ const stoppedRuntime: ServerRuntime = {
   isTurnRunning: () => false,
   onAgentDeleted: async () => undefined,
   close: () => undefined,
+  reconcile: async () => undefined,
 };
 
 /**

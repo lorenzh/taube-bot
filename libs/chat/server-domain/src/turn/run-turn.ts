@@ -85,7 +85,7 @@ function showFailure(deps: ChatDependencies, turn: ActiveTurn) {
  * failed answer, its entry closes and the state machine goes on, so the agent is not stuck
  * in `working`.
  */
-function failTurn(deps: ChatDependencies, turn: ActiveTurn, error: unknown) {
+export function failTurn(deps: ChatDependencies, turn: ActiveTurn, error: unknown) {
   turn.settled = true;
   deps.logger.error('a turn failed', { agentId: turn.agentId, cause: String(error) });
   haltRun(deps, turn);

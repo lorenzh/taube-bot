@@ -1,7 +1,8 @@
-import type { NextEntry, StartId } from '@taube-bot/runtime/contracts';
+import type { StartId } from '@taube-bot/runtime/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import type { ContainerSupervisor } from '../container-supervisor';
 import { configureTaube, waitForInit, writeToken } from './exec-steps';
+import { nextEntryOf } from './next-entry';
 import type { StartContext, StartContexts } from './start-contexts';
 import {
   ensureContainer,
@@ -37,12 +38,6 @@ export interface Starter {
   progress: StartEnv['progress'];
 }
 
-/** The agent's next due entry decides between `ready` and `working` (spec §2.1). */
-function nextEntry({ deps }: StarterEnv, agentId: AgentId): NextEntry {
-  const now = deps.clock.now().toISOString();
-  return deps.queue.listWaiting(agentId).find(({ dueAt }) => dueAt <= now)?.kind ?? null;
-}
-
 /** Runs the steps while the start is current; the first failure ends it (spec §2.2). */
 async function runSteps(
   env: StarterEnv,
@@ -62,7 +57,11 @@ async function runSteps(
     }
   }
   if (!steps.isCurrent(context)) return;
-  supervisor.dispatch(agentId, { type: 'setupDone', startId, nextEntry: nextEntry(env, agentId) });
+  supervisor.dispatch(agentId, {
+    type: 'setupDone',
+    startId,
+    nextEntry: nextEntryOf(env.deps, agentId),
+  });
 }
 
 export function createStarter(env: StarterEnv): Starter {
