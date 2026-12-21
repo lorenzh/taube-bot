@@ -26,6 +26,10 @@ const LIBRARIES: readonly FixtureLibrary[] = [
   library('audit/contracts', 'shared'),
   { path: 'shared/util', tags: ['scope:shared', 'type:util', 'platform:shared'] },
   { path: 'platform/db', tags: ['scope:platform', 'type:platform', 'platform:server'] },
+  library('launcher/server-data', 'server'),
+  // Stand-ins for apps/server and apps/launcher: only the tags count for the rules.
+  { path: 'server/app', tags: ['scope:server', 'type:app', 'platform:server'] },
+  { path: 'launcher/app', tags: ['scope:launcher', 'type:app', 'platform:server'] },
 ];
 
 /** One file per case: `libs/<source>/src/<case>.ts` imports `@taube-bot/<target>`. */
@@ -45,6 +49,7 @@ const FORBIDDEN = {
   'other-domain-data': ['chat/server-domain', 'agents/server-data'],
   'cycle-out': ['chat/util', 'chat/contracts'],
   'cycle-back': ['chat/contracts', 'chat/util'],
+  'server-to-docker-client': ['server/app', 'launcher/server-data'],
 } as const;
 
 const ALLOWED = {
@@ -56,6 +61,7 @@ const ALLOWED = {
   'feature-to-data-access': ['chat/web-feature', 'chat/web-data-access'],
   'feature-to-shared': ['chat/web-feature', 'shared/util'],
   'data-to-platform': ['chat/server-data', 'platform/db'],
+  'launcher-app-to-docker-client': ['launcher/app', 'launcher/server-data'],
 } as const;
 
 /** Every way to name a module in TypeScript; each form is its own file so one report cannot hide another. */
@@ -165,6 +171,10 @@ describe('§10.4: import rules of the tag scheme', () => {
 
   it('fails on another domain reached past its contracts and server-domain', () => {
     expect(rulesFor('other-domain-data', 'chat/server-domain')).toEqual([PUBLIC_API]);
+  });
+
+  it('§1.1: the server cannot import the Docker client of the launcher', () => {
+    expect(rulesFor('server-to-docker-client', 'server/app')).toEqual([BOUNDARIES]);
   });
 
   it('allows imports along the rules', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { AGENTS_ERROR } from '@taube-bot/agents/contracts';
 import { DB_ERROR } from '@taube-bot/platform/db';
+import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
 import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
 import { LANGUAGES, SHARED_ERROR } from '@taube-bot/shared/contracts';
 import { Glob } from 'bun';
@@ -23,9 +24,11 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
 };
 
 /** Catalogs the app never sees, with the reason. */
-const STARTUP_ONLY_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
-  // An invalid configuration stops the server before it answers any request.
+const HIDDEN_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
+  // Startup only: an invalid configuration stops the server before it answers any request.
   'libs/platform/server-kit/src/error-codes.constants.ts': SERVER_KIT_ERROR,
+  // Internal: only the server calls the launcher API and answers the app with its own codes.
+  'libs/platform/launcher-contracts/src/error-codes.constants.ts': LAUNCHER_ERROR,
 };
 
 async function loadTranslation(language: string): Promise<unknown> {
@@ -47,13 +50,13 @@ function textAt(translation: unknown, key: string): unknown {
 }
 
 describe('§10.4: the app translates the error codes it can see', () => {
-  it('names every error catalog of the workspace as visible or startup-only', () => {
+  it('names every error catalog of the workspace as visible or hidden', () => {
     const files = [
       ...new Glob('{libs,apps}/**/src/**/error-codes.constants.ts').scanSync(WORKSPACE_ROOT),
     ];
 
     expect(files.sort()).toEqual(
-      [...Object.keys(VISIBLE_CATALOGS), ...Object.keys(STARTUP_ONLY_CATALOGS)].sort(),
+      [...Object.keys(VISIBLE_CATALOGS), ...Object.keys(HIDDEN_CATALOGS)].sort(),
     );
   });
 

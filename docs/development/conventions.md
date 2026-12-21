@@ -91,7 +91,7 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
   ];
   ```
 
-- Error codes: the server sends the code of a domain's error catalog; the app shows `{{ code | errorMessage }}` (or `translateError(transloco, code)` in code). The key is `errors.<code>`, e.g. `errors.db.migration-failed`. Error texts stay in the root translations even for domains, because an error can show anywhere and must not wait for a scope. When a catalog the app can see gets a code, add its text in both languages; `tools/workspace-rules/src/app-texts.spec.ts` fails otherwise. A new catalog goes into that test as visible or, with its reason, as startup-only. A code without a text, e.g. from a newer server, shows `errors.unknown` with the raw code: "Unbekannter Fehler (chat.not-found)".
+- Error codes: the server sends the code of a domain's error catalog; the app shows `{{ code | errorMessage }}` (or `translateError(transloco, code)` in code). The key is `errors.<code>`, e.g. `errors.db.migration-failed`. Error texts stay in the root translations even for domains, because an error can show anywhere and must not wait for a scope. When a catalog the app can see gets a code, add its text in both languages; `tools/workspace-rules/src/app-texts.spec.ts` fails otherwise. A new catalog goes into that test as visible or, with its reason, as hidden (startup only, or internal like the launcher API). A code without a text, e.g. from a newer server, shows `errors.unknown` with the raw code: "Unbekannter Fehler (chat.not-found)".
 
 ## Server
 
