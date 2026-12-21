@@ -1,0 +1,60 @@
+// Texts of the app shell, the shared UI and the error codes, in German, the start and
+// fallback language. Keys are grouped by the part of the app that shows them; error codes
+// sit under `errors` with the code as path (`errors.db.migration-failed`).
+export const de = {
+  app: {
+    title: 'Taube Bot',
+    settings: 'Einstellungen',
+  },
+  startPage: {
+    heading: 'Agents',
+    serverStatus: 'Server: {{status}}',
+    status: {
+      checking: 'wird geprüft',
+      reachable: 'erreichbar',
+      unreachable: 'nicht erreichbar',
+    },
+  },
+  chatPage: {
+    heading: 'Chat',
+    agent: 'Agent {{id}}',
+  },
+  settings: {
+    heading: 'Einstellungen',
+    device: {
+      heading: 'Dieses Gerät',
+      hint: 'Gespeichert nur auf diesem Gerät.',
+    },
+    server: {
+      heading: 'Server',
+      hint: 'Gilt für alle Geräte.',
+    },
+    theme: {
+      label: 'Design',
+      system: { label: 'System', description: 'Folgt der Einstellung dieses Geräts' },
+      light: { label: 'Hell', description: 'Immer helle Farben' },
+      dark: { label: 'Dunkel', description: 'Immer dunkle Farben' },
+    },
+    language: {
+      label: 'Sprache',
+      de: { label: 'Deutsch', description: 'Oberfläche auf Deutsch' },
+      en: { label: 'English', description: 'Oberfläche auf Englisch' },
+    },
+  },
+  selectRow: {
+    search: 'Suchen',
+    close: 'Schließen',
+    noMatches: 'Keine Treffer',
+  },
+  errors: {
+    unknown: 'Unbekannter Fehler ({{code}})',
+    shared: {
+      'invalid-input': 'Die Eingabe ist ungültig.',
+    },
+    db: {
+      'migration-failed': 'Die Datenbank konnte nicht aktualisiert werden.',
+      'backup-failed': 'Die Sicherung vor dem Aktualisieren der Datenbank ist fehlgeschlagen.',
+      'migrations-unreadable': 'Die Aktualisierungen der Datenbank sind nicht lesbar.',
+    },
+  },
+} as const;

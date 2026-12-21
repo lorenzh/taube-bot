@@ -1,0 +1,60 @@
+import type { de } from './de';
+import type { Messages } from './messages';
+
+export const en: Messages<typeof de> = {
+  app: {
+    title: 'Taube Bot',
+    settings: 'Settings',
+  },
+  startPage: {
+    heading: 'Agents',
+    serverStatus: 'Server: {{status}}',
+    status: {
+      checking: 'checking',
+      reachable: 'reachable',
+      unreachable: 'unreachable',
+    },
+  },
+  chatPage: {
+    heading: 'Chat',
+    agent: 'Agent {{id}}',
+  },
+  settings: {
+    heading: 'Settings',
+    device: {
+      heading: 'This device',
+      hint: 'Stored only on this device.',
+    },
+    server: {
+      heading: 'Server',
+      hint: 'Applies to all devices.',
+    },
+    theme: {
+      label: 'Design',
+      system: { label: 'System', description: 'Follows the setting of this device' },
+      light: { label: 'Light', description: 'Always light colours' },
+      dark: { label: 'Dark', description: 'Always dark colours' },
+    },
+    language: {
+      label: 'Language',
+      de: { label: 'Deutsch', description: 'Interface in German' },
+      en: { label: 'English', description: 'Interface in English' },
+    },
+  },
+  selectRow: {
+    search: 'Search',
+    close: 'Close',
+    noMatches: 'No matches',
+  },
+  errors: {
+    unknown: 'Unknown error ({{code}})',
+    shared: {
+      'invalid-input': 'The input is invalid.',
+    },
+    db: {
+      'migration-failed': 'The database could not be updated.',
+      'backup-failed': 'The backup before the database update failed.',
+      'migrations-unreadable': 'The database updates cannot be read.',
+    },
+  },
+};

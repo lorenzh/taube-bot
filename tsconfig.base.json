@@ -33,6 +33,7 @@
       "@taube-bot/shared/helm/utils": ["./libs/shared/helm/utils/src/index.ts"],
       "@taube-bot/shared/helm/button": ["./libs/shared/helm/button/src/index.ts"],
       "@taube-bot/shared/helm/input": ["./libs/shared/helm/input/src/index.ts"],
+      "@taube-bot/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
       "@taube-bot/shared/ui": ["./libs/shared/ui/src/index.ts"]
     }
   },

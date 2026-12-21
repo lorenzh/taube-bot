@@ -68,7 +68,29 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 - Smart components in `web-feature` connect store and router. Dumb components in `web-ui` get inputs and emit outputs, with no store and no service.
 - Components read state from stores only, never straight from the API.
 - Move complex template conditions into `computed()`.
-- No fixed text in templates once Transloco is installed.
+- No fixed text in templates: every text comes from a translation key (see [Texts and languages](#texts-and-languages)).
+
+## Texts and languages
+
+- Transloco (`@jsverse/transloco`) translates the app: one build, the language switches at runtime, German is the start and fallback language, English the second. `provideI18n()` of `@taube-bot/shared/i18n` sets it up; `LanguageStore` of `@taube-bot/settings/web-data-access` applies the language of this device (a device setting, `language` of `FormatPreferences`) and keeps `<html lang>` in step. The inline script in `apps/web/src/index.html` sets `<html lang>` before Angular starts.
+- No fixed text in templates. Write `{{ 'settings.heading' | transloco }}`, `[attr.aria-label]="'app.settings' | transloco"`, `[label]="'settings.theme.label' | transloco"` or, with parameters, `{{ 'chatPage.agent' | transloco: { id: id() } }}`. Symbols without letters (`›`, `✓`) may stay. In code, use `translateSignal` of Transloco or `translateOptions` of `@taube-bot/shared/i18n`, so the text follows a switch of the language.
+- Lint: angular-eslint's `@angular-eslint/template/i18n` rule finds text nodes, fixed words around an interpolation and attributes with letters, in template files and inline templates (tests included; bind a fixture text through a property). `tools/workspace-rules/src/template-text.mjs` configures it, with the attributes that name code (`variant`, `size`, `data-testid`, …); every Angular project's `eslint.config.mjs` adds `noFixedTextConfigs`, except the generated Spartan helm. Never add Angular `i18n` attributes, which `eslint --fix` would suggest: the app has no `$localize`, so they fail at runtime.
+- Where texts live: the root translations are `libs/shared/i18n/src/lib/translations/de.ts` and `en.ts`, TypeScript objects bundled with the app, so the first render has its texts and they work offline. `en.ts` is typed with `Messages<typeof de>`, so a key missing in one language fails the type check. Keys are grouped by the part of the app: `app` (shell), `selectRow` (shared UI), `errors`, and for now the placeholder pages `startPage`, `chatPage` and `settings`.
+- A domain owns its texts: once it has a `web-feature`, its texts go into `libs/<domain>/web-feature/src/i18n/de.ts` and `en.ts`, registered as a Transloco scope named after the domain in its routes, and its keys start with the domain (`chat.send`). The texts of the placeholder pages move there when their domain's feature is built.
+
+  ```ts
+  providers: [
+    provideTranslocoScope({
+      scope: 'chat',
+      loader: {
+        de: () => import('./i18n/de').then((texts) => texts.de),
+        en: () => import('./i18n/en').then((texts) => texts.en),
+      },
+    }),
+  ];
+  ```
+
+- Error codes: the server sends the code of a domain's error catalog; the app shows `{{ code | errorMessage }}` (or `translateError(transloco, code)` in code). The key is `errors.<code>`, e.g. `errors.db.migration-failed`. Error texts stay in the root translations even for domains, because an error can show anywhere and must not wait for a scope. When a catalog the app can see gets a code, add its text in both languages. A code without a text, e.g. from a newer server, shows `errors.unknown` with the raw code: "Unbekannter Fehler (chat.not-found)".
 
 ## Server
 
@@ -88,14 +110,18 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
   Use `SelectRow` from `@taube-bot/shared/ui` for it; do not build another one:
 
   ```html
-  <ta-select-row label="Design" [options]="themeOptions" [(value)]="theme" />
+  <ta-select-row
+    [label]="'settings.theme.label' | transloco"
+    [options]="themeOptions()"
+    [(value)]="theme"
+  />
   ```
 
-  `options` is a list of `SelectOption` (`value`, `label`, `description`); `value` is a `model()`, so bind it two-way or use `[value]` with `(valueChange)`. Lists with more than 12 options get the search field by themselves (`MAX_OPTIONS_WITHOUT_SEARCH`).
+  `options` is a list of `SelectOption` (`value`, `label`, `description`); `value` is a `model()`, so bind it two-way or use `[value]` with `(valueChange)`. Lists with more than 12 options get the search field by themselves (`MAX_OPTIONS_WITHOUT_SEARCH`). Build translated options with `translateOptions(prefix, values)` of `@taube-bot/shared/i18n`; it reads `<prefix>.<value>.label` and `<prefix>.<value>.description` and follows a switch of the language.
 
 - Components use Spartan ng with Tailwind classes. Add a Spartan helm component with `bun nx g @spartan-ng/cli:ui <name>`; `components.json` puts it into `libs/shared/helm` as an entry point `@taube-bot/shared/helm/<name>`. Keep generated helm code as Spartan writes it, apart from formatting. The Nx project keeps the name `ui-helm`, because the Spartan CLI finds the library by it.
 - Colours come from the theme variables in `apps/web/src/styles.css` (`bg-background`, `text-muted-foreground`, …), so dark mode works without `dark:` classes in most places.
-- Dark mode: the class `dark` on `<html>`. The design of this device (`system`, `light`, `dark`) is stored in `localStorage` under `taube-bot.device.v1` as `{ "theme": … }`; an inline script in `apps/web/src/index.html` applies it before Angular starts, and `ThemeStore` in `@taube-bot/settings/web-data-access` keeps it in step afterwards. The production build does not inline critical CSS (`inlineCritical: false` in `apps/web/project.json`), because the inlined part would hold only the light theme at first paint. When the strict CSP arrives (T90), the inline script needs its hash in `script-src`.
+- Dark mode: the class `dark` on `<html>`. The design of this device (`system`, `light`, `dark`) is stored in `localStorage` under `taube-bot.device.v1` as `{ "theme": …, "language": … }`; an inline script in `apps/web/src/index.html` applies the design and `<html lang>` before Angular starts, and `ThemeStore` and `LanguageStore` in `@taube-bot/settings/web-data-access` keep them in step afterwards. Both write through `DeviceSettingsStore`, which keeps the whole object, so one setting never drops another. The production build does not inline critical CSS (`inlineCritical: false` in `apps/web/project.json`), because the inlined part would hold only the light theme at first paint. When the strict CSP arrives (T90), the inline script needs its hash in `script-src`.
 - No dropdowns and no segmented controls.
 - Checkboxes or switches only for on and off.
 - Tabs only to switch between areas of a page, such as the two areas of settings.
