@@ -1,8 +1,8 @@
 {
+  "id": "91f61939-ef50-47c1-ac62-1821a29dc80c",
+  "prevId": "d342f8f6-e240-4745-b1f0-0119425185d4",
   "version": "6",
   "dialect": "sqlite",
-  "id": "dbc190f2-d0cc-40d5-8c90-fe277e1aefb3",
-  "prevId": "d342f8f6-e240-4745-b1f0-0119425185d4",
   "tables": {
     "agents": {
       "name": "agents",
@@ -145,15 +145,15 @@
         "agent_setup_hashes_agent_id_agents_id_fk": {
           "name": "agent_setup_hashes_agent_id_agents_id_fk",
           "tableFrom": "agent_setup_hashes",
-          "tableTo": "agents",
           "columnsFrom": [
             "agent_id"
           ],
+          "tableTo": "agents",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -401,15 +401,15 @@
         "auth_account_user_id_auth_user_id_fk": {
           "name": "auth_account_user_id_auth_user_id_fk",
           "tableFrom": "auth_account",
-          "tableTo": "auth_user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "auth_user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -517,15 +517,15 @@
         "auth_passkey_user_id_auth_user_id_fk": {
           "name": "auth_passkey_user_id_auth_user_id_fk",
           "tableFrom": "auth_passkey",
-          "tableTo": "auth_user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "auth_user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -619,15 +619,15 @@
         "auth_session_user_id_auth_user_id_fk": {
           "name": "auth_session_user_id_auth_user_id_fk",
           "tableFrom": "auth_session",
-          "tableTo": "auth_user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "auth_user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -963,8 +963,8 @@
             "request_id",
             "role"
           ],
-          "isUnique": true,
-          "where": "\"chat_messages\".\"role\" <> 'notice'"
+          "where": "\"chat_messages\".\"role\" <> 'notice'",
+          "isUnique": true
         },
         "chat_messages_notice_idx": {
           "name": "chat_messages_notice_idx",
@@ -972,8 +972,8 @@
             "request_id",
             "error_code"
           ],
-          "isUnique": true,
-          "where": "\"chat_messages\".\"role\" = 'notice'"
+          "where": "\"chat_messages\".\"role\" = 'notice'",
+          "isUnique": true
         },
         "chat_messages_turn_idx": {
           "name": "chat_messages_turn_idx",
@@ -988,15 +988,15 @@
         "chat_messages_chat_session_id_chat_sessions_id_fk": {
           "name": "chat_messages_chat_session_id_chat_sessions_id_fk",
           "tableFrom": "chat_messages",
-          "tableTo": "chat_sessions",
           "columnsFrom": [
             "chat_session_id"
           ],
+          "tableTo": "chat_sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1114,15 +1114,15 @@
         "chat_runs_chat_session_id_chat_sessions_id_fk": {
           "name": "chat_runs_chat_session_id_chat_sessions_id_fk",
           "tableFrom": "chat_runs",
-          "tableTo": "chat_sessions",
           "columnsFrom": [
             "chat_session_id"
           ],
+          "tableTo": "chat_sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1151,13 +1151,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "routine_request_id": {
-          "name": "routine_request_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         },
         "started_at": {
@@ -1325,8 +1318,8 @@
           "columns": [
             "agent_id"
           ],
-          "isUnique": true,
-          "where": "\"queue\".\"status\" = 'sent'"
+          "where": "\"queue\".\"status\" = 'sent'",
+          "isUnique": true
         },
         "queue_agent_kind_created_idx": {
           "name": "queue_agent_kind_created_idx",
@@ -1369,198 +1362,6 @@
           "value": "\"queue\".\"feedback_session\" IS NULL OR \"queue\".\"kind\" = 'subagent'"
         }
       }
-    },
-    "routines": {
-      "name": "routines",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "agent_id": {
-          "name": "agent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "schedule": {
-          "name": "schedule",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "prompt": {
-          "name": "prompt",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "timezone": {
-          "name": "timezone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "notify": {
-          "name": "notify",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "catch_up": {
-          "name": "catch_up",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "next_run": {
-          "name": "next_run",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "last_run": {
-          "name": "last_run",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "last_status": {
-          "name": "last_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "routines_due": {
-          "name": "routines_due",
-          "columns": [
-            "next_run"
-          ],
-          "isUnique": false
-        },
-        "routines_agent": {
-          "name": "routines_agent",
-          "columns": [
-            "agent_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "routine_runs": {
-      "name": "routine_runs",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "routine_id": {
-          "name": "routine_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "request_id": {
-          "name": "request_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "at": {
-          "name": "at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "result": {
-          "name": "result",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "''"
-        }
-      },
-      "indexes": {
-        "routine_runs_request_id_unique": {
-          "name": "routine_runs_request_id_unique",
-          "columns": [
-            "request_id"
-          ],
-          "isUnique": true
-        },
-        "routine_history": {
-          "name": "routine_history",
-          "columns": [
-            "routine_id",
-            "id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "routine_runs_routine_id_routines_id_fk": {
-          "name": "routine_runs_routine_id_routines_id_fk",
-          "tableFrom": "routine_runs",
-          "tableTo": "routines",
-          "columnsFrom": [
-            "routine_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
     },
     "runtime_containers": {
       "name": "runtime_containers",
@@ -1882,15 +1683,15 @@
         "vault_assignments_entry_id_vault_entries_id_fk": {
           "name": "vault_assignments_entry_id_vault_entries_id_fk",
           "tableFrom": "vault_assignments",
-          "tableTo": "vault_entries",
           "columnsFrom": [
             "entry_id"
           ],
+          "tableTo": "vault_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2073,15 +1874,15 @@
         "vault_secret_fields_entry_id_vault_entries_id_fk": {
           "name": "vault_secret_fields_entry_id_vault_entries_id_fk",
           "tableFrom": "vault_secret_fields",
-          "tableTo": "vault_entries",
           "columnsFrom": [
             "entry_id"
           ],
+          "tableTo": "vault_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2100,9 +1901,9 @@
   "views": {},
   "enums": {},
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
+    "tables": {}
   },
   "internal": {
     "indexes": {}

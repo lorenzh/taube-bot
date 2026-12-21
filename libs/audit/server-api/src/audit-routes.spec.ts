@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { AuditListQuery, type AuditPage } from '@taube-bot/audit/contracts';
+import { AuditListQuery, AuditPage } from '@taube-bot/audit/contracts';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { AUDIT_API_PATH, createAuditRoutes } from './audit-routes';
 
@@ -61,4 +61,33 @@ describe('GET /api/audit', () => {
       expect(response.status).toBe(404);
     },
   );
+});
+
+it('§6: a reported session links to a sub-agent only for the owning agent', async () => {
+  const events = AuditPage.parse({
+    nextCursor: null,
+    events: ['research', 'other'].map((agentId, id) => ({
+      id: id + 1,
+      type: 'run-interrupted',
+      at: '2026-03-01T10:00:00.000Z',
+      actor: agentId,
+      agentId,
+      vaultEntryId: null,
+      taubeSessionId: 'child',
+      link: { kind: 'turn', turnId: 'parent' },
+      payload: { runId: 'sample-run' },
+    })),
+  });
+  const app = createAuditRoutes({
+    audit: { list: () => events },
+    guard: allowAll,
+    hasSubagent: (agent, id) => agent === 'research' && id === 'child',
+  });
+  const response = await app.request('/');
+  expect(await response.json()).toMatchObject({
+    events: [
+      { link: { kind: 'subagent', taubeSessionId: 'child' } },
+      { link: { kind: 'turn', turnId: 'parent' } },
+    ],
+  });
 });

@@ -3,6 +3,8 @@
 export const de = {
   heading: 'Einstellungen',
   routines: 'Routinen',
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Bereich',
     device: 'Dieses Gerät',

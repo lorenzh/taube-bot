@@ -22,6 +22,7 @@
 }
 <ta-chat-message
   [message]="row.message"
+  [attr.data-turn]="row.message.requestId"
   [time]="row.time"
   [canRetry]="canRetry()"
   (retry)="retry.emit()"
