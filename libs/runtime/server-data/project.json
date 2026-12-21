@@ -1,0 +1,17 @@
+{
+  "name": "runtime-server-data",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/runtime/server-data/src",
+  "tags": ["scope:runtime", "type:server-data", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/runtime/server-data" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/runtime/server-data/tsconfig.lib.json --noEmit && tsc -p libs/runtime/server-data/tsconfig.json --noEmit"
+    }
+  }
+}

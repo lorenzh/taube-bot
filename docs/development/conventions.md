@@ -55,7 +55,8 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 3. `tsconfig.lib.json` type-checks the library code with neither DOM nor Bun types, so code for `platform:shared` cannot use either; `tsconfig.json` adds Bun types for the tests and lets Bun resolve the path aliases. A `platform:web` library adds `"dom"` to `lib`; a `platform:server` library may use Bun types in `tsconfig.lib.json` as well (`libs/platform/server-kit` does, for `setTimeout`).
 4. Add the path alias to `tsconfig.base.json`: `"@taube-bot/<domain>/<type>": ["./libs/<domain>/<type>/src/index.ts"]`. Export the public API from `src/index.ts` only.
 5. Add a row to the repository map in [Architecture](architecture.md#repository-map) with path, status `exists`, tags and content. A new dependency between domains also needs a row in its dependency table and in `DOMAIN_DEPENDENCIES` of `tag-scheme.mjs`.
-6. Run `bun run check` and `bun run test`; `bun nx test workspace-rules` names any project that breaks the scheme or is missing from the map.
+6. Add a `README.md` to the library folder with the headings Purpose, Public API and Tests, as [the template](lib-readme-template.md) shows. A new lib ships with its README; `bun nx test workspace-rules` fails for a lib without one.
+7. Run `bun run check` and `bun run test`; `bun nx test workspace-rules` names any project that breaks the scheme or is missing from the map or lacks its README.
 
 ### Results and errors
 
