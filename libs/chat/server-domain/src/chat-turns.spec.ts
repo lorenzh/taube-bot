@@ -181,3 +181,42 @@ describe('chat turns', () => {
     expect(test.runtime.runtime.status(AGENT).state).toBe('ready');
   });
 });
+
+it('§7: a routine and its feedback use an isolated chain, leaving the chat intact', async () => {
+  const events: string[] = [];
+  test = setupChat({ onAnswer: (_, kind) => events.push(kind) });
+  await exchange(test, 'Original', 'Private chat history');
+  test.queue.enqueue({ agentId: AGENT, kind: 'routine', content: 'Daily briefing' });
+  test.runtime.runtime.dispatch(AGENT, { type: 'entryQueued', kind: 'routine' });
+  await until(() => test.fake.run('run-2')?.watchers.length === 1);
+  expect(dispatches(test)[1]).toMatchObject({ op: 'dispatchNew', prompt: 'Daily briefing' });
+  test.fake.say('run-2', 'News');
+  test.fake.finish('run-2');
+  await until(() => answers(test).length === 2);
+  const chain = answers(test)[1]?.chatSessionId;
+  test.queue.enqueueFeedback({
+    agentId: AGENT,
+    feedbackSession: 'routine:' + chain,
+    content: 'Child',
+  });
+  test.clock.advance(30_000);
+  test.runtime.runtime.dispatch(AGENT, { type: 'entryQueued', kind: 'subagent' });
+  await until(() => test.fake.run('run-3')?.watchers.length === 1);
+  test.fake.say('run-3', 'More news');
+  test.fake.finish('run-3');
+  await until(() => answers(test).length === 3);
+  expect(answers(test)[2]).toMatchObject({ kind: 'routine', chatSessionId: chain });
+  expect(events).toEqual(['finished']);
+  const replyTo = answers(test)[2]?.requestId;
+  if (!replyTo) throw new Error('Missing answer');
+  const sent = test.chat.send(AGENT, { content: 'Continue', mode: 'continue', replyTo });
+  expect(sent).toMatchObject({ ok: true, value: { content: '> More news\n\nContinue' } });
+  await until(() => test.fake.run('run-4')?.watchers.length === 1);
+  test.fake.finish('run-4');
+  await until(() => answers(test).length === 4);
+  expect(answers(test)[3]?.chatSessionId).toBe(answers(test)[0]?.chatSessionId);
+  expect(dispatches(test).slice(2)).toMatchObject([
+    { op: 'dispatchFollowUp' },
+    { op: 'dispatchFollowUp' },
+  ]);
+});

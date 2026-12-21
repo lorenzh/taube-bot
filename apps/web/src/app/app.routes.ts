@@ -14,6 +14,7 @@ export const appRoutes: Route[] = [
       },
       { path: 'settings', loadChildren: () => import('./settings.routes') },
       { path: 'logins', loadChildren: () => import('./logins.routes') },
+      { path: 'routines', loadChildren: () => import('./routines.routes') },
       { path: 'vault', loadChildren: () => import('./vault.routes') },
       { path: 'audit', loadChildren: () => import('./vault.routes').then((m) => m.auditRoutes) },
       // Last: its children match the start page and `agents/:id`.

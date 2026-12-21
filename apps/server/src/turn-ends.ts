@@ -28,21 +28,26 @@ export function observeTurnEnds(queue: QueueService, logger: Logger): TurnEnds {
   const closing = (close: (requestId: RequestId) => StatusResult) => (requestId: RequestId) => {
     const result = close(requestId);
     if (!result.ok) return result;
+    if (result.value.status !== 'discarded' || result.value.kind === 'routine')
+      notify(result.value);
+    return result;
+  };
+  function notify(entry: QueueEntry) {
     for (const listener of listeners) {
       try {
-        listener(endedTurn(result.value));
+        listener(endedTurn(entry));
       } catch (error) {
         logger.error('turn end listener failed', {
-          agentId: result.value.agentId,
+          agentId: entry.agentId,
           error: error instanceof Error ? error.name : 'unknown',
         });
       }
     }
-    return result;
-  };
+  }
   return {
     queue: {
       ...queue,
+      discard: closing(queue.discard),
       markDone: closing(queue.markDone),
       markFailed: closing(queue.markFailed),
     },

@@ -62,8 +62,13 @@ export class ChatApi {
     return this.read(this.http.get(`${CHAT_API}/${agentId}/messages/${id}`), ChatMessage);
   }
 
-  send(agentId: AgentId, content: string, mode: SendMode): Promise<ApiResult<WaitingEntry>> {
-    const body = { content, mode };
+  send(
+    agentId: AgentId,
+    content: string,
+    mode: SendMode,
+    replyTo?: RequestId,
+  ): Promise<ApiResult<WaitingEntry>> {
+    const body = { content, mode, replyTo };
     return this.read(this.http.post(`${CHAT_API}/${agentId}/messages`, body), WaitingEntry);
   }
 

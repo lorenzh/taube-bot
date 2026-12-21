@@ -20,6 +20,7 @@
     [hasOlder]="store.nextBefore() !== null"
     [loadingOlder]="store.loadingOlder()"
     (loadOlder)="store.loadOlder()"
+    (reply)="quote.set($event)"
     (retry)="retryFailed()"
   />
   @if (empty()) {
@@ -53,6 +54,13 @@
 >
   @if (store.actionFailure(); as code) {
   <ta-chat-alert [code]="code" (dismissed)="store.dismissFailure()" />
+  } @if(quote();as source){
+  <div class="flex items-center gap-2 px-3">
+    <blockquote class="flex-1 truncate border-l-2 pl-2 text-sm">{{source.text}}</blockquote>
+    <button type="button" class="min-h-11 text-sm underline" (click)="quote.set(null)">
+      {{'chat.cancelQuote'|transloco}}
+    </button>
+  </div>
   }
   <ta-chat-composer
     [agentName]="store.agent()?.name ?? ''"

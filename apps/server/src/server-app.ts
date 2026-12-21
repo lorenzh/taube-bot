@@ -1,3 +1,4 @@
+import { startRoutines } from './routines';
 import { backupRoutes } from './backup';
 import { createPush } from '@taube-bot/push/server-domain';
 import { createPushRoutes } from '@taube-bot/push/server-api';
@@ -100,7 +101,20 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
+  const routines = startRoutines({
+    notify: rest.notify,
+    logger,
+    db,
+    clock,
+    guard,
+    agents: agents.service,
+    chat: chat.service,
+    runtime: chat.runtime,
+    turns,
+  });
+  void chat.ready.then(routines.start);
   const agentApi = startAgentApi({
+    routines: routines.command,
     notify: rest.notify,
     agents: agents.service,
     chat: chat.service,
@@ -114,7 +128,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
     clock,
     logger,
   });
-  return { agents, chat, agentApi, logins };
+  return { agents, chat, agentApi, logins, routines };
 }
 
 function startServices({ db, config, clock, logger, launcher }: ServerAppStart) {
@@ -151,7 +165,7 @@ export function startServerApp(start: ServerAppStart) {
   const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
   const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
   const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi, logins } = startAgentsAndChat({
+  const { agents, chat, agentApi, logins, routines } = startAgentsAndChat({
     ...shared,
     notify: push.notify,
     settings: settings.service,
@@ -171,6 +185,7 @@ export function startServerApp(start: ServerAppStart) {
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard, hasSubagent: chat.subagents.has }),
     [CHAT_PATH]: chat.routes,
+    '/api/routines': routines.routes,
     '/api/subagents': routesFor(chat.subagents, guard),
     [SETTINGS_API_PATH]: settings.routes,
     [VAULT_API_PATH]: vault.routes,

@@ -1,0 +1,42 @@
+<div class="space-y-4">
+  <label class="block text-sm"
+    >{{ 'routines.name' | transloco }}
+    <input class="block w-full min-h-11 border rounded-lg px-3 text-base" [(ngModel)]="name" />
+  </label>
+  <label class="block text-sm"
+    >{{ 'routines.schedule' | transloco }}
+    <input
+      class="block w-full min-h-11 border rounded-lg px-3 font-mono text-base"
+      [(ngModel)]="schedule"
+      (ngModelChange)="scheduleEdited.emit()"
+      aria-describedby="cron-hint"
+    />
+  </label>
+  <p id="cron-hint" class="text-muted-foreground text-sm">{{ 'routines.cronHint' | transloco }}</p>
+  <label class="block text-sm"
+    >{{ 'routines.prompt' | transloco }}
+    <textarea
+      class="block w-full min-h-32 border rounded-lg p-3 text-base"
+      [(ngModel)]="prompt"
+    ></textarea>
+  </label>
+  <ta-select-row [label]="'routines.notify' | transloco" [options]="notices()" [(value)]="notify" />
+  <ta-select-row
+    [label]="'routines.catchUp' | transloco"
+    [options]="missed()"
+    [(value)]="catchUp"
+  />
+  <label class="flex items-center gap-3 min-h-11"
+    ><input type="checkbox" class="size-5" [(ngModel)]="enabled" />{{ 'routines.active' | transloco
+    }}</label
+  >
+  @if (invalid()) {
+  <p role="alert" class="text-destructive">{{ 'routines.invalid' | transloco }}</p>
+  }
+  <button hlmBtn class="h-11" type="button" (click)="save()">
+    {{ 'routines.save' | transloco }}
+  </button>
+  <button hlmBtn variant="ghost" class="h-11" type="button" (click)="cancelled.emit()">
+    {{ 'routines.cancel' | transloco }}
+  </button>
+</div>

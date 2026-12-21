@@ -3,6 +3,7 @@
 export const de = {
   heading: 'Einstellungen',
   logins: 'Backend-Logins',
+  routines: 'Routinen',
   backup: {
     title: 'Datensicherung',
     pending: 'Seit Serverstart noch keine Sicherung',

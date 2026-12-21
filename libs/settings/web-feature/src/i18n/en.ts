@@ -6,6 +6,7 @@ import type { de } from './de';
 export const en: Messages<typeof de> = {
   heading: 'Settings',
   logins: 'Backend logins',
+  routines: 'Routines',
   backup: {
     title: 'Backup',
     pending: 'No backup since server startup',
