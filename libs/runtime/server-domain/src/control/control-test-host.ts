@@ -12,8 +12,11 @@ export interface HostCall {
 
 type Handler = (call: HostCall) => Response | Promise<Response>;
 
-/** How the next setup script of a kind ends: an exit code, or it hangs and ignores kills. */
-export type SetupBehaviour = number | 'hang';
+/**
+ * How the next setup script of a kind ends: an exit code; `hang`: it hangs and ignores
+ * kills; `until-kill`: it runs until the first kill and then exits with 143.
+ */
+export type SetupBehaviour = number | 'hang' | 'until-kill';
 
 export interface FakeHost {
   readonly handlers: Readonly<Record<string, Handler>>;
@@ -27,6 +30,12 @@ export interface FakeHost {
   onEnsure: (() => void) | undefined;
   /** The launcher's answer to the next `ensure` or `start`. */
   readonly failNext: { ensure?: LauncherErrorCode; start?: LauncherErrorCode };
+  /** The next this many `stop` calls fail with a Docker error; the container keeps running. */
+  stopFailures: number;
+  /** `stop` answers after this many milliseconds, and the container runs until then. */
+  stopDelayMs: number;
+  /** `start` is refused as over the memory budget while this many containers run. */
+  runningLimit: number | undefined;
   /** Sends a container event as Docker would. */
   emit(type: 'create' | 'start' | 'die' | 'oom', name: string): void;
   /** Ends the event stream; the server has to open it again. */
@@ -61,13 +70,20 @@ interface Container {
   running: boolean;
 }
 
-/** An exec stream: the lines, then the end, or with `hold` a process that never ends. */
-function execStream(name: string, chunks: readonly unknown[], hold: boolean) {
+/** Ends a held exec stream at its first kill; `undefined` for a process that ignores kills. */
+type OnKill = ((end: () => void) => void) | undefined;
+
+/** An exec stream: the lines, then the end, or with `hold` a process that runs on. */
+function execStream(name: string, chunks: readonly unknown[], hold: boolean, onKill?: OnKill) {
   const execId = `${name}.${randomUUID()}`;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       for (const chunk of [{ type: 'started', execId }, ...chunks]) controller.enqueue(line(chunk));
       if (!hold) controller.close();
+      onKill?.(() => {
+        controller.enqueue(line({ type: 'exit', exitCode: 143 }));
+        controller.close();
+      });
     },
   });
   return ndjson(body);
@@ -75,11 +91,14 @@ function execStream(name: string, chunks: readonly unknown[], hold: boolean) {
 
 const output = (data: string) => ({ type: 'output', stream: 'stdout', data });
 
-function execAnswer(host: FakeHost, name: string, request: ExecRequest) {
+function execAnswer(host: FakeHost, name: string, request: ExecRequest, onKill: OnKill) {
   const [command, argument] = request.argv;
   if (command === 'taube-bot-setup') {
     const behaviour = argument === 'agent' ? host.setup.agent : host.setup.global;
     if (behaviour === 'hang') return execStream(name, [output('installing\n')], true);
+    if (behaviour === 'until-kill') {
+      return execStream(name, [output('installing\n')], true, onKill);
+    }
     return execStream(
       name,
       [output(`setup ${argument}\n`), { type: 'exit', exitCode: behaviour }],
@@ -117,6 +136,19 @@ interface HostState {
   readonly setRunning: (name: string, running: boolean, type: 'start' | 'die') => void;
 }
 
+const runningCount = (containers: ReadonlyMap<string, Container>) =>
+  [...containers.values()].filter(({ running }) => running).length;
+
+async function stopHandler({ host, setRunning }: HostState, call: HostCall) {
+  if (host.stopDelayMs > 0) await Bun.sleep(host.stopDelayMs);
+  if (host.stopFailures > 0) {
+    host.stopFailures -= 1;
+    return failure('launcher.docker-failed', 500);
+  }
+  setRunning(nameOf(call), false, 'die');
+  return noContent();
+}
+
 /** The launcher's answer the test asked for, once. */
 function takeFailure(failNext: FakeHost['failNext'], operation: 'ensure' | 'start') {
   const code = failNext[operation];
@@ -124,7 +156,8 @@ function takeFailure(failNext: FakeHost['failNext'], operation: 'ensure' | 'star
   return code === undefined ? undefined : failure(code);
 }
 
-function lifecycleHandlers({ host, containers, setRunning }: HostState) {
+function lifecycleHandlers(state: HostState) {
+  const { host, containers, setRunning } = state;
   let created = 0;
   return {
     ensure(call: HostCall) {
@@ -142,13 +175,15 @@ function lifecycleHandlers({ host, containers, setRunning }: HostState) {
     start(call: HostCall) {
       const refused = takeFailure(host.failNext, 'start');
       if (refused !== undefined) return refused;
+      const limit = host.runningLimit;
+      const name = nameOf(call);
+      if (limit !== undefined && !host.isRunning(name) && runningCount(containers) >= limit) {
+        return failure('launcher.budget-exceeded');
+      }
       setRunning(nameOf(call), true, 'start');
       return noContent();
     },
-    stop(call: HostCall) {
-      setRunning(nameOf(call), false, 'die');
-      return noContent();
-    },
+    stop: (call: HostCall) => stopHandler(state, call),
     remove(call: HostCall) {
       setRunning(nameOf(call), false, 'die');
       containers.delete(nameOf(call));
@@ -171,16 +206,19 @@ function statusHandler(containers: ReadonlyMap<string, Container>) {
 }
 
 function execHandlers(host: FakeHost) {
+  const killed: (() => void)[] = [];
+  const onKill: OnKill = (end) => void killed.push(end);
   return {
     exec(call: HostCall) {
       const name = nameOf(call);
       if (!host.isRunning(name)) return failure('launcher.container-not-running');
       const request = call.body as ExecRequest;
       host.execs.push(request);
-      return execAnswer(host, name, request);
+      return execAnswer(host, name, request, onKill);
     },
     kill(call: HostCall) {
       host.kills.push((call.body as { signal: string }).signal);
+      for (const end of killed.splice(0)) end();
       return noContent();
     },
   };
@@ -193,6 +231,7 @@ export function createFakeHost(): FakeHost {
   const host: FakeHost = {
     ...{ execs: [], kills: [], setup: { global: 0, agent: 0 }, taubeConfigExit: 0 },
     ...{ onEnsure: undefined, failNext: {}, handlers, breakEvents: events.end },
+    ...{ stopFailures: 0, stopDelayMs: 0, runningLimit: undefined },
     emit: (type, name) =>
       events.send({ type, name, role: roleOf(name), time: '2026-12-21T09:30:00.000Z' }),
     crashQuietly(name) {

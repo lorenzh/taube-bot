@@ -16,6 +16,7 @@ import { removeContainer } from './delete-container';
 import { runEffects, type EffectEnv } from './effect-runner';
 import { createStartContexts, type StartContexts } from './start-contexts';
 import { createStartTracker } from './start-tracker';
+import { createStopLedger } from './stop-ledger';
 
 /**
  * Container control (spec §2, §3.3, §8.2): runs the state machine for every agent and
@@ -74,12 +75,20 @@ function starterOf({ deps, contexts, outputs, ...parts }: StarterParts): Starter
     contexts,
     setupRuns: deps.createSetupRuns(runner),
   });
-  return starter;
+  // The setup output belongs to the last start only (spec §2.2).
+  return {
+    ...starter,
+    start(agentId, startId) {
+      outputs.delete(agentId);
+      return starter.start(agentId, startId);
+    },
+  };
 }
 
 export function createContainerControl(deps: ControlDependencies): ContainerControl {
   const tracker = createStartTracker();
   const tokens = createContainerTokens(deps.repository);
+  const stops = createStopLedger();
   const contexts = createStartContexts();
   const outputs = new Map<AgentId, readonly string[]>();
   const supervisor = supervise(deps, (change) => {
@@ -87,9 +96,9 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
     deps.repository.saveStatus(change.agentId, change.status, lastActivityAt);
     runEffects(effectEnv, change.agentId, change.effects);
   });
-  const starter = starterOf({ deps, tracker, tokens, contexts, supervisor, outputs });
+  const starter = starterOf({ deps, tracker, stops, tokens, contexts, supervisor, outputs });
   const effectEnv: EffectEnv = {
-    ...{ deps, tracker, tokens, contexts, starter },
+    ...{ deps, tracker, stops, tokens, contexts, starter },
     mutex: createAgentMutex(deps.clock),
   };
   const events = containerEvents({ deps, tracker, dispatch: supervisor.dispatch });

@@ -9,8 +9,9 @@ import type { EffectEnv } from './effect-runner';
  * as removed, so a retry after a failure is safe.
  */
 export async function removeContainer(env: EffectEnv, agentId: AgentId): Promise<void> {
-  const { deps, contexts, tokens, tracker, mutex } = env;
+  const { deps, contexts, tokens, tracker, stops, mutex } = env;
   contexts.abort(agentId);
+  stops.takeFailed(agentId);
   tokens.revoke(agentId);
   tracker.serverStopped(agentId);
   const removed = await mutex.run(agentId, () => deps.launcher.remove(agentContainerName(agentId)));

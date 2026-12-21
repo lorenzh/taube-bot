@@ -3,6 +3,7 @@ import { useFakeLauncher, type FakeLauncher } from '@taube-bot/platform/launcher
 import type { ManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import { createHash } from 'node:crypto';
+import { STOP_ATTEMPTS } from './control.constants';
 import { createFakeHost, type FakeHost } from './control-test-host';
 import {
   createControlTest,
@@ -131,6 +132,39 @@ describe('container control: idle stop', () => {
 
     await waitFor(() => state(mira) === 'working', 'working again');
   });
+
+  it('§2.1: a stop that fails once is tried again; the next start ends with its die', async () => {
+    const mira = await ready();
+    host.stopFailures = 1;
+    clock.advance(20 * MINUTE);
+    await waitFor(() => !host.isRunning('agent-mira'), 'stop');
+
+    queueMessage(mira);
+    await waitFor(() => state(mira) === 'working', 'working again');
+    host.crashQuietly('agent-mira');
+    host.emit('die', 'agent-mira');
+
+    await waitFor(() => state(mira) === 'error', 'error');
+    expect(test.control.status(mira)).toMatchObject({ cause: 'container-exited' });
+  });
+
+  it('§2.1: a container whose stop keeps failing is stopped before its next start', async () => {
+    const mira = await ready();
+    host.stopFailures = STOP_ATTEMPTS;
+    clock.advance(20 * MINUTE);
+    await waitFor(() => count('stop') === STOP_ATTEMPTS, 'stop attempts');
+    await settle();
+    expect(host.isRunning('agent-mira')).toBe(true);
+    expect(state(mira)).toBe('stopped');
+
+    queueMessage(mira);
+    await waitFor(() => state(mira) === 'working', 'working again');
+    expect(count('stop')).toBe(STOP_ATTEMPTS + 1);
+    host.crashQuietly('agent-mira');
+    host.emit('die', 'agent-mira');
+
+    await waitFor(() => state(mira) === 'error', 'error');
+  });
 });
 
 describe('container control: unexpected end', () => {
@@ -209,5 +243,24 @@ describe('container control: slots', () => {
       lifecycle.indexOf('ensure:agent-lena'),
     );
     expect(state(mira)).toBe('ready');
+  });
+
+  it('§8.4: the next container starts only once the evicted one has stopped', async () => {
+    const [mira, otto] = [await ready('Mira'), await working('Otto')];
+    host.stopDelayMs = 300;
+    host.runningLimit = 2;
+    const lena = test.createAgent('Lena');
+    test.control.dispatch(mira, {
+      type: 'subagentStarted',
+      subagent: TaubeSessionId.parse('sub-1'),
+    });
+    queueMessage(lena);
+    await settle();
+
+    test.control.dispatch(otto, { type: 'turnEnded', nextEntry: null });
+
+    await waitFor(() => state(lena) === 'working' || state(lena) === 'error', 'lena started');
+    expect(state(lena)).toBe('working');
+    expect(host.isRunning('agent-otto')).toBe(false);
   });
 });

@@ -22,7 +22,9 @@ export interface StartTracker {
   onEvent(agentId: AgentId, type: LauncherEventType): Exited | undefined;
   /**
    * The launcher's view after the event stream was down: a container that no longer runs
-   * ended while nobody listened; one that runs has started.
+   * ended while nobody listened; one that runs has started. The launcher's `status` does not
+   * say whether Docker killed the container for memory, so such an end has the cause
+   * `container-exited`, also after an OOM that happened while the stream was down.
    */
   reconcile(agentId: AgentId, running: boolean): Exited | undefined;
   /** Agents whose container the server started and has not stopped. */

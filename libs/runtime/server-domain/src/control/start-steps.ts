@@ -13,10 +13,12 @@ import type { ControlDependencies } from './control-dependencies';
 import type { ContainerTokens } from './container-tokens';
 import type { ReportedPhase, StartContext } from './start-contexts';
 import type { StartTracker } from './start-tracker';
+import type { StopLedger } from './stop-ledger';
 
 export interface StartEnv {
   readonly deps: ControlDependencies;
   readonly tracker: StartTracker;
+  readonly stops: StopLedger;
   readonly tokens: ContainerTokens;
   readonly setupRuns: SetupRuns;
   /** Reports the phase while the start is still the agent's current one. */
@@ -71,11 +73,26 @@ function ensureRequest({ agentId, config, memoryPerContainerMib }: StartContext)
 }
 
 /**
+ * A container whose last stop failed may still run, and starting a running container sends
+ * no `start` event, so its `die` would find no start: it stops first (spec §2.1).
+ */
+async function stopLeftover({ deps, stops }: StartEnv, context: StartContext) {
+  if (!stops.takeFailed(context.agentId)) return true;
+  const stopped = await deps.launcher.stop(context.name);
+  if (stopped.ok || stopped.code === LAUNCHER_ERROR.containerNotRunning) return true;
+  if (stopped.code === LAUNCHER_ERROR.containerNotFound) return true;
+  stops.markFailed(context.agentId);
+  return false;
+}
+
+/**
  * Creates the container, or a new one when image, Claude token, limits or template changed
  * (spec §3.3). The launcher refuses to replace one that still runs, so that one stops first.
  */
-export const ensureContainer: StartStep = async ({ deps, tracker }, context) => {
+export const ensureContainer: StartStep = async (env, context) => {
+  const { deps, tracker } = env;
   const { launcher, repository } = deps;
+  if (!(await stopLeftover(env, context))) return 'container';
   const request = ensureRequest(context);
   let ensured = await launcher.ensure(context.name, request);
   if (!ensured.ok && ensured.code === LAUNCHER_ERROR.containerRunning) {
@@ -89,7 +106,10 @@ export const ensureContainer: StartStep = async ({ deps, tracker }, context) => 
   return undefined;
 };
 
-export const startContainer: StartStep = async ({ deps, tracker, progress }, context) => {
+/** Waits for the stops of other agents, an eviction for this start too (spec §8.4). */
+export const startContainer: StartStep = async ({ deps, tracker, stops, progress }, context) => {
+  await stops.othersStopped(context.agentId, context.signal);
+  if (context.signal.aborted) return undefined;
   tracker.expectStart(context.agentId, context.startId);
   const started = await deps.launcher.start(context.name);
   if (!started.ok) {
@@ -115,6 +135,7 @@ export const runSetup: StartStep = async ({ setupRuns, progress }, context) => {
     imageId: '',
     containerId: context.containerId ?? '',
     globalScript: context.config.globalSetupScript,
+    signal: context.signal,
   });
   return result.ok ? undefined : setupCause(context, result.code);
 };

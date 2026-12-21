@@ -33,7 +33,8 @@ export function createContainerSetupRunner(env: SetupRunnerEnv): SetupRunner {
         { signal: AbortSignal.any([signal, context.signal]), outputLines: SETUP_OUTPUT_LINES },
       );
       if (!result.ok) throw new Error(`setup script could not run: ${result.code}`);
-      env.onOutput(agentId, result.value.output);
+      // A start the server ended (a stop, a delete) keeps no output.
+      if (!context.signal.aborted) env.onOutput(agentId, result.value.output);
       return { exitCode: result.value.exitCode };
     },
   };

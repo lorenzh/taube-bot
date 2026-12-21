@@ -34,3 +34,9 @@ export const SETUP_OUTPUT_LINES = 200;
 
 /** A longer output line is cut, so output without line breaks stays bounded. */
 export const OUTPUT_LINE_MAX_CHARS = 4096;
+
+/**
+ * Attempts of a stop before the server gives up; a container still running after them is
+ * stopped before its next start (spec §2.1).
+ */
+export const STOP_ATTEMPTS = 3;

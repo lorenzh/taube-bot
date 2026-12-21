@@ -1,6 +1,6 @@
 import type { RuntimeRepository } from '@taube-bot/runtime/server-data';
 import type { AgentId } from '@taube-bot/shared/contracts';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { TOKEN_PATH } from './control.constants';
 
 const TOKEN_BYTES = 32;
@@ -27,6 +27,12 @@ export interface ContainerTokens {
 
 const sha256 = (token: string) => createHash('sha256').update(token).digest('hex');
 
+/** Compares two hex SHA-256 hashes in constant time. */
+function sameHash(stored: string, given: string): boolean {
+  const [a, b] = [Buffer.from(stored, 'hex'), Buffer.from(given, 'hex')];
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function createContainerTokens(repository: RuntimeRepository): ContainerTokens {
   return {
     issue(agentId) {
@@ -35,6 +41,13 @@ export function createContainerTokens(repository: RuntimeRepository): ContainerT
       return token;
     },
     revoke: (agentId) => repository.saveTokenHash(agentId, null),
-    verify: (token) => repository.findByTokenHash(sha256(token))?.agentId,
+    // The lookup goes by the SHA-256 of the token, so its timing says nothing about the token
+    // itself; the hash is compared in constant time once more all the same.
+    verify(token) {
+      const hash = sha256(token);
+      const row = repository.findByTokenHash(hash);
+      if (row?.tokenHash == null || !sameHash(row.tokenHash, hash)) return undefined;
+      return row.agentId;
+    },
   };
 }
