@@ -1,0 +1,5 @@
+{
+  // Bun resolves the path aliases of tsconfig.base.json only through a tsconfig.json.
+  "extends": "../../tsconfig.base.json",
+  "files": []
+}
