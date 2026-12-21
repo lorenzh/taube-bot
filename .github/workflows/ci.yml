@@ -42,3 +42,4 @@ jobs:
       - run: bun nx e2e web-e2e
         env:
           CI: 'true'
+          ADAPTER_COMPOSE: '1'

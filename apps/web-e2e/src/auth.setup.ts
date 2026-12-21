@@ -7,6 +7,7 @@ import { addAuthenticator, exportCredentials } from './support/webauthn';
 test('§11.4: the first owner registers a passkey with the setup token', async ({ page }) => {
   const authenticator = await addAuthenticator(page);
   await page.goto('/');
+  await expect(page).toHaveURL(/\/(?:setup|login)$/);
   // A server that stays up between local runs has its owner already; its passkey was kept.
   test.skip(page.url().endsWith('/login'), 'the server already has an owner from an earlier run');
   await expect(page).toHaveURL(/\/setup$/);
