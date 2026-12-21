@@ -68,7 +68,6 @@ function requestAbort(control: TurnControl, agentId: AgentId, reason: 'user' | '
 
 function onEffect(control: TurnControl, agentId: AgentId, effect: ChatEffect) {
   if (effect.type === 'runNextTurn') {
-    if (control.deleting.has(agentId)) return;
     void control.turns.schedule(agentId, () => runNext(control, agentId));
     return;
   }

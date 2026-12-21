@@ -10,7 +10,9 @@ import { cancelGrace, stopsRun } from './stop-run';
 /** The kind of the agent's next due entry, which the state machine needs at a turn's end. */
 export function nextEntryOf(deps: ChatDependencies, agentId: AgentId): NextEntry {
   const now = deps.clock.now().toISOString();
-  return deps.queue.listWaiting(agentId).find(({ dueAt }) => dueAt <= now)?.kind ?? null;
+  // Entries come in the order they fall due: the first one is due, or none is.
+  const [first] = deps.queue.waitingPage(agentId, 1).entries;
+  return first !== undefined && first.dueAt <= now ? first.kind : null;
 }
 
 /**

@@ -42,6 +42,9 @@ async function run(control: TurnControl, turn: ActiveTurn) {
  */
 export async function runNext(control: TurnControl, agentId: AgentId): Promise<void> {
   const { deps, turns } = control;
+  // Checked here, not when the effect arrives: a turn scheduled before the delete began
+  // still waits in the agent's chain and must not claim an entry now.
+  if (control.deleting.has(agentId)) return;
   const entry = deps.queue.claimNext(agentId, { containerRunning: true });
   if (entry === undefined) {
     if (!hasSentEntry(deps, agentId)) {

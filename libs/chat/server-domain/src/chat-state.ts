@@ -34,18 +34,18 @@ export function chatState(
   agent: ChatAgent,
 ): ChatState {
   const session = openSession(deps, agent);
-  const allWaiting = deps.queue.listWaiting(agent.id);
-  const waiting = allWaiting.slice(0, CHAT_STATE_WAITING_MAX).map(toWaiting);
+  // Only the first entries are read; the rest are counted (spec §11.1).
+  const waiting = deps.queue.waitingPage(agent.id, CHAT_STATE_WAITING_MAX);
   const sent = deps.queue.listSent().find((entry) => entry.agentId === agent.id);
   const runningRequestId = turns.active(agent.id)?.entry.requestId ?? sent?.requestId ?? null;
-  const busy = waiting.length > 0 || runningRequestId !== null;
+  const busy = waiting.total > 0 || runningRequestId !== null;
   return {
     agentId: agent.id,
     paused: session !== undefined && !busy && isPaused(deps, agent, session),
     chatSessionId: session?.id ?? null,
     runningRequestId,
-    waiting,
-    waitingTotal: allWaiting.length,
+    waiting: waiting.entries.map(toWaiting),
+    waitingTotal: waiting.total,
     containersAvailable: deps.containersAvailable(),
   };
 }

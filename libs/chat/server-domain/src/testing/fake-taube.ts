@@ -28,10 +28,13 @@ export interface FakeTaubeOptions {
   /** `sessions stop` fails this many times; `true` always. */
   stopFails?: boolean | number;
   /**
-   * The next this many dispatches register their run, but the receipt is lost on its way back
-   * (`launcher-client.interrupted`); a replay with the same request ID gets it.
+   * The next this many dispatch answers are lost on their way back
+   * (`launcher-client.interrupted`), replays included; the first registers its run, and a
+   * replay with the same request ID gets that receipt once an answer comes through.
    */
   loseReceipts?: number;
+  /** Dispatches fail with exit 1 and this stderr, e.g. `taube: request_start_uncertain: …`. */
+  dispatchStderr?: string;
 }
 
 type Call = { op: string; sessionId?: string; requestId?: string; prompt?: string };
@@ -59,8 +62,8 @@ const REQUEST_ID_CONFLICT = {
  */
 function named(fake: Fake, requestId: string, job: string, start: () => DispatchReceipt) {
   const known = fake.receipts.get(requestId);
-  if (known !== undefined) return known.job === job ? ok(known.receipt) : REQUEST_ID_CONFLICT;
-  const receipt = start();
+  if (known !== undefined && known.job !== job) return REQUEST_ID_CONFLICT;
+  const receipt = known?.receipt ?? start();
   fake.receipts.set(requestId, { job, receipt });
   if (fake.lostReceipts < (fake.options.loseReceipts ?? 0)) {
     fake.lostReceipts += 1;
@@ -83,6 +86,14 @@ function dispatchCalls(fake: Fake) {
     async dispatchNew({ requestId, prompt, target }) {
       calls.push({ op: 'dispatchNew', requestId, prompt });
       if (options.dispatchFailure !== undefined) return failure(options.dispatchFailure);
+      if (options.dispatchStderr !== undefined) {
+        return {
+          ok: false,
+          code: TAUBE_ERROR.commandFailed,
+          exitCode: 1,
+          stderr: options.dispatchStderr,
+        };
+      }
       const job = JSON.stringify({ prompt, target });
       return named(fake, requestId, job, () => ({
         sessionId: store.register(requestId, prompt).id,

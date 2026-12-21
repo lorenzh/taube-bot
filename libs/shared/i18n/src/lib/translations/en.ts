@@ -81,6 +81,8 @@ export const en: Messages<typeof de> = {
       'setup-timed-out': 'The setup script ran longer than 15 minutes.',
     },
     chat: {
+      'dispatch-uncertain':
+        'It is unclear whether the agent received this message. Check the answer, then send it again if needed.',
       'agent-deleting': 'This agent is being deleted and takes no new messages.',
       'turn-failed': 'This answer broke off because of an error on the server.',
       'stop-failed': 'The agent could not be stopped cleanly; the answer ends here.',

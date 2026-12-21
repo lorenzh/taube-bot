@@ -11,6 +11,11 @@ export const CHAT_ERROR = {
   noTurnRunning: 'chat.no-turn-running',
   /** Taube or the launcher refused the dispatch of the turn. */
   dispatchFailed: 'chat.dispatch-failed',
+  /**
+   * The dispatch failed in a way that leaves open whether Taube started the run (receipt
+   * lost twice, `request_start_uncertain`, `request_id_conflict`); no second run is started.
+   */
+  dispatchUncertain: 'chat.dispatch-uncertain',
   /** Taube reported the run of the turn as failed. */
   runFailed: 'chat.run-failed',
   /** The end of the run could not be read; the turn is closed without its answer. */

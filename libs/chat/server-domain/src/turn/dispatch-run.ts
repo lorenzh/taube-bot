@@ -20,7 +20,10 @@ export interface RunRequest {
   readonly taubeRequestId: RequestId;
 }
 
-type DispatchError = typeof CHAT_ERROR.dispatchFailed | typeof CHAT_ERROR.sessionModeMissing;
+export type DispatchError =
+  | typeof CHAT_ERROR.dispatchFailed
+  | typeof CHAT_ERROR.dispatchUncertain
+  | typeof CHAT_ERROR.sessionModeMissing;
 
 const startIdOf = (status: ContainerStatus) =>
   status.state === 'ready' || status.state === 'working' ? status.startId : null;
@@ -44,6 +47,34 @@ const AMBIGUOUS = new Set<string>([
   LAUNCHER_CLIENT_ERROR.invalidResponse,
   TAUBE_ERROR.invalidOutput,
 ]);
+
+/** Taube's codes for a request ID whose first attempt it cannot rule out (parallel jobs). */
+const UNCERTAIN_STDERR = ['request_start_uncertain', 'request_id_conflict'];
+
+type Receipt = Awaited<ReturnType<ChatDependencies['taube']['dispatchNew']>>;
+
+/**
+ * Whether a run may exist after the failed dispatch: the replay was lost as well, or Taube
+ * says the request ID may already have started a run. A second run must not start then.
+ */
+function mayHaveStarted(receipt: Receipt & { ok: false }): boolean {
+  if (AMBIGUOUS.has(receipt.code)) return true;
+  const stderr = 'stderr' in receipt ? receipt.stderr : '';
+  return UNCERTAIN_STDERR.some((code) => stderr.includes(code));
+}
+
+/** Sends the dispatch, and once more with the same request ID when its receipt was lost. */
+async function sendWithReplay(deps: ChatDependencies, agent: ChatAgent, request: RunRequest) {
+  const pending = send(deps, agent, request);
+  if (pending === undefined) return undefined;
+  const receipt = await pending;
+  if (receipt.ok || !AMBIGUOUS.has(receipt.code)) return receipt;
+  deps.logger.warn('the receipt of a dispatch was lost; replaying it', {
+    agentId: agent.id,
+    code: receipt.code,
+  });
+  return (await send(deps, agent, request)) ?? receipt;
+}
 
 function send(deps: ChatDependencies, agent: ChatAgent, request: RunRequest) {
   const common = { agentId: agent.id, requestId: request.taubeRequestId, prompt: request.prompt };
@@ -75,21 +106,13 @@ export async function dispatchRun(
     ended: false,
     createdAt: deps.clock.now().toISOString(),
   });
-  const pending = send(deps, agent, request);
-  if (pending === undefined) return err(CHAT_ERROR.sessionModeMissing);
   turn.dispatching = true;
-  let receipt = await pending;
-  if (!receipt.ok && AMBIGUOUS.has(receipt.code)) {
-    deps.logger.warn('the receipt of a dispatch was lost; replaying it', {
-      agentId: agent.id,
-      code: receipt.code,
-    });
-    receipt = (await send(deps, agent, request)) ?? receipt;
-  }
+  const receipt = await sendWithReplay(deps, agent, request);
   turn.dispatching = false;
+  if (receipt === undefined) return err(CHAT_ERROR.sessionModeMissing);
   if (!receipt.ok) {
     deps.logger.warn('dispatching a turn failed', { agentId: agent.id, code: receipt.code });
-    return err(CHAT_ERROR.dispatchFailed);
+    return err(mayHaveStarted(receipt) ? CHAT_ERROR.dispatchUncertain : CHAT_ERROR.dispatchFailed);
   }
   const { sessionId } = receipt.value;
   deps.sessions.attachRun(request.taubeRequestId, sessionId);

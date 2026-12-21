@@ -82,6 +82,8 @@ export const de = {
       'setup-timed-out': 'Das Setup-Skript lief länger als 15 Minuten.',
     },
     chat: {
+      'dispatch-uncertain':
+        'Unklar, ob der Agent diese Nachricht erhalten hat. Prüfe die Antwort und sende sie bei Bedarf erneut.',
       'agent-deleting': 'Dieser Agent wird gerade gelöscht und nimmt keine Nachrichten mehr an.',
       'turn-failed': 'Diese Antwort brach wegen eines Fehlers auf dem Server ab.',
       'stop-failed': 'Der Agent ließ sich nicht sauber stoppen; die Antwort endet hier.',

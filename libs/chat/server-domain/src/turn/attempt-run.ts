@@ -1,10 +1,10 @@
-import type { CHAT_ERROR } from '@taube-bot/chat/contracts';
+import { CHAT_ERROR } from '@taube-bot/chat/contracts';
 import type { RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import type { ChatAgent, ChatDependencies } from '../chat-dependencies';
 import { LOAD_UNSUPPORTED, PREVIOUS_RUN_WAIT_MS } from '../chat.constants';
 import type { ActiveTurn } from './active-turns';
 import { boundedSignal } from './bounded-signal';
-import { dispatchRun } from './dispatch-run';
+import { dispatchRun, type DispatchError } from './dispatch-run';
 import { followRun, type RunEnd } from './follow-run';
 import { composePrompt } from './prompt';
 import type { SessionPlan } from './session-plan';
@@ -16,7 +16,7 @@ export interface TurnOutcome {
   readonly chatSessionId: number;
   readonly sessionId?: TaubeSessionId;
   readonly end?: RunEnd;
-  readonly errorCode?: typeof CHAT_ERROR.dispatchFailed | typeof CHAT_ERROR.sessionModeMissing;
+  readonly errorCode?: DispatchError;
 }
 
 export type Attempt = { readonly continueFailed: true } | { readonly outcome: TurnOutcome };
@@ -78,8 +78,10 @@ export async function attemptRun(deps: ChatDependencies, input: AttemptInput): P
   // Aborted before anything was sent: no run to start.
   if (turn.abortReason !== undefined) return { outcome: { chatSessionId } };
   const run = await dispatchAndFollow(deps, input);
+  // Only a dispatch Taube refused falls back to a new session; one that may have started a
+  // run fails the turn, so no second run starts beside it and the user can send again.
   if (!run.ok) {
-    return continuing
+    return continuing && run.code === CHAT_ERROR.dispatchFailed
       ? { continueFailed: true }
       : { outcome: { chatSessionId, errorCode: run.code } };
   }

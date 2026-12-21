@@ -99,6 +99,53 @@ describe('lost dispatch receipts', () => {
     expect(notices(test)).toEqual([]);
   });
 
+  it('§10.2: a receipt lost twice fails the turn visibly and starts no second run', async () => {
+    test = setupChat({ taube: { loseReceipts: 2 } });
+
+    const requestId = send(test, 'Hello');
+    await until(() => answers(test).length === 1);
+
+    expect(opsOf(test, 'dispatchNew')).toMatchObject([{ requestId }, { requestId }]);
+    expect(test.fake.runs.size).toBe(1);
+    expect(answers(test)).toMatchObject([
+      { status: 'failed', errorCode: CHAT_ERROR.dispatchUncertain },
+    ]);
+    expect(test.queue.findByRequestId(requestId)?.status).toBe('failed');
+  });
+
+  it('§10.2: a follow-up Taube calls request_start_uncertain does not fall back to a new session', async () => {
+    test = setupChat();
+    send(test, 'First');
+    await answer(test, 'run-1', 'One.');
+    test.fake.taube.dispatchFollowUp = async () => ({
+      ok: false,
+      code: 'taube.command-failed',
+      exitCode: 1,
+      stderr: 'taube: request_start_uncertain: check the session record',
+    });
+
+    const second = send(test, 'Second');
+    await until(() => answers(test).length === 2);
+
+    expect(opsOf(test, 'dispatchNew')).toHaveLength(1);
+    expect(notices(test)).toEqual([]);
+    expect(answers(test).at(-1)).toMatchObject({
+      status: 'failed',
+      errorCode: CHAT_ERROR.dispatchUncertain,
+    });
+    expect(test.queue.findByRequestId(second)?.status).toBe('failed');
+  });
+
+  it('§10.2: a request ID conflict fails a new session instead of starting another run', async () => {
+    test = setupChat({ taube: { dispatchStderr: 'taube: request_id_conflict: another job' } });
+
+    send(test, 'Hello');
+    await until(() => answers(test).length === 1);
+
+    expect(answers(test)).toMatchObject([{ errorCode: CHAT_ERROR.dispatchUncertain }]);
+    expect(test.fake.runs.size).toBe(0);
+  });
+
   it('§10.2: the fake answers like Taube: same job, same receipt; another job, a conflict', async () => {
     test = setupChat();
     const call = { agentId: AGENT, requestId: 'job-1', target: { backend: 'codex' } } as const;
@@ -213,6 +260,21 @@ describe('sessions and deletes', () => {
 
     expect(opsOf(test, 'dispatchFollowUp')).toMatchObject([{ requestId: waiting }]);
     expect(opsOf(test, 'dispatchNew').at(-1)).toMatchObject({ requestId: fresh });
+  });
+
+  it('§9.1: a turn scheduled before the delete began claims no entry after it', async () => {
+    test = setupChat();
+    send(test, 'First');
+    await until(() => test.fake.run('run-1')?.watchers.length === 1);
+    const waiting = send(test, 'Second');
+    test.chat.onRuntimeEffect(AGENT, { type: 'runNextTurn' });
+
+    test.chat.onAgentDeleted(AGENT);
+    await until(() => answers(test).length === 1);
+    await Bun.sleep(5);
+
+    expect(test.queue.findByRequestId(waiting)?.status).toBe('waiting');
+    expect(test.fake.runs.size).toBe(1);
   });
 
   it('§9.1: once the delete began the chat takes no message and runs no turn', async () => {
