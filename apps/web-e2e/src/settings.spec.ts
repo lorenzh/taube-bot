@@ -51,3 +51,14 @@ test('§11.3: design "Dunkel" stays after a reload and applies before the app re
   await expect(html).toHaveClass(/\bdark\b/);
   await expect(page.locator('body')).not.toHaveCSS('background-color', LIGHT_BACKGROUND);
 });
+
+test('§11.3: the sheet overlay is no popover, so it stays below position-fixed elements', async ({
+  page,
+}) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /^Design/ }).click();
+  await expect(page.getByRole('dialog').getByRole('radio').first()).toBeVisible();
+
+  await expect(page.locator('.cdk-overlay-popover')).toHaveCount(0);
+  await expect(page.locator('.cdk-overlay-pane').first()).toBeAttached();
+});

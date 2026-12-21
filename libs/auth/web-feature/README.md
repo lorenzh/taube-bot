@@ -14,8 +14,9 @@ texts. It connects `auth-web-data-access` to `auth-web-ui`.
 
 ## Public API
 
-`authRoutes`, `signedInGuard`, `loginGuard`, `setupGuard`, `provideSignedOutRedirect`,
-`PasskeySettings`, `DeviceSettings`.
+`authRoutes`, `signedInGuard`, `loginGuard`, `setupGuard`, `provideSignedOutRedirect`.
+The entry `@taube-bot/auth/web-feature/settings` holds `PasskeySettings` and `DeviceSettings`; it is
+separate so that the lazy settings page, not the initial bundle, carries them.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DeviceSettings, PasskeySettings } from '@taube-bot/auth/web-feature';
+import { DeviceSettings, PasskeySettings } from '@taube-bot/auth/web-feature/settings';
 import { LanguageStore, type Theme, THEMES, ThemeStore } from '@taube-bot/settings/web-data-access';
 import { type Language, LANGUAGES } from '@taube-bot/shared/contracts';
 import { translateOptions } from '@taube-bot/shared/i18n';

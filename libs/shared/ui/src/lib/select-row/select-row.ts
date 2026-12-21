@@ -12,6 +12,7 @@ import { MAX_OPTIONS_WITHOUT_SEARCH } from './select-row.constants';
 /**
  * A choice from fixed values (E75): a row with label, current value and `›`.
  * A tap opens a bottom sheet with the options; a choice applies at once and closes it.
+ * Any lazy route that uses it must provide `provideSpartanHlm()` (`@taube-bot/shared/helm/utils/overlay`).
  * Its own texts come from the keys `selectRow.*` of `@taube-bot/shared/i18n`.
  */
 @Component({
