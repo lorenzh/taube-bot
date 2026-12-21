@@ -5,6 +5,7 @@ import { ok, type RequestId } from '@taube-bot/shared/contracts';
 import type { ChatTaube } from '../chat-dependencies';
 import { pushStream } from './async-lines';
 import {
+  refusal,
   alreadyEnded,
   notFound,
   queuedFollowUp,
@@ -26,6 +27,7 @@ import {
 export type { FakeRun } from './fake-runs';
 
 export interface FakeTaubeOptions {
+  authRequired?: boolean;
   /** The adapter cannot load native sessions: follow-ups fail like `load_unsupported`. */
   loadFails?: boolean;
   /** Dispatches answer with this launcher failure. */
@@ -82,6 +84,7 @@ function dispatchCalls(fake: Fake) {
   return {
     async dispatchNew({ requestId, prompt, target }) {
       calls.push({ op: 'dispatchNew', requestId, prompt });
+      if (options.authRequired) return refusal('Authentication required.', 'auth_required');
       if (options.dispatchFailure !== undefined) return failure(options.dispatchFailure);
       if (options.dispatchRefusal !== undefined)
         return UNCERTAIN_FAILURES[options.dispatchRefusal]();

@@ -5,6 +5,18 @@ import type { de } from './de';
 // language fails the type check.
 export const en: Messages<typeof de> = {
   heading: 'Settings',
+  push: {
+    title: 'Push on this device',
+    hint: 'Language and formats are stored with the subscription.',
+    finished: 'Agent finished and messages',
+    routines: 'Routines',
+    approvals: 'Approvals',
+    errors: 'Errors',
+    logins: 'Logins',
+    warning: 'No device receives push notifications for proposals and vault requests.',
+    unsupported: 'Push is unavailable in this browser.',
+    error: 'Could not update push. Check the connection and permissions.',
+  },
   vault: 'Vault',
   audit: 'Audit',
   areas: {

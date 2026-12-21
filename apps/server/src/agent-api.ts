@@ -1,4 +1,6 @@
 import type { Proposals } from '@taube-bot/agents/server-domain';
+import type { PushNotify } from '@taube-bot/push/server-domain';
+import { agentNotifications, observedVault } from './push';
 import type { Subagents } from '@taube-bot/subagents/server-domain';
 import { createAgentApiRoutes } from '@taube-bot/agent-api/server-api';
 import { createAgentApiService } from '@taube-bot/agent-api/server-domain';
@@ -16,6 +18,7 @@ import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
   submitProposal: Proposals['submit'];
+  readonly notify: PushNotify;
   subagents?: Subagents['summary'];
   readonly agents: AgentsService;
   readonly chat: Pick<ChatService, 'page'>;
@@ -69,15 +72,12 @@ export function startAgentApi(start: AgentApiStart): Hono {
     chat,
     queue,
     statusOf: runtime.status,
-    vault: vault.service?.agent,
+    vault: observedVault(vault.service, (id) =>
+      agentNotifications(agents, start.notify)(id, 'vault'),
+    ),
     vaultRunner: startVaultRunner(start),
     queries: vault.queries,
-    // The push domain does not exist yet: a notification is logged, without its text.
-    notify: ({ agentId, text }) =>
-      logger.info('agent notification not pushed: no push domain', {
-        agentId,
-        characters: text.length,
-      }),
+    notify: ({ agentName, text }) => start.notify({ kind: 'notify', agentName, text }),
     clock,
     logger,
   });

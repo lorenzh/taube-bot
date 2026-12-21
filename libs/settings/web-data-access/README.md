@@ -12,6 +12,8 @@ Settings of this device in `localStorage` (spec §11.3): design, language, displ
 - Entry `/formats`: `FormatSettingsStore`, signal `settings`, the `FormatSettings` for the format functions of `shared/util`. It is separate because the format functions bring date-fns, about 70 kB, which the initial bundle must not carry.
 - Entry `/server`: `ServerSettingsStore`, `ServerSettingsLive`, `ServerSettingsApi`, `SETTINGS_SESSION_CHECK`. A separate entry, so the lazy settings route carries it and the initial bundle does not.
 
+PushSettings in the server entry point synchronizes subscriptions and display preferences with the authenticated push API.
+
 ## Tests
 
 `bun nx test settings-web-data-access`: Vitest specs for the parsing, the stores, the API client and the live connection (fake socket).
