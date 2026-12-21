@@ -1,0 +1,103 @@
+// Texts of the agent list and the chat, in German. Registered as the Transloco scope `chat`,
+// so keys read `chat.send`. Error texts live in the root translations.
+export const de = {
+  list: {
+    heading: 'Agents',
+    loading: 'Agents werden geladen …',
+    reload: 'Neu laden',
+    containersUnavailable:
+      'Dieser Server startet keine Container. Nachrichten warten in der Queue, bis ein Launcher läuft.',
+    subagents: '{{count}} Sub-Agents laufen',
+  },
+  mode: {
+    orchestrator: 'Orchestrator',
+    self: 'arbeitet selbst',
+  },
+  status: {
+    stopped: 'gestoppt',
+    starting: 'Container startet',
+    setup: 'Setup läuft',
+    ready: 'bereit',
+    working: 'arbeitet',
+    workingSubagents: 'arbeitet · {{count}} Sub-Agents laufen',
+    subagents: '{{count}} Sub-Agents laufen',
+    error: 'Fehler: {{cause}}',
+  },
+  cause: {
+    container: 'Der Container ließ sich nicht starten.',
+    'container-exited': 'Der Container hat sich beendet.',
+    memory: 'Dem Container ging der Speicher aus.',
+    'taube-config': 'Die Taube-Konfiguration ließ sich nicht schreiben.',
+    'setup-global': 'Das globale Setup ist fehlgeschlagen.',
+    'setup-agent': 'Das Setup des Agents ist fehlgeschlagen.',
+    'login-missing': 'Der Login des Backends fehlt.',
+    'session-mode-missing': 'Der Sitzungsmodus für Grok fehlt.',
+  },
+  start: {
+    title: 'Container startet',
+    phase: {
+      'waiting-for-slot': 'Wartet auf einen freien Platz',
+      creating: 'Container wird angelegt',
+      'container-starting': 'Container startet',
+      'taube-config': 'Taube-Konfiguration',
+      'setup-global': 'Globales Setup läuft',
+      'setup-agent': 'Setup des Agents läuft',
+    },
+    waiting: 'Deine Nachricht wartet in der Queue und geht los, sobald der Container bereit ist.',
+  },
+  containerError: {
+    title: 'Der Container ist ausgefallen',
+    output: 'Ausgabe des Setups',
+  },
+  retry: 'Erneut versuchen',
+  dismiss: 'Schließen',
+  tools: {
+    summary: '{{count}} Werkzeugaufrufe',
+    more: '+{{count}} weitere',
+  },
+  kind: {
+    routine: 'Routine',
+    subagent: 'Rückmeldung Sub-Agents',
+  },
+  abort: {
+    user: 'abgebrochen',
+    'time-limit': 'abgebrochen (Zeitlimit)',
+    'container-exited': 'abgebrochen (Container beendet)',
+    memory: 'abgebrochen (zu wenig Speicher)',
+    unknown: 'abgebrochen',
+  },
+  history: {
+    older: 'Ältere Nachrichten laden',
+    newSession: 'Neue Session',
+    empty: 'Noch keine Nachrichten.',
+    nextNew: 'Die nächste Nachricht beginnt eine neue Session.',
+  },
+  waiting: {
+    state: 'wartet',
+    discard: 'Verwerfen',
+    more: '+{{count}} weitere',
+  },
+  pause: {
+    since: 'Pause · {{when}}',
+    question: 'Wie soll es weitergehen?',
+    continue: 'Fortsetzen',
+    continueHint: 'Gleiche Session: der Agent kennt den ganzen bisherigen Verlauf.',
+    new: 'Neu beginnen',
+    newHint: 'Neue Session mit den letzten Nachrichten als Übergabe.',
+  },
+  composer: {
+    label: 'Nachricht an {{name}}',
+    send: 'Senden',
+    stop: 'Stopp',
+    tooLong: 'Die Nachricht darf höchstens {{max}} KiB lang sein.',
+    offline: 'Du bist offline. Senden geht erst wieder, wenn die Verbindung steht.',
+    deleting: 'Dieser Agent wird gelöscht und nimmt keine Nachrichten mehr an.',
+  },
+  page: {
+    back: 'Zurück zur Agent-Liste',
+    menu: 'Chat-Menü',
+    newSession: 'Neue Session beginnen',
+    loading: 'Chat wird geladen …',
+    reload: 'Neu laden',
+  },
+} as const;

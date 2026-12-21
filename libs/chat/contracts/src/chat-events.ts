@@ -2,7 +2,7 @@ import { QueueStatus } from '@taube-bot/queue/contracts';
 import { AgentId, RequestId } from '@taube-bot/shared/contracts';
 import * as z from 'zod';
 import { CHAT_EVENT_TEXT_MAX_CHARS } from './chat.constants';
-import { ChatMessage, ChatSessionId } from './chat-message';
+import { ChatContainer, ChatMessage, ChatSessionId } from './chat-message';
 
 const EventText = z.string().max(CHAT_EVENT_TEXT_MAX_CHARS);
 
@@ -33,6 +33,8 @@ export const CHAT_EVENTS = {
     chatSessionId: ChatSessionId,
     state: z.enum(['running', 'ended']),
   }),
+  /** The agent's container changed its state or phase (spec §2.1). */
+  'chat.container': z.object({ agentId: AgentId, container: ChatContainer }),
   /** A queue entry of the chat changed: it waits, its turn was sent, or it was discarded. */
   'chat.entry': z.object({ agentId: AgentId, requestId: RequestId, status: QueueStatus }),
 } as const;

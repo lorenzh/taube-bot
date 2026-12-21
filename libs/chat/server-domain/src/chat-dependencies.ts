@@ -21,6 +21,8 @@ export type ChatAgent = Pick<
 export interface ChatRuntime {
   status(agentId: AgentId): ContainerStatus;
   dispatch(agentId: AgentId, event: ContainerEvent): void;
+  /** The last lines of the agent's last setup script (spec §2.2). */
+  setupOutput(agentId: AgentId): readonly string[];
 }
 
 /** The Taube calls of a main-agent turn and of the restart reconcile (spec §2.4, §10.2). */

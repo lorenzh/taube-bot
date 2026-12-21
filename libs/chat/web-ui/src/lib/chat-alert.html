@@ -1,0 +1,19 @@
+<div
+  role="alert"
+  class="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2 text-sm dark:border-red-900 dark:bg-red-950/40"
+  data-testid="chat-alert"
+>
+  <p class="flex-1">{{ code() | errorMessage }}</p>
+  @if (!permanent()) {
+  <button
+    type="button"
+    hlmBtn
+    variant="ghost"
+    class="h-11"
+    data-testid="dismiss-alert"
+    (click)="dismissed.emit()"
+  >
+    {{ 'chat.dismiss' | transloco }}
+  </button>
+  }
+</div>

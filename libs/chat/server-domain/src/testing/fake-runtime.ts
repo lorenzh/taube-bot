@@ -12,7 +12,9 @@ export function createFakeRuntime(initial: ContainerStatus) {
   const statuses = new Map<AgentId, ContainerStatus>();
   const events: { agentId: AgentId; event: ContainerEvent }[] = [];
   let onEffect: (agentId: AgentId, effect: ChatEffect) => void = () => undefined;
+  const setupOutputs = new Map<AgentId, readonly string[]>();
   const runtime: ChatRuntime = {
+    setupOutput: (agentId) => setupOutputs.get(agentId) ?? [],
     status: (agentId) => statuses.get(agentId) ?? initial,
     dispatch(agentId, event) {
       events.push({ agentId, event });
@@ -29,6 +31,7 @@ export function createFakeRuntime(initial: ContainerStatus) {
     runtime,
     events,
     statuses,
+    setupOutputs,
     connect(handler: (agentId: AgentId, effect: ChatEffect) => void) {
       onEffect = handler;
     },

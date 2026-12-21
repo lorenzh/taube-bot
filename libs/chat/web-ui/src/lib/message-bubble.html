@@ -1,0 +1,9 @@
+@let msg = message(); @switch (msg.role) { @case ('user') {
+<ta-user-message [message]="msg" [time]="time()" />
+} @case ('agent') {
+<ta-agent-answer [message]="msg" [time]="time()" [canRetry]="canRetry()" (retry)="retry.emit()" />
+} @default {
+<p class="text-muted-foreground text-center text-sm" data-testid="notice">
+  {{ msg.errorCode ?? '' | errorMessage }} {{ msg.text }}
+</p>
+} }

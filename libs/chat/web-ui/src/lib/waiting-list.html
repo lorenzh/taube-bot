@@ -1,0 +1,30 @@
+@if (entries().length > 0) {
+<ul class="flex flex-col items-end gap-2" data-testid="waiting-list">
+  @for (entry of entries(); track entry.requestId) {
+  <li class="flex max-w-[85%] flex-col items-end gap-1" data-testid="waiting">
+    <div
+      class="bg-muted rounded-2xl rounded-br-sm border border-dashed px-3.5 py-2.5 text-[15px] leading-[22px] break-words whitespace-pre-wrap"
+    >
+      {{ entry.content }}
+    </div>
+    <div class="text-muted-foreground flex items-center gap-1 text-xs">
+      <span data-testid="waiting-state">{{ 'chat.waiting.state' | transloco }}</span>
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        class="h-11"
+        data-testid="discard"
+        (click)="discard.emit(entry.requestId)"
+      >
+        {{ 'chat.waiting.discard' | transloco }}
+      </button>
+    </div>
+  </li>
+  } @if (more() > 0) {
+  <li class="text-muted-foreground text-xs" data-testid="waiting-more">
+    {{ 'chat.waiting.more' | transloco: { count: more() } }}
+  </li>
+  }
+</ul>
+}
