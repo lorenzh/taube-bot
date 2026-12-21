@@ -47,7 +47,7 @@
   <a routerLink="/logins" class="underline">{{'chat.settings.logins'|transloco}}</a>
 </p>
 @if(confirming()){
-<p role="alert">{{'chat.settings.confirmText' | transloco: {backend: names[draft.backend]}}}</p>
+<p role="alert">{{'chat.settings.confirmText' | transloco: {backend: names[draft.backend]} }}</p>
 <div class="flex flex-wrap gap-2">
   <button
     hlmBtn
