@@ -20,6 +20,11 @@ export interface SetupInput {
   readonly containerId: string;
   /** Content of `DATA/global/setup.sh` as the server rendered it. */
   readonly globalScript: string;
+  /**
+   * The start's signal: once it aborts, a script that waits for the slot is dropped and the
+   * run ends with `setup-failed` at once. A script that runs gets the abort from its runner.
+   */
+  readonly signal?: AbortSignal;
 }
 
 export interface SetupReport {
@@ -54,10 +59,20 @@ function scriptDigest(deps: SetupDependencies, input: SetupInput, kind: SetupKin
 
 type Slot = (key: typeof ONLY_SLOT, task: () => Promise<void>) => Promise<void>;
 
-/** Resolves with the script's outcome, which can come before the slot is free again. */
+/**
+ * Resolves with the script's outcome, which can come before the slot is free again. An abort
+ * while the script waits for the slot resolves at once, and the script never runs.
+ */
 function runScript(deps: SetupDependencies, slot: Slot, input: SetupInput, kind: SetupKind) {
+  const { agentId, signal } = input;
   return new Promise<ScriptOutcome>((report) => {
-    void slot(ONLY_SLOT, () => runInSlot(deps, { agentId: input.agentId, kind, report }));
+    const dropped = () => report(AGENTS_ERROR.setupFailed);
+    signal?.addEventListener('abort', dropped, { once: true });
+    void slot(ONLY_SLOT, async () => {
+      signal?.removeEventListener('abort', dropped);
+      if (signal?.aborted === true) return;
+      await runInSlot(deps, { agentId, kind, report });
+    });
   });
 }
 
@@ -88,6 +103,7 @@ export function createSetupRuns(deps: SetupDependencies): SetupRuns {
     async run(input) {
       const ran: SetupKind[] = [];
       for (const kind of SETUP_KINDS) {
+        if (input.signal?.aborted === true) return err(AGENTS_ERROR.setupFailed);
         const result = await runChanged(deps, slot, input, kind);
         if (!result.ok) return result;
         if (result.value) ran.push(kind);
