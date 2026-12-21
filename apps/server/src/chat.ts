@@ -79,5 +79,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
     },
   });
   late.runtime = runtime;
+  // The restart reconcile (spec §2.4): the containers first, then the chat's sent turns.
+  void service.reconcile(runtime.reconcile());
   return { service, runtime, routes: createChatRoutes({ service, guard }) };
 }

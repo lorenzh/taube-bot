@@ -18,8 +18,13 @@ export interface LauncherEvents {
   close(): void;
 }
 
-function pause(clock: Clock, ms: number, signal: AbortSignal): Promise<void> {
+/** Waits `ms` on the clock; settles at once once `signal` aborted, also before the call. */
+export function pause(clock: Clock, ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
     const timer = clock.setTimer(resolve, ms);
     signal.addEventListener('abort', () => (timer.cancel(), resolve()), { once: true });
   });

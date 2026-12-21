@@ -3,6 +3,7 @@ import type {
   ContainerEffect,
   ContainerEvent,
   ContainerStatus,
+  StartId,
 } from '@taube-bot/runtime/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { createAgentTimers, type AgentTimers } from './agent-timers';
@@ -46,15 +47,23 @@ export interface ContainerSupervisor {
   reevaluate(): void;
   /**
    * Records an agent's status and last activity from the database after a server restart
-   * (spec §2.4); it dispatches nothing. Call `reevaluate` once every agent is restored: it
-   * runs the idle check and hands out slots.
+   * (spec §2.4); it dispatches nothing. `lastStartId` is the start that last got a container,
+   * kept after it stopped, so no new start repeats its ID. Call `reevaluate` once every agent
+   * is restored: it runs the idle check and hands out slots.
    */
-  restore(agentId: AgentId, status: ContainerStatus, lastActivityAt: Date | null): void;
+  restore(agentId: AgentId, stored: StoredAgent): void;
   /**
    * Drops a deleted agent: its status, its place in the slot queue and its timers. It emits
    * no `stopContainer`; the container control stops the agent's container itself.
    */
   forget(agentId: AgentId): void;
+}
+
+/** What the database keeps of an agent for the restart (spec §2.4). */
+export interface StoredAgent {
+  readonly status: ContainerStatus;
+  readonly lastActivityAt: Date | null;
+  readonly lastStartId: StartId | null;
 }
 
 const STOPPED: ContainerStatus = { state: 'stopped' };
@@ -113,9 +122,10 @@ function registry({ statuses, slots, timers, idle, startIds, admit, clock }: Reg
   return {
     // Only records: a slot or an idle stop decided before every agent is back could hand
     // out a slot or a start ID that a later restored agent still holds.
-    restore(agentId: AgentId, status: ContainerStatus, lastActivityAt: Date | null) {
+    restore(agentId: AgentId, { status, lastActivityAt, lastStartId }: StoredAgent) {
       statuses.set(agentId, status);
       startIds.seen(status);
+      if (lastStartId !== null) startIds.seenId(lastStartId);
       if (status.state === 'starting' && status.phase === 'waiting-for-slot') {
         slots.request(agentId);
       }
