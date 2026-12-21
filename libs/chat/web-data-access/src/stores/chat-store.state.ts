@@ -6,6 +6,8 @@ import type { AgentId, RequestId } from '@taube-bot/shared/contracts';
 export interface StreamedAnswer {
   readonly requestId: RequestId;
   readonly text: string;
+  /** A delta did not fit: the text has a hole and stays as it is until the saved message. */
+  readonly truncated: boolean;
 }
 
 export type ChatPhase = 'idle' | 'loading' | 'ready' | 'failed';
@@ -27,6 +29,8 @@ export interface ChatStoreState {
   readonly actionFailure: string | null;
   /** A message is on its way to the server. */
   readonly sending: boolean;
+  /** The failed answer whose prompt "Erneut versuchen" already sent again. */
+  readonly retriedRequestId: RequestId | null;
 }
 
 export const INITIAL_CHAT_STATE: ChatStoreState = {
@@ -40,4 +44,5 @@ export const INITIAL_CHAT_STATE: ChatStoreState = {
   answer: null,
   actionFailure: null,
   sending: false,
+  retriedRequestId: null,
 };

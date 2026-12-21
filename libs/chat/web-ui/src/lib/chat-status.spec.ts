@@ -137,6 +137,16 @@ describe('ContainerError', () => {
     expect(output.querySelector('b')).toBeNull();
   });
 
+  it('§2.2: shows the setup output without terminal colour and cursor codes', async () => {
+    const esc = String.fromCharCode(0x1b);
+    const { root } = await render({
+      output: [`${esc}[31mnpm ERR!${esc}[0m not found`, 'next line'],
+    });
+
+    const output = byTestId(root, 'setup-output')[0];
+    expect(output?.querySelector('pre')?.textContent).toBe('npm ERR! not found\nnext line');
+  });
+
   it('§2.2: shows no output section when the setup printed nothing', async () => {
     const { root } = await render({ output: [] });
 
@@ -170,6 +180,14 @@ describe('ChatTimeline', () => {
     const streamed = byTestId(root, 'streamed-answer')[0];
     expect(streamed?.textContent?.trim()).toBe('<i>partial</i>');
     expect(streamed?.querySelector('i')).toBeNull();
+  });
+
+  it('§11.1: is a log that a screen reader announces politely', async () => {
+    const { root } = await render();
+
+    const log = root.querySelector('ta-chat-timeline');
+    expect(log?.getAttribute('role')).toBe('log');
+    expect(log?.getAttribute('aria-live')).toBe('polite');
   });
 
   it('§11.1: hides the button for older messages when the history starts here', async () => {

@@ -4,7 +4,8 @@ import type { EntityState } from '@ngrx/signals/entities';
 import type { ChatMessage, SendMode } from '@taube-bot/chat/contracts';
 import type { RequestId } from '@taube-bot/shared/contracts';
 import { ChatApi } from '../api/chat-api';
-import { runAction, sendMessage } from './chat-action-runner';
+import { retryFailedAnswer, runAction, sendMessage } from './chat-action-runner';
+import type { RetryTarget } from './retry-target';
 import type { ChatStoreState } from './chat-store.state';
 
 /**
@@ -25,7 +26,10 @@ export function withChatActions() {
       },
       async discard(requestId: RequestId): Promise<void> {
         const done = await runAction(store, (agentId) => api.discard(agentId, requestId));
-        if (done) void store.refreshState();
+        if (!done) return;
+        // A discarded retry leaves the failed answer as the newest again.
+        patchState(store, { retriedRequestId: null });
+        void store.refreshState();
       },
       stop: () => runAction(store, (agentId) => api.stop(agentId)),
       async newSession(): Promise<void> {
@@ -33,8 +37,8 @@ export function withChatActions() {
         if (done) void store.refreshState();
       },
       retryContainer: () => runAction(store, (agentId) => api.retryContainer(agentId)),
-      /** Sends the prompt of a failed answer again (`RetryTarget.content`) as a new message. */
-      retryFailed: (content: string) => sendMessage(store, api, content, 'continue'),
+      /** Sends the prompt of a failed answer again as a new message, once per failed answer. */
+      retryFailed: (target: RetryTarget) => retryFailedAnswer(store, api, target),
     })),
   );
 }

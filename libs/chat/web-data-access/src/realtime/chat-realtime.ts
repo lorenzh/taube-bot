@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { CHAT_EVENTS } from '@taube-bot/chat/contracts';
 import { REALTIME_PATH, type RealtimeEvent } from '@taube-bot/platform/realtime/contracts';
 import {
@@ -27,6 +27,12 @@ export type ChatEventData<Type extends ChatRealtimeEvent['type']> = Extract<
 export type ChatStreamItem =
   { readonly kind: 'event'; readonly event: ChatRealtimeEvent } | { readonly kind: 'resync' };
 
+/**
+ * How long the socket stays open after its last listener left. Going from the list to a chat
+ * (or back) swaps the page, so the listener of one page leaves just before the next arrives.
+ */
+export const CHAT_SOCKET_GRACE_MS = 5000;
+
 /** Lets a spec replace the browser's `WebSocket`. */
 export const CHAT_SOCKET_FACTORY = new InjectionToken<(url: string) => RealtimeSocket>(
   'CHAT_SOCKET_FACTORY',
@@ -39,10 +45,12 @@ interface Listener {
 }
 
 /**
- * The app's one WebSocket (spec §11.5). It opens with the first listener and closes with the
- * last, so nothing connects while no chat page is open. Events arrive checked against
- * `CHAT_EVENTS`; every listener also gets a `resync` once the connection is up, because
- * events before it are not replayed. The app provides it in the lazy route of the chat pages,
+ * The app's one WebSocket (spec §11.5). It opens with the first listener and closes
+ * `CHAT_SOCKET_GRACE_MS` after the last, so nothing connects while no chat page is open and
+ * a move between two chat pages keeps it. Events arrive checked against `CHAT_EVENTS`.
+ * Events before the connection are not replayed, so a listener that was there when it came
+ * up gets a `resync`; one that joins an open connection gets none, because it loads its
+ * state after it subscribed, and every event since then reaches it. The app provides it in the lazy route of the chat pages,
  * next to `CHAT_SESSION`, so the realtime code stays out of the initial bundle.
  */
 @Injectable()
@@ -52,19 +60,31 @@ export class ChatRealtime {
   private readonly socketFactory = inject(CHAT_SOCKET_FACTORY, { optional: true });
   private readonly listeners = new Set<Listener>();
   private client: RealtimeClient | undefined;
+  private closeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop());
+  }
 
   readonly status = signal<RealtimeStatus>('stopped');
   readonly events$ = new Observable<ChatStreamItem>((subscriber) => this.attach(subscriber));
 
   private attach(subscriber: Subscriber<ChatStreamItem>): () => void {
-    const listener: Listener = { subscriber, synced: false };
+    clearTimeout(this.closeTimer);
+    // On an open connection the listener's own load, which follows its subscription, is current.
+    const listener: Listener = { subscriber, synced: this.status() === 'open' };
     this.listeners.add(listener);
-    if (this.listeners.size === 1) this.start();
-    else if (this.status() === 'open') this.sync(listener);
+    if (this.client === undefined) this.start();
     return () => {
       this.listeners.delete(listener);
-      if (this.listeners.size === 0) this.stop();
+      if (this.listeners.size === 0) {
+        this.closeTimer = setTimeout(() => this.stopIfIdle(), CHAT_SOCKET_GRACE_MS);
+      }
     };
+  }
+
+  private stopIfIdle(): void {
+    if (this.listeners.size === 0) this.stop();
   }
 
   private start(): void {
@@ -82,6 +102,7 @@ export class ChatRealtime {
   }
 
   private stop(): void {
+    clearTimeout(this.closeTimer);
     this.client?.stop();
     this.client = undefined;
     this.status.set('stopped');

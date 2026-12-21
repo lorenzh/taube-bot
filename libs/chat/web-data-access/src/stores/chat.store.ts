@@ -26,7 +26,7 @@ const byId = (a: ChatMessage, b: ChatMessage) => a.id - b.id;
 export const ChatStore = signalStore(
   withEntities<ChatMessage>(),
   withState<ChatStoreState>(INITIAL_CHAT_STATE),
-  withComputed(({ entities, chat, actionFailure }) => {
+  withComputed(({ entities, chat, actionFailure, retriedRequestId }) => {
     const messages = computed(() => [...entities()].sort(byId));
     return {
       messages,
@@ -40,7 +40,7 @@ export const ChatStore = signalStore(
       startsNewSession: computed(() => chat() !== null && chat()?.chatSessionId === null),
       deleting: computed(() => actionFailure() === CHAT_ERROR.agentDeleting),
       /** The failed answer "Erneut versuchen" sends again, with the text that was sent. */
-      retryTarget: computed(() => retryTargetOf(messages(), chat())),
+      retryTarget: computed(() => retryTargetOf(messages(), chat(), retriedRequestId())),
     };
   }),
   withStateRefresh(),

@@ -101,7 +101,7 @@ export class ChatThread {
 
   protected retryFailed(): void {
     const target = this.retryTarget();
-    if (target !== null) void this.store.retryFailed(target.content);
+    if (target !== null) void this.store.retryFailed(target);
   }
 
   protected async retryContainer(): Promise<void> {

@@ -99,7 +99,7 @@ describe('ChatStore', () => {
     expect(store.answer()?.text).toBe('Hello');
     await push('chat.delta', delta('Hi', true));
 
-    expect(store.answer()).toEqual({ requestId: 'req-9', text: 'Hi' });
+    expect(store.answer()).toEqual({ requestId: 'req-9', text: 'Hi', truncated: false });
   });
 
   it('§9.4: stops growing the streamed text at the size the server stores', async () => {
@@ -110,6 +110,21 @@ describe('ChatStore', () => {
     await push('chat.delta', delta('more'));
 
     expect(store.answer()?.text).toHaveLength(CHAT_TEXT_MAX_CHARS);
+    expect(store.answer()?.truncated).toBe(true);
+  });
+
+  it('§9.4: takes no later delta of an answer after one was dropped, until the saved message', async () => {
+    const { store, push } = setupChatStore();
+    await store.open(AGENT_ID);
+    await push('chat.delta', delta('x'.repeat(CHAT_TEXT_MAX_CHARS - 2)));
+    await push('chat.delta', delta('too long for the rest'));
+
+    await push('chat.delta', delta('ab'));
+    await push('chat.delta', delta('restart', true));
+
+    expect(store.answer()?.text).toBe('x'.repeat(CHAT_TEXT_MAX_CHARS - 2));
+    await push('chat.delta', delta('Other', false, 'req-10'));
+    expect(store.answer()).toEqual({ requestId: 'req-10', text: 'Other', truncated: false });
   });
 
   it('§9.4: replaces the streamed answer with the stored message', async () => {
@@ -242,7 +257,7 @@ describe('ChatStore', () => {
     expect(store.chat()?.setupOutput).toEqual(['npm: not found']);
   });
 
-  it('§11.5: replaces the history with the newest page after a resync', async () => {
+  it('§11.5: reads the history again after a resync and keeps what is already loaded', async () => {
     const { api, store, stream, history } = setupChatStore();
     history(3);
     await store.open(AGENT_ID);
@@ -252,5 +267,87 @@ describe('ChatStore', () => {
     await settle();
 
     expect(store.messages().map(({ id }) => id)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('§11.5: keeps the older pages the reader loaded when a resync brings the newest page', async () => {
+    const { api, store, stream, history } = setupChatStore();
+    history(120);
+    await store.open(AGENT_ID);
+    await store.loadOlder();
+    api.history.push(message(121), message(122));
+
+    stream.next({ kind: 'resync' });
+    await settle();
+
+    expect(store.messages().map(({ id }) => id)).toEqual(
+      Array.from({ length: 102 }, (_, i) => i + 21),
+    );
+    expect(store.nextBefore()).toBe(21);
+  });
+
+  it('§11.5: replaces the history when more than a page came since, so no hole is left', async () => {
+    const { api, store, stream, history } = setupChatStore();
+    history(60);
+    await store.open(AGENT_ID);
+    api.history.push(...Array.from({ length: 60 }, (_, i) => message(61 + i)));
+
+    stream.next({ kind: 'resync' });
+    await settle();
+
+    expect(store.messages().map(({ id }) => id)[0]).toBe(71);
+    expect(store.messages()).toHaveLength(50);
+    expect(store.nextBefore()).toBe(71);
+  });
+
+  it('§9.4: drops a streamed answer that is not the running turn when the state is read again', async () => {
+    const { api, store, stream, push } = setupChatStore();
+    await store.open(AGENT_ID);
+    await push('chat.delta', delta('Partial'));
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
+
+    stream.next({ kind: 'resync' });
+    await settle();
+    expect(store.answer()?.text).toBe('Partial');
+
+    // The turn ended while the socket was away: its end event is lost for good.
+    api.states.set(AGENT_ID, chatState({ runningRequestId: null }));
+    stream.next({ kind: 'resync' });
+    await settle();
+
+    expect(store.answer()).toBeNull();
+  });
+
+  it('§9.4: drops the streamed answer of an ended turn when a queue event reads the state', async () => {
+    const { api, store, push } = setupChatStore();
+    await store.open(AGENT_ID);
+    await push('chat.delta', delta('Partial'));
+
+    await push('chat.entry', { agentId: AGENT_ID, requestId: 'req-9', status: 'done' });
+
+    expect(api.callsOf('state')).toHaveLength(2);
+    expect(store.answer()).toBeNull();
+  });
+
+  it('§11.5: ignores a loaded message when another agent was opened meanwhile', async () => {
+    const { api, store, push, history } = setupChatStore();
+    api.agentList = [agent(), agent(OTHER_AGENT_ID, 'Coder')];
+    api.states.set(OTHER_AGENT_ID, chatState({ agentId: OTHER_AGENT_ID }));
+    history(2);
+    await store.open(AGENT_ID);
+    const release = api.hold('message');
+    api.history.push(message(3, { text: 'Long text of the first agent' }));
+
+    const arrival = push('chat.message', {
+      message: message(3),
+      textOmitted: true,
+      toolsOmitted: false,
+    });
+    await store.open(OTHER_AGENT_ID);
+    release();
+    await arrival;
+    await settle();
+
+    expect(store.agentId()).toBe(OTHER_AGENT_ID);
+    expect(store.messages()).toHaveLength(0);
   });
 });

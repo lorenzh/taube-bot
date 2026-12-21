@@ -5,12 +5,18 @@ import type { StreamedAnswer } from './chat-store.state';
 type Delta = ChatEventData<'chat.delta'>;
 
 /**
- * The answer after one delta (spec §9.4). `reset` or another request starts the text over;
- * the text never grows past what the server stores, the saved message replaces it anyway.
+ * The answer after one delta (spec §9.4). `reset` or another request starts the text over.
+ * The text never grows past what the server stores; the first delta that does not fit is
+ * dropped and ends the stream of that answer: a later, shorter delta would put its piece
+ * behind a hole, so nothing after the drop is taken and the saved message replaces the text.
  */
 export function applyDelta(current: StreamedAnswer | null, delta: Delta): StreamedAnswer {
   const { requestId, append, reset } = delta;
-  const base = reset || current?.requestId !== requestId ? '' : (current?.text ?? '');
-  const text = base.length + append.length > CHAT_TEXT_MAX_CHARS ? base : base + append;
-  return { requestId, text };
+  const same = current?.requestId === requestId;
+  if (current !== null && same && current.truncated) return current;
+  const base = same && !reset ? (current?.text ?? '') : '';
+  if (base.length + append.length > CHAT_TEXT_MAX_CHARS) {
+    return { requestId, text: base, truncated: true };
+  }
+  return { requestId, text: base + append, truncated: false };
 }

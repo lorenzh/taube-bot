@@ -15,6 +15,8 @@ import { TimelineRow } from './timeline-row';
   selector: 'ta-chat-timeline',
   imports: [HlmButton, TimelineRow, TranslocoPipe],
   templateUrl: './chat-timeline.html',
+  // A log that the screen reader announces politely: new messages, not the whole history.
+  host: { role: 'log', 'aria-live': 'polite' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatTimeline {

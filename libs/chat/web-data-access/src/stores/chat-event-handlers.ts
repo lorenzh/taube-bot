@@ -29,7 +29,10 @@ async function onMessage(
   api: ChatApi,
   { message, textOmitted, toolsOmitted }: ChatEventData<'chat.message'>,
 ): Promise<void> {
+  const agentId = store.agentId();
   const full = textOmitted || toolsOmitted ? await api.message(message.agentId, message.id) : null;
+  // The user may have opened another agent while the message loaded.
+  if (store.agentId() !== agentId) return;
   if (full?.ok === false) return void store.resync();
   const stored = full === null ? message : full.value;
   patchState(store, setEntity(stored));

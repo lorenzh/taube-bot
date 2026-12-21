@@ -85,6 +85,16 @@ describe('MessageBubble', () => {
     expect(byTestId(root, 'turn-error')[0]?.dataset['kind']).toBe('uncertain');
   });
 
+  it('§10.4: offers "Erneut versuchen" for the newest unclear dispatch, as the comment says', async () => {
+    const { root } = await render({
+      message: message(1, { status: 'failed', errorCode: 'chat.dispatch-uncertain' }),
+      canRetry: true,
+    });
+
+    expect(byTestId(root, 'turn-error')[0]?.dataset['kind']).toBe('uncertain');
+    expect(byTestId(root, 'retry-turn')).toHaveLength(1);
+  });
+
   it('§9.4: shows a notice through its code', async () => {
     const { root } = await render({
       message: message(1, { role: 'notice', kind: null, text: '', errorCode: 'chat.stop-failed' }),

@@ -102,7 +102,6 @@ export const WaitingEntry = z.object({
 });
 export type WaitingEntry = z.infer<typeof WaitingEntry>;
 
-/** What the chat shows above the input field (spec §9.4, §11.1). */
 /**
  * What the chat shows of the agent's container (spec §2.1): the state with its sub-phase or
  * cause, and the sub-agents that run beside it.
@@ -120,6 +119,7 @@ export const ChatContainer = z.object({
 });
 export type ChatContainer = z.infer<typeof ChatContainer>;
 
+/** What the chat shows above the input field (spec §9.4, §11.1). */
 export const ChatState = z.object({
   agentId: AgentId,
   /** After a pause the app offers "Fortsetzen" and "Neu beginnen". */

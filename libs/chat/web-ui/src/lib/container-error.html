@@ -18,14 +18,14 @@
   >
     {{ 'chat.retry' | transloco }}
   </button>
-  @if (setupOutput().length > 0) {
+  @if (lines().length > 0) {
   <details data-testid="setup-output">
     <summary class="flex min-h-11 cursor-pointer items-center text-sm">
       {{ 'chat.containerError.output' | transloco }}
     </summary>
     <pre class="bg-muted max-h-60 overflow-auto rounded-lg p-2 font-mono text-xs">
 {{
-      setupOutput().join('\n')
+      lines().join('\n')
     }}</pre>
   </details>
   }

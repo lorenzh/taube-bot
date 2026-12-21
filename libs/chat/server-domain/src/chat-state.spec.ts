@@ -178,6 +178,18 @@ describe('chat state', () => {
     expect(test.chat.state(AGENT)).toMatchObject({ ok: true, value: { setupOutput: [] } });
   });
 
+  it('§2.2: a crashed container shows its cause but not the output of the setup that worked', () => {
+    test = setupChat({
+      status: { state: 'error', cause: 'container-exited', during: 'run', nextAttempt: null },
+    });
+    test.runtime.setupOutputs.set(AGENT, ['npm notice synthetic success']);
+
+    expect(test.chat.state(AGENT)).toMatchObject({
+      ok: true,
+      value: { container: { state: 'error', during: 'run' }, setupOutput: [] },
+    });
+  });
+
   it('§2.1: "Erneut versuchen" sends the retry event to the container control', () => {
     test = setupChat({
       status: { state: 'error', cause: 'container-exited', during: 'run', nextAttempt: null },

@@ -7,7 +7,8 @@ import { ErrorMessagePipe } from '@taube-bot/shared/i18n';
 /**
  * Why an answer failed (spec §11.1): the reason and, for the newest failed answer, "Erneut
  * versuchen". When it is unclear whether the agent got the message (`chat.dispatch-uncertain`)
- * the card warns instead; sending again is then the user's call.
+ * the card is a warning, not an error, but keeps "Erneut versuchen": the agent may have the
+ * message already, so sending it again is the user's call, and the text says so.
  */
 @Component({
   selector: 'ta-turn-error',

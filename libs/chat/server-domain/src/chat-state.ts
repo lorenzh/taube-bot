@@ -32,9 +32,13 @@ function openSession(deps: ChatDependencies, agent: ChatAgent) {
   return open ? latest : undefined;
 }
 
-/** The output belongs to the failed start; it is of no use while the container works. */
+/**
+ * The output belongs to a failed start. A crash of a running container (`during: 'run'`)
+ * leaves the output of an earlier, successful setup, which says nothing about the crash.
+ */
 function setupOutputOf(deps: ChatDependencies, agent: ChatAgent, container: ChatContainer) {
-  return container.state === 'error' ? [...deps.runtime.setupOutput(agent.id)] : [];
+  const failedStart = container.state === 'error' && container.during === 'start';
+  return failedStart ? [...deps.runtime.setupOutput(agent.id)] : [];
 }
 
 /** What the chat shows above the input field (spec §9.4, §11.1). */

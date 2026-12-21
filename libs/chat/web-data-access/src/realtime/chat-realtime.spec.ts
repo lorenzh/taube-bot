@@ -3,7 +3,12 @@ import { REALTIME_CLOSE } from '@taube-bot/platform/realtime/contracts';
 import type { Subscription } from 'rxjs';
 import { FakeSocket } from '../testing/fake-socket';
 import { AGENT_ID, request } from '../testing/fixtures';
-import { ChatRealtime, CHAT_SOCKET_FACTORY, type ChatStreamItem } from './chat-realtime';
+import {
+  CHAT_SOCKET_FACTORY,
+  CHAT_SOCKET_GRACE_MS,
+  ChatRealtime,
+  type ChatStreamItem,
+} from './chat-realtime';
 import { CHAT_SESSION } from './chat-session';
 
 function setup() {
@@ -47,7 +52,8 @@ describe('ChatRealtime', () => {
     expect(sockets).toHaveLength(0);
   });
 
-  it('§11.5: opens the socket for the first listener and closes it with the last', () => {
+  it('§11.5: opens the socket for the first listener and closes it after the last one left', () => {
+    vi.useFakeTimers();
     const { sockets, listen, realtime } = setup();
 
     const first = listen();
@@ -55,10 +61,46 @@ describe('ChatRealtime', () => {
     first.subscription.unsubscribe();
     expect(sockets[0]?.closed).toBe(false);
     second.subscription.unsubscribe();
+    vi.advanceTimersByTime(CHAT_SOCKET_GRACE_MS - 1);
+    expect(sockets[0]?.closed).toBe(false);
+    vi.advanceTimersByTime(1);
 
     expect(sockets).toHaveLength(1);
     expect(sockets[0]?.closed).toBe(true);
     expect(realtime.status()).toBe('stopped');
+    vi.useRealTimers();
+  });
+
+  it('§11.5: keeps the socket when the next page listens within the grace period', () => {
+    vi.useFakeTimers();
+    const { sockets, listen, realtime } = setup();
+    const list = listen();
+    sockets[0]?.hello();
+
+    list.subscription.unsubscribe();
+    vi.advanceTimersByTime(CHAT_SOCKET_GRACE_MS - 1);
+    const chat = listen();
+    vi.advanceTimersByTime(CHAT_SOCKET_GRACE_MS * 2);
+
+    expect(sockets).toHaveLength(1);
+    expect(sockets[0]?.closed).toBe(false);
+    expect(realtime.status()).toBe('open');
+    sockets[0]?.push('chat.turn', turn);
+    expect(chat.items.at(-1)).toMatchObject({ kind: 'event' });
+    vi.useRealTimers();
+  });
+
+  it('§11.5: opens a new socket when a listener comes after the grace period', () => {
+    vi.useFakeTimers();
+    const { sockets, listen } = setup();
+    listen().subscription.unsubscribe();
+
+    vi.advanceTimersByTime(CHAT_SOCKET_GRACE_MS);
+    listen();
+
+    expect(sockets).toHaveLength(2);
+    expect(sockets[0]?.closed).toBe(true);
+    vi.useRealTimers();
   });
 
   it('§11.5: asks every listener to load its state once the connection is up', () => {
@@ -71,14 +113,26 @@ describe('ChatRealtime', () => {
     expect(realtime.status()).toBe('open');
   });
 
-  it('§11.5: tells a listener that joins an open connection to load its state', () => {
+  it('§11.5: does not ask a listener that joins an open connection to load again', () => {
     const { sockets, listen } = setup();
     listen();
     sockets[0]?.hello();
 
     const late = listen();
+    sockets[0]?.push('chat.turn', turn);
 
-    expect(late.items).toEqual([{ kind: 'resync' }]);
+    // It loads its own state after it subscribed; only the events after that reach it.
+    expect(late.items).toEqual([expect.objectContaining({ kind: 'event' })]);
+  });
+
+  it('§11.5: asks a listener that joins while the connection is still coming up once it is up', () => {
+    const { sockets, listen } = setup();
+    listen();
+
+    const early = listen();
+    sockets[0]?.hello();
+
+    expect(early.items).toEqual([{ kind: 'resync' }]);
   });
 
   it('§11.5: hands on a checked event with branded IDs to every listener', () => {

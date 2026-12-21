@@ -1,4 +1,5 @@
 import { CHAT_ERROR } from '@taube-bot/chat/contracts';
+import type { RetryTarget } from './retry-target';
 import { setupChatStore, settle } from '../testing/chat-store-setup';
 import { AGENT_ID, message, request } from '../testing/fixtures';
 
@@ -92,7 +93,7 @@ describe('ChatStore actions', () => {
     await store.open(AGENT_ID);
 
     expect(store.retryTarget()?.content).toBe('Synthetic question');
-    await store.retryFailed(store.retryTarget()?.content ?? '');
+    await store.retryFailed(store.retryTarget() as RetryTarget);
 
     expect(api.callsOf('send')).toEqual([`send ${AGENT_ID} continue Synthetic question`]);
   });
@@ -107,5 +108,59 @@ describe('ChatStore actions', () => {
     await store.open(AGENT_ID);
 
     expect(store.retryTarget()).toBeNull();
+  });
+
+  it('§11.1: sends a failed answer again once, however often the button is pressed', async () => {
+    const { api, store } = setupChatStore();
+    api.history = [
+      message(1, { role: 'user', requestId: 'req-1', text: 'Synthetic question' }),
+      message(2, { requestId: 'req-1', status: 'failed', errorCode: 'chat.turn-failed' }),
+    ];
+    await store.open(AGENT_ID);
+    const target = store.retryTarget() as RetryTarget;
+    const release = api.hold('send');
+
+    const first = store.retryFailed(target);
+    const second = await store.retryFailed(target);
+    release();
+    await first;
+    // The send is over, but the state does not show the new waiting message yet.
+    const third = await store.retryFailed(target);
+
+    expect(second).toBe(false);
+    expect(third).toBe(false);
+    expect(store.retryTarget()).toBeNull();
+    expect(api.callsOf('send')).toHaveLength(1);
+  });
+
+  it('§11.1: offers the retry again when the server refused the message', async () => {
+    const { api, store } = setupChatStore();
+    api.history = [
+      message(1, { role: 'user', requestId: 'req-1', text: 'Synthetic question' }),
+      message(2, { requestId: 'req-1', status: 'failed', errorCode: 'chat.turn-failed' }),
+    ];
+    await store.open(AGENT_ID);
+    api.failures.set('send', 'chat.agent-deleting');
+
+    const sent = await store.retryFailed(store.retryTarget() as RetryTarget);
+
+    expect(sent).toBe(false);
+    expect(store.retryTarget()?.content).toBe('Synthetic question');
+  });
+
+  it('§11.1: offers the retry again after the resent message was discarded', async () => {
+    const { api, store } = setupChatStore();
+    api.history = [
+      message(1, { role: 'user', requestId: 'req-1', text: 'Synthetic question' }),
+      message(2, { requestId: 'req-1', status: 'failed', errorCode: 'chat.turn-failed' }),
+    ];
+    await store.open(AGENT_ID);
+    await store.retryFailed(store.retryTarget() as RetryTarget);
+    await settle();
+    expect(store.retryTarget()).toBeNull();
+
+    await store.discard(request('req-sent-3'));
+
+    expect(store.retryTarget()?.content).toBe('Synthetic question');
   });
 });

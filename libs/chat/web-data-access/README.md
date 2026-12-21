@@ -7,8 +7,8 @@ No components, no texts.
 ## Purpose
 
 - `ChatApi` calls the chat routes and checks every answer against `@taube-bot/chat/contracts`.
-- `ChatRealtime` is the app's one WebSocket. It opens with the first listener and closes with the
-  last, so nothing connects while no chat page is open. The app provides it in the lazy chat
+- `ChatRealtime` is the app's one WebSocket. It opens with the first listener and closes 5 s after
+  the last, so nothing connects while no chat page is open and a move between pages keeps it. The app provides it in the lazy chat
   route, next to `CHAT_SESSION`, so its code stays out of the initial bundle.
 - `ChatStore` is the open chat: history in pages of 50, state, streamed answer and actions.
   `AgentListStore` is the agent list with container state and last message.
