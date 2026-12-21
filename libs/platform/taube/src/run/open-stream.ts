@@ -16,8 +16,8 @@ export interface TaubeStream<Value> {
 }
 
 /**
- * Kills the process on every abnormal end: an `invalid` item (its `kill` field carries the
- * answer), or a reader that stops early or aborts, who no longer listens for an answer.
+ * Kills the process on every abnormal end: an `invalid` item or a launcher `error` (their `kill`
+ * field carries the answer; a bad frame leaves the process running), or a reader that stops early or aborts, who no longer listens for an answer.
  */
 async function* killedOnAbnormalEnd<Value>(
   items: AsyncIterable<TaubeStreamItem<Value>>,
@@ -26,12 +26,12 @@ async function* killedOnAbnormalEnd<Value>(
   let ended = false;
   try {
     for await (const item of items) {
-      if (item.type === 'invalid') {
+      if (item.type === 'invalid' || item.type === 'error') {
         ended = true;
         yield { ...item, kill: await session.kill() };
         return;
       }
-      ended = item.type !== 'value';
+      ended = item.type === 'exit';
       yield item;
     }
   } finally {

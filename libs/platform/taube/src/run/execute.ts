@@ -7,7 +7,7 @@ import {
 import { agentContainerName } from '@taube-bot/platform/launcher-contracts';
 import { err, ok, type AgentId } from '@taube-bot/shared/contracts';
 import { TAUBE_ERROR } from '../error-codes.constants';
-import { commandFailure, type TaubeResult } from '../result';
+import { commandFailure, type Failure, type TaubeErrorCode, type TaubeResult } from '../result';
 import { MAX_STDERR_CHARS } from './lines';
 
 /**
@@ -68,7 +68,9 @@ async function collect(session: ExecSession): Promise<Ended> {
  * Runs a command to its end. Exit 0 gives stdout; any other exit gives the exit code and
  * the end of stderr, because Taube explains its refusals there. A launcher failure comes
  * back with the launcher's code. Stdout over `MAX_OUTPUT_CHARS` is `invalid-output` and the
- * process is killed. An aborted `signal` ends the wait with `aborted` and kills it too.
+ *  process is killed. An aborted `signal` ends the wait with `aborted`, and a launcher error
+ * in the middle of the run ends it with that code; both kill it too. The result carries the
+ * kill's answer.
  */
 export async function runCommand(
   launcher: Launcher,
@@ -77,18 +79,19 @@ export async function runCommand(
 ): Promise<TaubeResult<string>> {
   const opened = await openExec(launcher, command, signal);
   if (!opened.ok) return opened;
-  const ended = await collect(opened.value);
-  if (signal?.aborted === true) {
-    // Aborting closes the connection only; the process keeps running until it is killed.
-    await opened.value.kill();
-    return err(LAUNCHER_CLIENT_ERROR.aborted);
-  }
-  if (ended.end === 'error') return err(ended.code);
-  if (ended.end === 'too-long') {
-    // The process may still run and print; it is of no use to anyone now.
-    await opened.value.kill();
-    return err(TAUBE_ERROR.invalidOutput);
-  }
+  const session = opened.value;
+  const ended = await collect(session);
+  if (signal?.aborted === true) return killed(session, LAUNCHER_CLIENT_ERROR.aborted);
+  if (ended.end === 'error') return killed(session, ended.code);
+  if (ended.end === 'too-long') return killed(session, TAUBE_ERROR.invalidOutput);
   if (ended.exitCode !== 0) return commandFailure(ended.exitCode, ended.text.stderr);
   return ok(ended.text.stdout);
+}
+
+/**
+ * Fails the call and kills the process: aborting or a bad frame only close the connection,
+ * and a process over the cap is of no use to anyone. The answer to the kill goes on the result.
+ */
+async function killed(session: ExecSession, code: TaubeErrorCode): Promise<Failure> {
+  return { ...err(code), kill: await session.kill() };
 }

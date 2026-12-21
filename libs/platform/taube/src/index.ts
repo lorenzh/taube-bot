@@ -39,7 +39,7 @@ export type { DispatchReceipt, StopReceipt } from './parse/receipts';
 export { parseSessionEventLine } from './parse/session-events';
 export type { WaitedSession } from './parse/sessions';
 export type { BackendSurface } from './parse/surfaces';
-export type { CommandFailure, TaubeErrorCode, TaubeResult } from './result';
+export type { CommandFailure, Failure, TaubeErrorCode, TaubeResult } from './result';
 export type { Launcher } from './run/execute';
 export type { TaubeStream } from './run/open-stream';
 export type { TaubeStreamItem } from './run/stream';

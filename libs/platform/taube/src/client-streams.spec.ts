@@ -1,3 +1,4 @@
+import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
 import {
   errorResponse,
   lines,
@@ -244,5 +245,53 @@ describe('Taube client: streams', () => {
     const [one, two] = await Promise.all([drain(first.value.items), drain(second.value.items)]);
     expect(one.map((item) => item.type)).toEqual(['value', 'value', 'exit']);
     expect(two.map((item) => item.type)).toEqual(['value', 'value', 'exit']);
+  });
+
+  it('§10.2: a bad frame in the middle of a stream ends it with the launcher error and kills the process', async () => {
+    const { client, fake } = startFake({
+      exec: () =>
+        streamResponse(
+          [
+            ...lines(
+              { type: 'started', execId: EXEC_ID },
+              { type: 'output', stream: 'stdout', data: `${json(deltaLines.snapshot)}\n` },
+            ),
+            '{"type":"out\n',
+          ],
+          { hold: true },
+        ),
+      kill: () => noContent(),
+    });
+
+    const stream = await createTaubeClient(client).watchDeltas({
+      agentId: AGENT,
+      sessionId: SESSION,
+    });
+
+    if (!stream.ok) throw new Error('stream failed');
+    const items = await drain(stream.value.items);
+    expect(items.map((item) => item.type)).toEqual(['value', 'error']);
+    expect(items.at(-1)).toEqual({
+      type: 'error',
+      code: LAUNCHER_CLIENT_ERROR.invalidResponse,
+      kill: { ok: true, value: undefined },
+    });
+    expect(fake.calls.map((call) => call.operation)).toEqual(['exec', 'kill']);
+  });
+
+  it('§10.2: a process that ends by itself is not killed', async () => {
+    const { client, fake } = startFake({
+      exec: () => streamFrom(`${json(deltaLines.snapshot)}\n`),
+      kill: () => noContent(),
+    });
+
+    const stream = await createTaubeClient(client).watchDeltas({
+      agentId: AGENT,
+      sessionId: SESSION,
+    });
+
+    if (!stream.ok) throw new Error('stream failed');
+    await drain(stream.value.items);
+    expect(fake.calls.map((call) => call.operation)).toEqual(['exec']);
   });
 });

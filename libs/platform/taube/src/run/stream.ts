@@ -26,7 +26,12 @@ export type TaubeStreamItem<Value> =
       readonly kill?: LauncherClientResult<undefined>;
     }
   | { readonly type: 'exit'; readonly exitCode: number; readonly stderr: string }
-  | { readonly type: 'error'; readonly code: LauncherClientErrorCode };
+  | {
+      readonly type: 'error';
+      readonly code: LauncherClientErrorCode;
+      /** Set by `openStream`, like the one of `invalid`: the process is killed after a launcher error. */
+      readonly kill?: LauncherClientResult<undefined>;
+    };
 
 /** A parser that gives undefined for a line type to skip. */
 export type LineParser<Value> = (line: string) => Result<Value | undefined, StreamFailure>;

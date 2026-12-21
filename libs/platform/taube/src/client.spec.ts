@@ -124,7 +124,11 @@ describe('Taube client through the launcher', () => {
     await Bun.sleep(30);
     abort.abort();
 
-    expect(await waiting).toEqual({ ok: false, code: LAUNCHER_CLIENT_ERROR.aborted });
+    expect(await waiting).toEqual({
+      ok: false,
+      code: LAUNCHER_CLIENT_ERROR.aborted,
+      kill: { ok: true, value: undefined },
+    });
     expect(fake.calls.map((call) => call.operation)).toEqual(['exec', 'kill']);
   });
 
@@ -209,8 +213,52 @@ describe('Taube client through the launcher', () => {
     expect(await createTaubeClient(client).readVersion(AGENT)).toEqual({
       ok: false,
       code: TAUBE_ERROR.invalidOutput,
+      kill: { ok: true, value: undefined },
     });
     expect(fake.calls.map((call) => call.operation)).toEqual(['exec', 'kill']);
+  });
+
+  it('§10.2: a bad frame in the middle of a run ends the call and kills the process', async () => {
+    const { client, fake } = startFake({
+      exec: () =>
+        streamResponse(
+          [
+            ...lines({ type: 'started', execId: EXEC_ID }, { type: 'output', ...stdout('0.8') }),
+            '{"type":"out\n',
+          ],
+          { hold: true },
+        ),
+      kill: () => noContent(),
+    });
+
+    expect(await createTaubeClient(client).readVersion(AGENT)).toEqual({
+      ok: false,
+      code: LAUNCHER_CLIENT_ERROR.invalidResponse,
+      kill: { ok: true, value: undefined },
+    });
+    expect(fake.calls.map((call) => call.operation)).toEqual(['exec', 'kill']);
+  });
+
+  it('§10.2: a kill that fails after an abort stays visible on the result', async () => {
+    const { client } = startFake({
+      exec: () => streamResponse(lines({ type: 'started', execId: EXEC_ID }), { hold: true }),
+      kill: () => errorResponse(LAUNCHER_ERROR.execNotFound, 404),
+    });
+    const abort = new AbortController();
+
+    const waiting = createTaubeClient(client).waitForSession({
+      agentId: AGENT,
+      sessionId: SESSION,
+      signal: abort.signal,
+    });
+    await Bun.sleep(30);
+    abort.abort();
+
+    expect(await waiting).toEqual({
+      ok: false,
+      code: LAUNCHER_CLIENT_ERROR.aborted,
+      kill: { ok: false, code: LAUNCHER_ERROR.execNotFound },
+    });
   });
 
   it('§10.2: output that is not the promised JSON is invalid-output', async () => {
