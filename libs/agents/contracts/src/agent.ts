@@ -1,5 +1,5 @@
 import { AgentId } from '@taube-bot/shared/contracts';
-import { z } from 'zod';
+import * as z from 'zod';
 import {
   AGENT_NAME_MAX_LENGTH,
   BACKENDS,

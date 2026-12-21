@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'bun:test';
+import { AGENTS_ERROR } from '@taube-bot/agents/contracts';
+import { DB_ERROR } from '@taube-bot/platform/db';
+import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
+import { LANGUAGES, SHARED_ERROR } from '@taube-bot/shared/contracts';
+import { Glob } from 'bun';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { WORKSPACE_ROOT } from './workspace';
+
+// Checks that the app's texts match code that lives outside the app: the error catalogs the
+// server sends codes from, and the inline script of index.html. The translations are loaded
+// by path, because this tool runs on the server side and may not import web libraries.
+
+const TRANSLATIONS = 'libs/shared/i18n/src/lib/translations';
+
+/** Catalogs whose codes reach the app, by file. */
+const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
+  'libs/shared/contracts/src/error-codes.constants.ts': SHARED_ERROR,
+  'libs/agents/contracts/src/error-codes.constants.ts': AGENTS_ERROR,
+  // A failed migration stops the server, and /health reports the code (spec §10.4).
+  'libs/platform/db/src/error-codes.constants.ts': DB_ERROR,
+};
+
+/** Catalogs the app never sees, with the reason. */
+const STARTUP_ONLY_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
+  // An invalid configuration stops the server before it answers any request.
+  'libs/platform/server-kit/src/error-codes.constants.ts': SERVER_KIT_ERROR,
+};
+
+async function loadTranslation(language: string): Promise<unknown> {
+  const module = (await import(join(WORKSPACE_ROOT, TRANSLATIONS, `${language}.ts`))) as Record<
+    string,
+    unknown
+  >;
+  return module[language];
+}
+
+function textAt(translation: unknown, key: string): unknown {
+  return key
+    .split('.')
+    .reduce<unknown>(
+      (node, part) =>
+        typeof node === 'object' && node !== null ? Reflect.get(node, part) : undefined,
+      translation,
+    );
+}
+
+describe('§10.4: the app translates the error codes it can see', () => {
+  it('names every error catalog of the workspace as visible or startup-only', () => {
+    const files = [
+      ...new Glob('{libs,apps}/**/src/**/error-codes.constants.ts').scanSync(WORKSPACE_ROOT),
+    ];
+
+    expect(files.sort()).toEqual(
+      [...Object.keys(VISIBLE_CATALOGS), ...Object.keys(STARTUP_ONLY_CATALOGS)].sort(),
+    );
+  });
+
+  it.each([...LANGUAGES])('has a text for every visible code in %s', async (language) => {
+    const translation = await loadTranslation(language);
+    const codes = Object.values(VISIBLE_CATALOGS).flatMap((catalog) => Object.values(catalog));
+
+    const missing = codes.filter(
+      (code) => typeof textAt(translation, `errors.${code}`) !== 'string',
+    );
+
+    expect(missing).toEqual([]);
+  });
+});
+
+describe('§11.3: the inline script of index.html knows every language', () => {
+  it('lists the languages of LANGUAGES', () => {
+    const html = readFileSync(join(WORKSPACE_ROOT, 'apps/web/src/index.html'), 'utf8');
+    const list = /\[([^\]]*)\]\.includes\(device\.language\)/.exec(html)?.[1] ?? '';
+
+    expect(list.split(',').map((entry) => entry.trim().replaceAll("'", ''))).toEqual([
+      ...LANGUAGES,
+    ]);
+  });
+});

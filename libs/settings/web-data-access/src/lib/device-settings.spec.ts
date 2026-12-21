@@ -23,6 +23,13 @@ describe('parseDeviceSettings', () => {
     });
   });
 
+  it('§11.3: an invalid design falls back to System and keeps the language', () => {
+    expect(parseDeviceSettings('{"theme":"blue","language":"en"}')).toEqual({
+      theme: 'system',
+      language: 'en',
+    });
+  });
+
   it.each(['not json', '{"theme":"blue"}', '[]'])(
     '§11.3: falls back to the defaults for an invalid or foreign stored value %s',
     (raw) => {

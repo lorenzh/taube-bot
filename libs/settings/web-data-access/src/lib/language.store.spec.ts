@@ -8,6 +8,8 @@ const root = () => document.documentElement;
 const stored = () => JSON.parse(localStorage.getItem(DEVICE_SETTINGS_KEY) ?? '') as unknown;
 
 describe('LanguageStore', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(() => {
     localStorage.clear();
     root().lang = 'de';
@@ -40,5 +42,18 @@ describe('LanguageStore', () => {
     expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('en');
     expect(root().lang).toBe('en');
     expect(stored()).toEqual({ theme: 'dark', language: 'en' });
+  });
+
+  it('§11.3: when storing fails, texts and <html lang> still follow the chosen language', () => {
+    const store = TestBed.inject(LanguageStore);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage is full', 'QuotaExceededError');
+    });
+
+    expect(() => store.setLanguage('en')).toThrow('Storage is full');
+
+    expect(store.language()).toBe('en');
+    expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('en');
+    expect(root().lang).toBe('en');
   });
 });

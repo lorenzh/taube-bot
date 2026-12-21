@@ -21,9 +21,10 @@ export class LanguageStore {
     this.apply(this.language());
   }
 
+  /** Applies the language first, so texts and `<html lang>` follow it even if storing fails. */
   setLanguage(language: Language): void {
-    this.settings.update({ language });
     this.apply(language);
+    this.settings.update({ language });
   }
 
   private apply(language: Language): void {

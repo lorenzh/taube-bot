@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { SHARED_ERROR } from './error-codes.constants';
 import { err, ok, type Result } from './result';
 

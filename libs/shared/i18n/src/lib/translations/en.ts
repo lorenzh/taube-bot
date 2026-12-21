@@ -30,7 +30,7 @@ export const en: Messages<typeof de> = {
       hint: 'Applies to all devices.',
     },
     theme: {
-      label: 'Design',
+      label: 'Theme',
       system: { label: 'System', description: 'Follows the setting of this device' },
       light: { label: 'Light', description: 'Always light colours' },
       dark: { label: 'Dark', description: 'Always dark colours' },

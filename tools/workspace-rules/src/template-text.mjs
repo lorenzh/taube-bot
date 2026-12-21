@@ -4,6 +4,10 @@
 // whose value holds a letter. Without `checkId` it does not ask for the ids of Angular's own
 // i18n. Its fix (`--fix`) adds Angular `i18n` markers instead of Transloco keys; such a marker
 // silences the rule but fails at runtime, because the app has no `$localize`.
+// `no-literal-text` adds what the rule does not see: string literals in bindings and
+// interpolations and the static `value` of inputs and buttons.
+
+import { noLiteralText } from './no-literal-text.mjs';
 
 /**
  * Attributes whose values are names for code, not texts for people. The rule already skips
@@ -23,6 +27,7 @@ const CODE_ATTRIBUTES = [
 ];
 
 export const noFixedTextRules = {
+  'taube-bot-template/no-literal-text': 'error',
   '@angular-eslint/template/i18n': [
     'error',
     {
@@ -41,6 +46,9 @@ export const noFixedTextConfigs = [
     files: ['**/*.html'],
     // The host page of the app is no Angular template; its title is the product name.
     ignores: ['**/src/index.html'],
+    plugins: {
+      'taube-bot-template': { rules: { 'no-literal-text': noLiteralText(CODE_ATTRIBUTES) } },
+    },
     rules: noFixedTextRules,
   },
 ];

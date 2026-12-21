@@ -15,8 +15,13 @@ export class DeviceSettingsStore {
 
   readonly settings = this.state.asReadonly();
 
+  /**
+   * Merges the change into what is stored now, not into the state this tab read at start, so a
+   * change made in another tab survives. The state changes before the write, which can fail
+   * (storage full or blocked) and then throws.
+   */
   update(change: Partial<DeviceSettings>): void {
-    const next = { ...this.state(), ...change };
+    const next = { ...parseDeviceSettings(this.storage.getItem(DEVICE_SETTINGS_KEY)), ...change };
     this.state.set(next);
     this.storage.setItem(DEVICE_SETTINGS_KEY, serializeDeviceSettings(next));
   }

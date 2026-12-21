@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { LanguageStore } from '@taube-bot/settings/web-data-access';
 import { provideI18n } from '@taube-bot/shared/i18n';
 import SettingsPage from './settings.page';
 
@@ -53,5 +54,20 @@ describe('SettingsPage', () => {
     expect(element.querySelector('#settings-device')?.textContent?.trim()).toBe('This device');
     expect(row('Language')?.textContent).toContain('English');
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('§10.4, §11.3: the design options follow the language', async () => {
+    const { fixture, row } = await render();
+    TestBed.inject(LanguageStore).setLanguage('en');
+    await fixture.whenStable();
+
+    row('Theme')?.click();
+    await fixture.whenStable();
+    const options = [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
+
+    expect(
+      options.map((option) => option.querySelector('[data-label]')?.textContent?.trim()),
+    ).toEqual(['System', 'Light', 'Dark']);
+    expect(options[2]?.textContent).toContain('Always dark colours');
   });
 });

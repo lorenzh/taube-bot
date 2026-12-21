@@ -28,7 +28,7 @@ test('§11.3: a stored English applies before the app renders', async ({ page })
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Settings');
   await expect(page.getByRole('button', { name: /^Language/ })).toContainText('English');
-  await expect(page.getByRole('button', { name: /^Design/ })).toContainText('System');
+  await expect(page.getByRole('button', { name: /^Theme/ })).toContainText('System');
 });
 
 test('§10.4, §11.3: choosing English switches the texts at once and stays after a reload', async ({
