@@ -1,3 +1,4 @@
+import { subagents } from './subagents';
 import type { Command } from '../command';
 import { notifyCommand } from './notify';
 import { taubeCommands } from './taube';
@@ -7,6 +8,7 @@ import { vaultRunCommand } from './vault-run';
 /** Every command of `ta`, in the order the help lists them (spec §4.2). */
 export const COMMANDS: readonly Command[] = [
   notifyCommand,
+  subagents,
   ...vaultCommands,
   vaultRunCommand,
   ...taubeCommands,

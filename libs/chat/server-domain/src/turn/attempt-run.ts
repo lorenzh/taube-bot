@@ -60,7 +60,11 @@ async function dispatchAndFollow(deps: ChatDependencies, input: AttemptInput) {
   const { turn, agent, plan, taubeRequestId } = input;
   const handover = plan.kind === 'new' ? plan.handover : undefined;
   const message = turn.entry.content;
-  const prompt = composePrompt({ workingMode: agent.workingMode, handover, message });
+  const since =
+    deps.messages.newestFirst({ agentId: agent.id, limit: 100 }).find((m) => m.role === 'agent')
+      ?.createdAt ?? '';
+  const subagents = deps.subagentHeader?.(agent.id, since);
+  const prompt = composePrompt({ subagents, workingMode: agent.workingMode, handover, message });
   const from = plan.kind === 'continue' ? (plan.from.taubeSessionId ?? undefined) : undefined;
   const request = { chatSessionId: plan.chatSessionId, from, prompt, taubeRequestId };
   const dispatched = await dispatchRun(deps, { turn, agent, request });

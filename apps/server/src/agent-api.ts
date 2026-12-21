@@ -1,3 +1,4 @@
+import type { Subagents } from '@taube-bot/subagents/server-domain';
 import { createAgentApiRoutes } from '@taube-bot/agent-api/server-api';
 import { createAgentApiService } from '@taube-bot/agent-api/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
@@ -13,6 +14,7 @@ import type { TurnEnds } from './turn-ends';
 import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
+  subagents?: Subagents['summary'];
   readonly agents: AgentsService;
   readonly chat: Pick<ChatService, 'page'>;
   readonly queue: Pick<QueueService, 'listSent'>;
@@ -78,5 +80,5 @@ export function startAgentApi(start: AgentApiStart): Hono {
   });
   turns.onEnded(service.onTurnEnded);
   agents.onDelete(service.onAgentDeleted);
-  return createAgentApiRoutes({ service, logger });
+  return createAgentApiRoutes({ service, logger, subagents: start.subagents });
 }

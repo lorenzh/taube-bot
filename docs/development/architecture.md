@@ -260,9 +260,11 @@ The server can write below `DATA`, so a compromised server could replace `worksp
 - Integration harness (spec §13, `libs/platform/taube-testing`, test code only): without Docker, the launcher client's `exec` runs the pinned Taube CLI as local processes with its test adapter `taube-test-acp`, one folder per agent container. A new dispatch goes to a test target without `--session-mode`, because the adapter offers no modes. The chat's `integration` target runs the chat, the restart reconcile and a comparison of the fake Taube with the real one on it; CI runs it after the unit tests.
 - `taube.*` codes stay between server and agent container; the app never sees them (`app-texts.spec.ts` lists the catalog as hidden). `checkTaubeVersion` warns about an untested Taube version and does not refuse it (spec §10.3).
 
-## Sub-agents (planned)
+## Sub-agents
 
-An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It reads which sub-agents run and shows them in two lists, running and finished, each with a title and the last event. Details open a read-only chat.
+An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It lists running and finished sessions with titles and bounded last events. The read-only detail UI is planned.
+
+The server reads a full list on connect and follows one session stream per running container. The queue bundles direct child feedback for 30 seconds, up to ten entries per hour. A timeout ends activity even when the scoped stop fails. The agent API derives the owner of `ta subagents` from the container token.
 
 ## Vault
 
@@ -375,12 +377,13 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/auth/*`              | exists  | Passkey login with Better Auth, security log, sessions; login, setup and settings pages of the app                                                                 |
 | `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                                                                               |
 | `libs/queue/*`             | exists  | Turn queue per agent                                                                                                                                               |
+| `libs/subagents/*`         | exists  | Session observation, scoped stop, lifecycle and feedback                                                                                                           |
 | `libs/runtime/*`           | exists  | Container state machine and container control                                                                                                                      |
 | `libs/settings/*`          | exists  | Server settings (idle time, memory budget) and settings of this device; the settings page of the app                                                               |
 | `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                                                                        |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                                                                                     |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls                                                         |
-| `libs/<domain>/*`          | planned | Domains not built yet: `subagents`, `routines`, `search`, `push`, `backup`, `logins`                                                                               |
+| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `search`, `push`, `backup`, `logins`                                                                                            |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n, `markdown` (worker, sanitizer, `ta-markdown`), `trusted-types` (Trusted Types policies) |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                                                                              |
 | `images/server`            | folder  | Dockerfile of the server                                                                                                                                           |

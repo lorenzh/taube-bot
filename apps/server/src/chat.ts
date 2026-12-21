@@ -1,3 +1,5 @@
+import { observers } from './subagents';
+import type { Subagents } from '@taube-bot/subagents/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
 import { CHAT_API_PATH, createChatRoutes } from '@taube-bot/chat/server-api';
 import { openChat, type ChatPublish, type ChatService } from '@taube-bot/chat/server-domain';
@@ -30,6 +32,7 @@ export interface ChatStart {
 
 export interface StartedChat {
   readonly service: ChatService;
+  readonly subagents: Subagents;
   readonly runtime: ServerRuntime;
   readonly routes: Hono;
 }
@@ -47,16 +50,52 @@ const noLauncher = {
  * turns of the chat (spec §2.1, §9.4).
  */
 export function startChat({ launcher, agents, guard, publish, ...rest }: ChatStart): StartedChat {
-  const { db, queue, settings, clock, logger } = rest;
+  const { db, queue, clock, logger } = rest;
   // Set right after the chat exists; the chat calls it only once a message comes.
-  const late: { runtime?: ServerRuntime } = {};
-  const service = openChat({
+  const late: { runtime?: ServerRuntime; subs?: Subagents } = {};
+  const taube = createTaubeClient(launcher ?? noLauncher);
+  const service = chatService({ ...rest, launcher, agents, publish, guard }, late, taube);
+  const monitor = observers({
+    db,
+    clock,
+    queue,
+    logger,
+    taube,
+    runtime: () => late.runtime,
+    chat: service,
+  });
+  late.subs = monitor.service;
+  const runtime = control({ ...rest, launcher, agents }, service, monitor);
+  late.runtime = runtime;
+  // The restart reconcile (spec §2.4): the containers first, then the chat's sent turns.
+  void service.reconcile(runtime.reconcile()).then(() => {
+    for (const { id } of agents.list()) {
+      monitor.status(id, runtime.status(id));
+      monitor.restore(id);
+    }
+  });
+  agents.onDelete((id) => monitor.service.disconnect(id));
+  return {
+    service,
+    subagents: monitor.service,
+    runtime,
+    routes: createChatRoutes({ service, guard }),
+  };
+}
+
+function chatService(
+  { db, queue, clock, logger, settings, publish, agents, launcher }: ChatStart,
+  late: { runtime?: ServerRuntime; subs?: Subagents },
+  taube: ReturnType<typeof createTaubeClient>,
+) {
+  return openChat({
     db,
     queue,
     clock,
     logger,
     publish,
-    taube: createTaubeClient(launcher ?? noLauncher),
+    taube,
+    subagentHeader: (agent, since) => late.subs?.header(agent, since),
     runtime: {
       status: (agentId) => late.runtime?.status(agentId) ?? { state: 'stopped' },
       setupOutput: (agentId) => late.runtime?.setupOutput(agentId) ?? [],
@@ -70,21 +109,32 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
     grokSessionMode: () => undefined,
     containersAvailable: () => launcher !== undefined,
   });
-  const runtime = startRuntime({
+}
+
+function control(
+  { launcher, agents, ...rest }: Omit<ChatStart, 'publish' | 'guard'>,
+  service: ChatService,
+  monitor: ReturnType<typeof observers>,
+) {
+  const { logger } = rest;
+  return startRuntime({
     ...rest,
     launcher,
     agents,
-    onStatusChange: (agentId, status) => service.onContainerStatus(agentId, status),
+    onStatusChange: (agentId, status) => {
+      service.onContainerStatus(agentId, status);
+      monitor.status(agentId, status);
+    },
     onEffect: (agentId, effect) => {
       if (effect.type === 'runNextTurn' || effect.type === 'abortRunningTurn') {
         service.onRuntimeEffect(agentId, effect);
+      } else if (effect.type === 'abortSubagents') {
+        monitor.service.disconnect(agentId);
+      } else if (effect.type === 'stopSubagent') {
+        void monitor.service.stop(agentId, effect.subagent);
       } else {
         logger.info('runtime effect without a handler', { agentId, effect: effect.type });
       }
     },
   });
-  late.runtime = runtime;
-  // The restart reconcile (spec §2.4): the containers first, then the chat's sent turns.
-  void service.reconcile(runtime.reconcile());
-  return { service, runtime, routes: createChatRoutes({ service, guard }) };
 }

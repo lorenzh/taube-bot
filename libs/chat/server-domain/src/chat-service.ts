@@ -10,7 +10,14 @@ import {
 } from '@taube-bot/chat/contracts';
 import type { ChatRunRow } from '@taube-bot/chat/server-data';
 import type { ContainerEffect, ContainerStatus } from '@taube-bot/runtime/contracts';
-import { err, ok, type AgentId, type RequestId, type Result } from '@taube-bot/shared/contracts';
+import {
+  err,
+  ok,
+  TaubeSessionId,
+  type AgentId,
+  type RequestId,
+  type Result,
+} from '@taube-bot/shared/contracts';
 import type { ChatAgent, ChatDependencies } from './chat-dependencies';
 import { chatPage } from './chat-page';
 import { checkedPublish } from './checked-publish';
@@ -52,6 +59,7 @@ export interface ChatService {
    * Runs of a queue entry, oldest first, for the restart reconcile (spec §2.4): each names
    * Taube's request ID, which finds a run whose receipt never arrived.
    */
+  latestChain(agent: AgentId, parent: string | null): number | null;
   runsOfEntry(requestId: RequestId): ChatRunRow[];
   /**
    * The restart reconcile of the chat (spec §2.4 step 3): once `containers` settled (the
@@ -179,8 +187,14 @@ export function createChatService(ports: ChatDependencies): ChatService {
     message: (agentId, id) => chatMessage(deps, agentId, id),
     state: (agentId) => withAgent(deps, agentId, (agent) => chatState(deps, turns, agent)),
     onRuntimeEffect: (agentId, effect) => onEffect(control, agentId, effect),
+    latestChain: (agent, parent) => resolveChain(deps, agent, parent),
     runsOfEntry: (requestId) => deps.sessions.runsOfEntry(requestId),
     reconcile: (containers) => reconcile(control, containers),
     onAgentDeleted: (agentId) => onAgentDeleted(control, agentId),
   };
+}
+
+function resolveChain(deps: ChatDependencies, agent: AgentId, parent: string | null) {
+  const original = parent ? deps.sessions.chainOf(agent, TaubeSessionId.parse(parent)) : undefined;
+  return original ?? deps.sessions.latestSession(agent)?.id ?? null;
 }

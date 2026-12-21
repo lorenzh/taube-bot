@@ -13,6 +13,7 @@ import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
 import { createApp } from './app';
+import { routesFor } from './subagents';
 import { CHAT_PATH, startChat, type ChatStart } from './chat';
 import type { ServerRuntime } from './runtime';
 import { REALTIME_PATH, startRealtime } from './realtime';
@@ -83,6 +84,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   const agentApi = startAgentApi({
     agents: agents.service,
     chat: chat.service,
+    subagents: chat.subagents.summary,
     queue,
     runtime: chat.runtime,
     vault,
@@ -110,11 +112,9 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
   const audit = openAuditLog({ db, clock });
   const vault = startVault({ db, clock, logger, audit, secretsDir, guard });
   const realtime = startRealtime({ engine: auth.engine, clock, logger, publicOrigin });
+  const common = { db, clock, logger, guard };
   const settings = startSettings({
-    db,
-    clock,
-    logger,
-    guard,
+    ...common,
     hub: realtime.hub,
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
@@ -128,6 +128,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
     [CHAT_PATH]: chat.routes,
+    '/api/subagents': routesFor(chat.subagents, guard),
     [SETTINGS_API_PATH]: settings.routes,
     [VAULT_API_PATH]: vault.routes,
     [REALTIME_PATH]: realtime.routes,

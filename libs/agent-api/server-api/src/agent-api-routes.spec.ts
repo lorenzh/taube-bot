@@ -81,6 +81,7 @@ const ALL_ROUTES: readonly [string, string][] = [
   ['PUT', AGENT_API_PATH.globalInstructions],
   ['PUT', AGENT_API_PATH.globalSetup],
   ['POST', AGENT_API_PATH.vaultRun],
+  ['GET', AGENT_API_PATH.subagents],
   ['GET', '/no-such-route'],
 ];
 

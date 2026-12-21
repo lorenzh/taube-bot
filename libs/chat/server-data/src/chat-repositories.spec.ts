@@ -87,3 +87,22 @@ describe('chat repositories', () => {
     ]);
   });
 });
+it('§9.5: maps a parent run to its original chain and only for its owner', () => {
+  const first = sessions.insertSession({ agentId: AGENT, backend: 'codex', startedAt: NOW });
+  const req = RequestId.parse('r1');
+  const id = TaubeSessionId.parse('old-run');
+  sessions.insertRun({
+    chatSessionId: first.id,
+    agentId: AGENT,
+    queueRequestId: req,
+    taubeRequestId: req,
+    taubeSessionId: id,
+    startId: 1,
+    ended: true,
+    createdAt: NOW,
+  });
+  sessions.closeSessions(AGENT, NOW);
+  sessions.insertSession({ agentId: AGENT, backend: 'codex', startedAt: NOW });
+  expect(sessions.chainOf(AGENT, id)).toBe(first.id);
+  expect(sessions.chainOf(AgentId.parse('mail'), id)).toBeUndefined();
+});

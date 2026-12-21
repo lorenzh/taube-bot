@@ -4,18 +4,19 @@ export interface PromptParts {
   readonly workingMode: WorkingMode;
   /** The block of `buildHandover`, only in the first prompt of a new session. */
   readonly handover?: string | undefined;
-  /** The content of the queue entry. */
+  /** Running and recently finished sub-agents (§9.5). */
+  readonly subagents?: string | undefined;
   readonly message: string;
 }
 
 /**
  * The prompt of a turn in the order of spec §9.4: header (orchestrators only), handover,
- * message. The sub-agent lines of the header (§9.5), system lines (§4.3) and attachments
- * come with their domains.
+ * message. Sub-agent summaries follow the main header for either working mode.
  */
-export function composePrompt({ workingMode, handover, message }: PromptParts): string {
+export function composePrompt({ workingMode, handover, message, subagents }: PromptParts): string {
   const parts = [
     ...(workingMode === 'orchestrator' ? [MAIN_AGENT_HEADER] : []),
+    ...(subagents ? [subagents] : []),
     ...(handover === undefined ? [] : [handover]),
     message,
   ];

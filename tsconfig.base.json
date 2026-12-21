@@ -64,6 +64,8 @@
       "@taube-bot/chat/server-data": ["./libs/chat/server-data/src/index.ts"],
       "@taube-bot/chat/server-domain": ["./libs/chat/server-domain/src/index.ts"],
       "@taube-bot/queue/contracts": ["./libs/queue/contracts/src/index.ts"],
+      "@taube-bot/subagents/server-data": ["./libs/subagents/server-data/src/index.ts"],
+      "@taube-bot/subagents/server-domain": ["./libs/subagents/server-domain/src/index.ts"],
       "@taube-bot/queue/server-data": ["./libs/queue/server-data/src/index.ts"],
       "@taube-bot/queue/server-domain": ["./libs/queue/server-domain/src/index.ts"],
       "@taube-bot/platform/db": ["./libs/platform/db/src/index.ts"],

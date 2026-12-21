@@ -1,0 +1,68 @@
+import type { TurnDelta } from '@losoft/taube/contract';
+import type { Timer } from '@taube-bot/platform/server-kit';
+import type { RecordRow } from '@taube-bot/subagents/server-data';
+import type { Context } from './ports';
+import { scoped } from './record';
+
+const EVENT_LENGTH = 120;
+const VIEW_LEASE_MS = 15000;
+const MAX_STREAMS = 4;
+const lastLine = (text: string) =>
+  text
+    .trimEnd()
+    .split(/[\r\n]/)
+    .at(-1)
+    ?.slice(0, EVENT_LENGTH);
+export function eventLine(previous: string, delta: TurnDelta) {
+  if (delta.type === 'snapshot') return lastLine(delta.turns.at(-1)?.response ?? '');
+  if (delta.type === 'text') return lastLine(previous + delta.responseAppend);
+  if (delta.type === 'event' && delta.event.type === 'tool') {
+    const kind = delta.event.kind;
+    return typeof kind === 'string' && /^[a-z_]{1,32}$/.test(kind) ? 'Tool: ' + kind : 'Tool';
+  }
+  return undefined;
+}
+
+async function follow(ctx: Context, row: RecordRow, signal: AbortSignal) {
+  const stream = await ctx.taube.watchDeltas(scoped(row), signal);
+  if (!stream.ok) return;
+  let line = '';
+  for await (const item of stream.value.items) {
+    if (signal.aborted || item.type !== 'value') return;
+    const event = eventLine(line, item.value);
+    if (!event || event === line) continue;
+    const current = ctx.records.get(row.agentId, row.id);
+    if (!current || current.endedAt !== null) return;
+    line = event;
+    ctx.records.save({ ...current, lastEvent: line });
+  }
+}
+
+/** A visible list renews its lease on refresh. Multiple views share each stream. */
+export function createViews(ctx: Context) {
+  let lease: Timer | undefined;
+  const sessions = new Map<string, AbortController>();
+  const stop = (id: string) => {
+    sessions.get(id)?.abort();
+    sessions.delete(id);
+  };
+  function close() {
+    lease?.cancel();
+    for (const id of sessions.keys()) stop(id);
+  }
+  function show(rows: RecordRow[]) {
+    lease?.cancel();
+    lease = ctx.clock.setTimer(close, VIEW_LEASE_MS);
+    for (const row of rows) {
+      if (row.endedAt !== null || sessions.has(row.id) || sessions.size >= MAX_STREAMS) continue;
+      const cancel = new AbortController();
+      sessions.set(row.id, cancel);
+      void follow(ctx, row, AbortSignal.any([ctx.signal, cancel.signal]))
+        .catch(() => ctx.logger.warn('subagent event stream failed', { agentId: ctx.agent }))
+        .finally(() => {
+          if (sessions.get(row.id) === cancel) sessions.delete(row.id);
+        });
+    }
+  }
+  return { show, stop, close };
+}

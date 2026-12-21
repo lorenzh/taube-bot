@@ -14,3 +14,5 @@ Drizzle tables and repositories of the chat (spec §9.4): chat sessions, the Tau
 ## Tests
 
 `bun nx test chat-server-data`: idempotent saving and finding runs by request id on a migrated temp database.
+
+`chainOf(agentId, sessionId)` finds the original chain of a sub-agent parent run within one agent.
