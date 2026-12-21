@@ -105,7 +105,8 @@ function greeting(
 ): string[] {
   const seq = buffer.latestSeq();
   const replay = missedEvents(buffer, stream, resume);
-  if (replay === undefined || totalBytes(replay) > replayBytes) return [encode({ kind: 'resync', stream, seq })];
+  if (replay === undefined || totalBytes(replay) > replayBytes)
+    return [encode({ kind: 'resync', stream, seq })];
   return [encode({ kind: 'hello', stream, seq }), ...replay];
 }
 
@@ -115,10 +116,8 @@ export function createRealtimeHub<Catalog extends EventCatalog>(
   const { events, clock, logger } = options;
   const limits = { ...DEFAULT_HUB_LIMITS, ...options.limits };
   const stream = options.streamId ?? randomUUID();
-  const buffer = createEventBuffer({
-    maxEvents: limits.bufferEvents,
-    maxBytes: limits.bufferBytes,
-  });
+  const { bufferEvents: maxEvents, bufferBytes: maxBytes, replayBytes } = limits;
+  const buffer = createEventBuffer({ maxEvents, maxBytes });
   const registry = createConnectionRegistry({
     perSession: limits.connectionsPerSession,
     total: limits.connections,
@@ -141,7 +140,8 @@ export function createRealtimeHub<Catalog extends EventCatalog>(
       return ok({
         open(connection, resume) {
           registry.add(connection, sessionId);
-          greeting(buffer, { stream, resume, replayBytes: limits.replayBytes }).forEach((text) => deliver(connection, text));
+          const texts = greeting(buffer, { stream, resume, replayBytes });
+          texts.forEach((text) => deliver(connection, text));
         },
         cancel: () => registry.release(sessionId),
       });

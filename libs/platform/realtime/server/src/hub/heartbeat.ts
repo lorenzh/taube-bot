@@ -23,7 +23,10 @@ function checkWithTimeout(connection: RealtimeConnection, clock: Clock): Promise
       () => reject(new Error('session check timed out')),
       SESSION_CHECK_TIMEOUT_MS,
     );
-    connection.isSignedIn().then(resolve, reject).finally(() => timer.cancel());
+    connection
+      .isSignedIn()
+      .then(resolve, reject)
+      .finally(() => timer.cancel());
   });
 }
 
