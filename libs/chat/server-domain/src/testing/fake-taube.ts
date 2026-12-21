@@ -6,7 +6,7 @@ import {
   type TaubeResult,
   type WaitedSession,
 } from '@taube-bot/platform/taube';
-import { ok } from '@taube-bot/shared/contracts';
+import { ok, type RequestId } from '@taube-bot/shared/contracts';
 import type { ChatTaube } from '../chat-dependencies';
 import { pushStream } from './async-lines';
 import {
@@ -37,6 +37,8 @@ export interface FakeTaubeOptions {
   dispatchStderr?: string;
   /** `sessions list` fails this many times like an unreachable launcher; `true` always. */
   listFails?: boolean | number;
+  /** `sessions list` throws, like a bug behind the client. */
+  listThrows?: boolean;
 }
 
 type Call = { op: string; sessionId?: string; requestId?: string; prompt?: string };
@@ -174,6 +176,7 @@ function sessionCalls(fake: Fake) {
     },
     async listSessions() {
       calls.push({ op: 'listSessions' });
+      if (fake.options.listThrows === true) throw new Error('the list broke');
       if (refusesList(fake)) return failure(LAUNCHER_CLIENT_ERROR.unreachable);
       return ok([...store.runs.values()].map(recordOf));
     },
@@ -226,7 +229,13 @@ export function createFakeTaube(options: FakeTaubeOptions = {}) {
     }
   }
 
-  return { taube, runs: store.runs, run, calls: fake.calls, say, finish, disconnect, options };
+  /** A dispatch registers its run only now, e.g. one the old process sent late. */
+  const register = (requestId: RequestId, prompt: string) => store.register(requestId, prompt);
+
+  return {
+    ...{ taube, runs: store.runs, run, calls: fake.calls, say, finish, disconnect, options },
+    register,
+  };
 }
 
 export type FakeTaube = ReturnType<typeof createFakeTaube>;

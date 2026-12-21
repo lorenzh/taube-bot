@@ -57,6 +57,8 @@ export interface ContainerSupervisor {
    * no `stopContainer`; the container control stops the agent's container itself.
    */
   forget(agentId: AgentId): void;
+  /** Cancels every idle and retry timer: the server shuts down and decides nothing more. */
+  close(): void;
 }
 
 /** What the database keeps of an agent for the restart (spec §2.4). */
@@ -190,5 +192,5 @@ export function createContainerSupervisor(deps: SupervisorDependencies): Contain
   };
   const lastActivityAt = (agentId: AgentId) => idle.lastActivityAt(agentId);
   const agents = registry({ statuses, slots, timers, idle, startIds, admit, clock });
-  return { dispatch, status, lastActivityAt, reevaluate, ...agents };
+  return { dispatch, status, lastActivityAt, reevaluate, close: () => timers.clear(), ...agents };
 }

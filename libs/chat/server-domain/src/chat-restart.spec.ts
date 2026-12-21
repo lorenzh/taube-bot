@@ -1,63 +1,31 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { createChatSessionRepository } from '@taube-bot/chat/server-data';
 import type { ContainerStatus } from '@taube-bot/runtime/contracts';
-import type { RequestId } from '@taube-bot/shared/contracts';
 import { TURN_TIME_LIMIT_MS } from './chat.constants';
 import { AGENT, restartChat, setupChat, until, type ChatTest } from './testing/chat-test-setup';
+import {
+  answers,
+  claimedOnly,
+  dispatches,
+  messages,
+  opsOf,
+  runtimeEvents,
+  send,
+  turnRunning,
+  WORKING,
+} from './testing/restart-helpers';
 
 let test: ChatTest;
 
 afterEach(() => test.close());
 
-const WORKING: ContainerStatus = { state: 'working', startId: 1, subagents: [], vaultRuns: 0 };
 const STOPPED: ContainerStatus = { state: 'stopped' };
 const MINUTE = 60_000;
-
-const messages = (t: ChatTest) => t.chat.page(AGENT, { limit: 50 }).messages;
-const answers = (t: ChatTest) => messages(t).filter((message) => message.role === 'agent');
-const opsOf = (t: ChatTest, op: string) => t.fake.calls.filter((call) => call.op === op);
-const dispatches = (t: ChatTest) =>
-  t.fake.calls.filter(({ op }) => op === 'dispatchNew' || op === 'dispatchFollowUp');
-const runtimeEvents = (t: ChatTest) => t.runtime.events.map(({ event }) => event.type);
-
-function send(t: ChatTest, content: string) {
-  const sent = t.chat.send(AGENT, { content, mode: 'continue' });
-  if (!sent.ok) throw new Error(sent.code);
-  return sent.value.requestId;
-}
-
-/** A turn whose run `run-1` runs in Taube and has said `Hel` so far. */
-async function turnRunning(t: ChatTest) {
-  const requestId = send(t, 'Hello');
-  await until(() => t.fake.run('run-1')?.watchers.length === 1);
-  t.fake.say('run-1', 'Hel');
-  return requestId;
-}
 
 /** The server restarts; the container reconcile has already set the agent's state. */
 async function restart(status: ContainerStatus = WORKING) {
   test = restartChat(test, { status });
   await test.chat.reconcile(Promise.resolve());
-}
-
-/** The server stopped after the claim, before the dispatch was recorded or sent. */
-function claimedOnly(t: ChatTest): RequestId {
-  const queued = t.queue.enqueue({ agentId: AGENT, kind: 'message', content: 'Hello' });
-  if (!queued.ok) throw new Error(queued.code);
-  t.queue.claimNext(AGENT, { containerRunning: true });
-  return queued.value.requestId;
-}
-
-/** The run of the entry as recorded before its dispatch, without a receipt. */
-function recordedRun(t: ChatTest, requestId: RequestId) {
-  const sessions = createChatSessionRepository(t.db);
-  const startedAt = t.clock.now().toISOString();
-  const session = sessions.insertSession({ agentId: AGENT, backend: 'codex', startedAt });
-  sessions.insertRun({
-    ...{ chatSessionId: session.id, agentId: AGENT, queueRequestId: requestId },
-    ...{ taubeRequestId: requestId, taubeSessionId: null, startId: 1, ended: false },
-    createdAt: startedAt,
-  });
 }
 
 describe('restart during a turn (spec §2.4 step 3)', () => {
@@ -111,43 +79,6 @@ describe('restart during a turn (spec §2.4 step 3)', () => {
       status: 'done',
       taubeSessionId: 'run-1',
     });
-    expect(dispatches(test)).toHaveLength(1);
-  });
-
-  it('§2.4: a request Taube does not list fails without a second dispatch', async () => {
-    test = setupChat();
-    const requestId = claimedOnly(test);
-    // The server stopped while the dispatch ran; Taube never registered the request.
-    recordedRun(test, requestId);
-
-    await restart();
-    await until(() => answers(test).length === 1);
-
-    expect(answers(test)).toMatchObject([
-      { status: 'failed', errorCode: 'chat.dispatch-uncertain' },
-    ]);
-    expect(test.queue.findByRequestId(requestId)?.status).toBe('failed');
-    expect(dispatches(test)).toEqual([]);
-    expect(runtimeEvents(test)).toEqual(['turnEnded']);
-  });
-
-  it('§2.4: when Taube cannot be asked, the turn fails after three tries and sends nothing', async () => {
-    test = setupChat({ taube: { listFails: true } });
-    const requestId = await turnRunning(test);
-    test.db.$client.run('UPDATE chat_runs SET taube_session_id = NULL');
-    test.db.$client.run('UPDATE queue SET taube_session_id = NULL');
-
-    test = restartChat(test, { status: WORKING });
-    const reconciled = test.chat.reconcile(Promise.resolve());
-    await until(() => opsOf(test, 'listSessions').length === 1);
-    test.clock.advance(5_000);
-    await until(() => opsOf(test, 'listSessions').length === 2);
-    test.clock.advance(5_000);
-    await reconciled;
-    await until(() => answers(test).length === 1);
-
-    expect(answers(test)).toMatchObject([{ errorCode: 'chat.dispatch-uncertain' }]);
-    expect(test.queue.findByRequestId(requestId)?.status).toBe('failed');
     expect(dispatches(test)).toHaveLength(1);
   });
 

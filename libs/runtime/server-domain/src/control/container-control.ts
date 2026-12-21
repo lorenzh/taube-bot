@@ -46,6 +46,7 @@ export interface ContainerControl {
    * control was created. Call it once, after `listen`; it settles early on `close`.
    */
   reconcile(): Promise<void>;
+  /** Stops listening and waiting, and cancels the idle and retry timers. */
   close(): void;
   /**
    * Hook for the agents domain's `onDelete`: drops the agent from the state machine without
@@ -100,7 +101,12 @@ async function reconcile(env: ReconcileEnv, restored: RestoredAgent[], signal: A
   const { effects, supervisor } = env;
   const checked = await reconcileContainers(env, restored, signal);
   if (checked === undefined) return;
-  checked.forEach((agentId) => resumeAgent({ deps: effects.deps, supervisor }, agentId));
+  const resume = (agentId: AgentId) => resumeAgent({ deps: effects.deps, supervisor }, agentId);
+  checked.unchanged.forEach(resume);
+  // A `working` agent that got an event meanwhile has a `runNextTurn` on its way already.
+  checked.unverified
+    .filter((agentId) => supervisor.status(agentId).state !== 'working')
+    .forEach(resume);
   supervisor.reevaluate();
 }
 
@@ -121,7 +127,7 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
     mutex: createAgentMutex(deps.clock),
   };
   const events = containerEvents({ deps, tracker, dispatch: supervisor.dispatch });
-  const restored = restoreAgents({ deps, tracker, supervisor });
+  const restored = restoreAgents({ deps, tracker, stops, supervisor });
   const closing = new AbortController();
   return {
     dispatch: supervisor.dispatch,
@@ -135,6 +141,7 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
     close() {
       closing.abort();
       events.close();
+      supervisor.close();
     },
     async onAgentDeleted(agentId) {
       supervisor.forget(agentId);

@@ -3,7 +3,7 @@ import type { ChatRunRow } from '@taube-bot/chat/server-data';
 import type { QueueEntry } from '@taube-bot/queue/contracts';
 import { TaubeSessionId, type AgentId, type RequestId } from '@taube-bot/shared/contracts';
 import type { ChatDependencies } from './chat-dependencies';
-import { WAIT_ATTEMPTS, WAIT_RETRY_DELAY_MS } from './chat.constants';
+import { REQUEST_LOOKUP } from './chat.constants';
 import type { ActiveTurn } from './turn/active-turns';
 import type { TurnOutcome } from './turn/attempt-run';
 import { finishTurn } from './turn/finish-turn';
@@ -19,8 +19,9 @@ const isRunning = (deps: ChatDependencies, agentId: AgentId) => {
 
 /**
  * The Taube session a request ID registered, from `sessions list` of the main agent's
- * dispatcher (spec §2.4 step 2). `undefined` when Taube has no such run, or the list failed
- * every time: then the state of the run cannot be confirmed.
+ * dispatcher (spec §2.4 step 2). A dispatch the old process sent may register only now, so
+ * a request that is not listed, or a list that fails, is asked again for about 30 s.
+ * `undefined` after that: the state of the run cannot be confirmed.
  */
 async function sessionOfRequest(
   deps: ChatDependencies,
@@ -28,15 +29,16 @@ async function sessionOfRequest(
   taubeRequestId: RequestId,
 ): Promise<TaubeSessionId | undefined> {
   const never = new AbortController().signal;
-  for (let attempt = 1; attempt <= WAIT_ATTEMPTS; attempt += 1) {
+  for (let attempt = 1; attempt <= REQUEST_LOOKUP.attempts; attempt += 1) {
     const listed = await deps.taube.listSessions({ agentId });
-    if (listed.ok) {
-      const record = listed.value.find(({ requestId }) => requestId === taubeRequestId);
-      const id = TaubeSessionId.safeParse(record?.id);
-      return id.success ? id.data : undefined;
-    }
-    deps.logger.warn('listing the runs after the restart failed', { agentId, code: listed.code });
-    if (attempt < WAIT_ATTEMPTS) await sleep(deps.clock, WAIT_RETRY_DELAY_MS, never);
+    const record = listed.ok
+      ? listed.value.find(({ requestId }) => requestId === taubeRequestId)
+      : undefined;
+    const id = TaubeSessionId.safeParse(record?.id);
+    if (id.success) return id.data;
+    if (!listed.ok)
+      deps.logger.warn('listing runs after the restart failed', { agentId, code: listed.code });
+    if (attempt < REQUEST_LOOKUP.attempts) await sleep(deps.clock, REQUEST_LOOKUP.delayMs, never);
   }
   return undefined;
 }
@@ -132,15 +134,38 @@ function recover(control: TurnControl, entry: QueueEntry, recovery: Recovery): P
 }
 
 /**
+ * A recovery that broke on an unexpected error still ends the turn: the entry closes as
+ * failed, the chat shows the failure, and the state machine goes on, so nothing stays `sent`.
+ */
+function failRecovery(control: TurnControl, entry: QueueEntry, error: unknown) {
+  const { deps, turns } = control;
+  const active = turns.active(entry.agentId);
+  const turn = active?.entry.requestId === entry.requestId ? active : turns.begin(entry);
+  const run = deps.sessions.runsOfEntry(entry.requestId).at(-1);
+  turn.chatSessionId ??= chatSessionOf(deps, entry, run);
+  if (!turn.settled) failTurn(deps, turn, error);
+  turns.end(turn);
+}
+
+/** Finds the entry's run and gives the turn back, in the agent's chain of tasks. */
+async function recoverEntry(control: TurnControl, entry: QueueEntry): Promise<void> {
+  try {
+    await recover(control, entry, await recoveryOf(control.deps, entry));
+  } catch (error) {
+    failRecovery(control, entry, error);
+  }
+}
+
+/**
  * The chat's part of the restart reconcile (spec §2.4 step 3): every `sent` entry gets its
  * turn back. It never sends a follow-up to a run whose state is unknown: a run is only read
  * (`sessions list`, `turns --watch`, `wait`), and a turn runs anew only when no run was ever
- * recorded for it. Runs once the container reconcile has set the agents' states.
+ * recorded for it. Each entry is recovered in its agent's chain of tasks, so a run that is
+ * looked for does not hold up other agents.
  */
-export async function reconcileSent(control: TurnControl): Promise<void> {
+export function reconcileSent(control: TurnControl): void {
   const { deps, turns } = control;
   for (const entry of deps.queue.listSent()) {
-    const recovery = await recoveryOf(deps, entry);
-    void turns.schedule(entry.agentId, () => recover(control, entry, recovery));
+    void turns.schedule(entry.agentId, () => recoverEntry(control, entry));
   }
 }

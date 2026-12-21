@@ -6,7 +6,7 @@ The server's typed client of the launcher API (spec §8.1). It sends the shared 
 
 ## Public API
 
-- `createLauncherClient(options)` returns a `LauncherClient` with `host`, `status`, `ensure`, `recreate`, `start`, `stop`, `remove` (`ContainerOperations`), `exec`, `input`, `kill` (`ExecOperations`, `ExecSession`) and `events` (`EventOperations`, an NDJSON event stream; the caller reconnects and reads `status` to catch up). Calls return a `LauncherClientResult`.
+- `createLauncherClient(options)` returns a `LauncherClient` with `host`, `status` (ends early on an optional `signal`), `ensure`, `recreate`, `start`, `stop`, `remove` (`ContainerOperations`), `exec`, `input`, `kill` (`ExecOperations`, `ExecSession`) and `events` (`EventOperations`, an NDJSON event stream; the caller reconnects and reads `status` to catch up). Calls return a `LauncherClientResult`.
 - `DEFAULT_TIMEOUT_MS` (30 s), `LauncherClientOptions`.
 - `loadLauncherSecret`, `LAUNCHER_SECRET_FILE`, `MIN_SECRET_LENGTH`: read the shared secret file.
 - `LAUNCHER_CLIENT_ERROR`, `LauncherClientErrorCode`: error codes of the client itself, besides those of the launcher.

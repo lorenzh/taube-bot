@@ -103,12 +103,18 @@ function closeSessions(deps: ChatDependencies, agentId: AgentId): undefined {
   return undefined;
 }
 
+/**
+ * Recovers the `sent` entries once the container reconcile settled, also when it failed: a
+ * failure is logged, and the entries are recovered all the same, so none stays `sent`.
+ */
 function reconcile(control: TurnControl, containers: Promise<void>): Promise<void> {
-  const done = containers.then(() => reconcileSent(control));
-  // A failed reconcile is logged; turns go on rather than wait for ever.
-  control.reconciled.promise = done.catch((error: unknown) =>
-    control.deps.logger.error('the chat reconcile failed', { cause: String(error) }),
-  );
+  const { logger } = control.deps;
+  control.reconciled.promise = containers
+    .catch((error: unknown) =>
+      logger.error('the container reconcile failed', { cause: String(error) }),
+    )
+    .then(() => reconcileSent(control))
+    .catch((error: unknown) => logger.error('the chat reconcile failed', { cause: String(error) }));
   return control.reconciled.promise;
 }
 

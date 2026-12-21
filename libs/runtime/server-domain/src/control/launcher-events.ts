@@ -25,8 +25,16 @@ export function pause(clock: Clock, ms: number, signal: AbortSignal): Promise<vo
       resolve();
       return;
     }
-    const timer = clock.setTimer(resolve, ms);
-    signal.addEventListener('abort', () => (timer.cancel(), resolve()), { once: true });
+    const onAbort = () => {
+      timer.cancel();
+      resolve();
+    };
+    // The listener goes once the pause is over: one long-lived signal serves many pauses.
+    const timer = clock.setTimer(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
   });
 }
 

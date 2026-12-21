@@ -73,6 +73,16 @@ describe('launcher client', () => {
     expect(await client.host()).toEqual({ ok: true, value: host });
   });
 
+  it('§2.4: a status request that hangs ends when its signal aborts', async () => {
+    const { client } = startFake({ status: () => new Promise<Response>(() => undefined) });
+    const controller = new AbortController();
+
+    const status = client.status({ signal: controller.signal });
+    controller.abort();
+
+    expect(await status).toEqual({ ok: false, code: LAUNCHER_CLIENT_ERROR.aborted });
+  });
+
   it('§8.1: every launcher error code comes back as a typed code, not a throw', async () => {
     const { client } = startFake({
       ensure: () => errorResponse(LAUNCHER_ERROR.containerRunning, 409),

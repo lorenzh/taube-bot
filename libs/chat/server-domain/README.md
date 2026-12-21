@@ -14,4 +14,4 @@ The chat of a main agent (spec §9.4): session chain, pause, resume or new sessi
 
 ## Tests
 
-`bun nx test chat-server-domain`: turns, handover, abort and stop, state, the hard rule, receipt replay, broken turns and deletes, the restart (`restartChat` opens a second chat on the same database), with a fake Taube (request ID replay and conflicts included), the real runtime transition and a migrated temp database.
+`bun nx test chat-server-domain`: turns, handover, abort and stop, state, the hard rule, receipt replay, broken turns and deletes, the restart (`restartChat` opens a second chat on the same database; `chat-restart-lookup.spec.ts` covers the request lookup and a reconcile that breaks), with a fake Taube (request ID replay and conflicts included), the real runtime transition and a migrated temp database.
