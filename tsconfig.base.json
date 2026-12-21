@@ -42,6 +42,12 @@
       "@taube-bot/auth/server-api/testing": ["./libs/auth/server-api/src/testing/index.ts"],
       "@taube-bot/auth/server-data": ["./libs/auth/server-data/src/index.ts"],
       "@taube-bot/auth/server-domain": ["./libs/auth/server-domain/src/index.ts"],
+      "@taube-bot/agent-api/contracts": ["./libs/agent-api/contracts/src/index.ts"],
+      "@taube-bot/agent-api/server-api": ["./libs/agent-api/server-api/src/index.ts"],
+      "@taube-bot/agent-api/server-domain": ["./libs/agent-api/server-domain/src/index.ts"],
+      "@taube-bot/agent-api/server-domain/testing": [
+        "./libs/agent-api/server-domain/src/testing/index.ts"
+      ],
       "@taube-bot/agents/contracts": ["./libs/agents/contracts/src/index.ts"],
       "@taube-bot/agents/server-api": ["./libs/agents/server-api/src/index.ts"],
       "@taube-bot/agents/server-data": ["./libs/agents/server-data/src/index.ts"],

@@ -8,6 +8,7 @@ import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
 import type { AgentId } from '@taube-bot/shared/contracts';
+import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
 import { createApp } from './app';
@@ -16,7 +17,8 @@ import type { ServerRuntime } from './runtime';
 import { REALTIME_PATH, startRealtime } from './realtime';
 import { createHostMemory } from './host-memory';
 import { SETTINGS_API_PATH, startSettings } from './settings';
-import { startVault, VAULT_API_PATH } from './vault';
+import { observeTurnEnds, type TurnEnds } from './turn-ends';
+import { startVault, VAULT_API_PATH, type StartedVault } from './vault';
 
 type DeletionHookSources = Record<
   'chat' | 'runtime' | 'queue' | 'vault',
@@ -53,39 +55,54 @@ export interface ServerAppStart {
 }
 
 type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
-  Pick<ChatStart, 'settings' | 'guard' | 'queue' | 'publish'> & {
+  Pick<ChatStart, 'settings' | 'guard' | 'publish'> & {
     readonly dataDir: string;
-    readonly vault: { onAgentDeleted: AgentDeletionHook };
+    readonly vault: StartedVault;
+    /** The queue of every domain, which tells the agent API when a turn ends. */
+    readonly turns: TurnEnds;
   };
 
 /**
  * The agents and the chat need each other: the agents ask whether a turn runs, the chat owns
  * the container control, and every deletion hook runs when an agent is deleted (spec §9.1).
+ * The agent API needs both, and the container control for its tokens (spec §8.2).
  */
-function startAgentsAndChat({ vault, launcher, ...rest }: AgentsAndChatStart) {
-  const { db, dataDir, clock, logger, guard, queue } = rest;
+function startAgentsAndChat({ vault, turns, launcher, ...rest }: AgentsAndChatStart) {
+  const { db, dataDir, clock, logger, guard } = rest;
+  const { queue } = turns;
   // The control answers once it exists; no turn runs before.
   const late: { runtime?: ServerRuntime } = {};
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
   const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
-  const chat = startChat({ ...rest, launcher, agents: agents.service });
+  const chat = startChat({ ...rest, queue, launcher, agents: agents.service });
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
-  return { agents, chat };
+  const agentApi = startAgentApi({
+    agents: agents.service,
+    chat: chat.service,
+    queue,
+    runtime: chat.runtime,
+    vault,
+    turns,
+    clock,
+    logger,
+  });
+  return { agents, chat, agentApi };
 }
 
 /**
- * Wires the domains into the app API. Every domain route sits behind the session check
- * (spec §11.4); only `/api/health` and the login under `/api/auth` stay open. The WebSocket
- * at `/ws` checks the session on upgrade and at every heartbeat (spec §11.5).
+ * Wires the domains into the app API and the agent API. Every route of the app API sits
+ * behind the session check (spec §11.4); only `/api/health` and the login under `/api/auth`
+ * stay open. The WebSocket at `/ws` checks the session on upgrade and at every heartbeat
+ * (spec §11.5). Every route of the agent API checks the container token (spec §8.2).
  */
 export function startServerApp({ db, config, clock, logger, launcher }: ServerAppStart) {
   const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
   const auth = createAuthDomain({ db, clock, publicOrigin, logger });
   auth.announceSetupToken();
   const guard = requireSession(auth.engine);
-  const queue = openQueue({ db, clock });
+  const turns = observeTurnEnds(openQueue({ db, clock }), logger);
   const audit = openAuditLog({ db, clock });
   const vault = startVault({ db, clock, logger, audit, secretsDir, guard });
   const realtime = startRealtime({ engine: auth.engine, clock, logger, publicOrigin });
@@ -97,7 +114,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     hub: realtime.hub,
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
-  const { agents, chat } = startAgentsAndChat({
+  const { agents, chat, agentApi } = startAgentsAndChat({
     db,
     dataDir,
     launcher,
@@ -105,7 +122,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     clock,
     logger,
     guard,
-    queue,
+    turns,
     vault,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
@@ -118,5 +135,5 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     [REALTIME_PATH]: realtime.routes,
   };
   const web = webDir === undefined ? {} : { webDir };
-  return createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web });
+  return { app: createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web }), agentApi };
 }

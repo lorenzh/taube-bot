@@ -11,7 +11,8 @@ import type { AppendableEventInput } from './audit-log';
 /** One turn of one agent; its `ta vault` calls become bundled events (spec §6). */
 export interface TurnKey {
   readonly agentId: AgentId;
-  readonly taubeSessionId: TaubeSessionId;
+  /** `null` for calls made while no turn runs: they have no Taube session to name. */
+  readonly taubeSessionId: TaubeSessionId | null;
   /** Derived by the server from the turn it runs; never taken from the agent's request. */
   readonly turnId: string;
 }

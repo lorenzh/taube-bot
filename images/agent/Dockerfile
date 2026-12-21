@@ -8,16 +8,16 @@
 FROM oven/bun:1.4.4-debian@sha256:93d5032fe06d163427822dc1598f420363759bb18155c9cc90eb1be05a64a19e AS bun
 
 # ---------------------------------------------------------------------------
-# `ta` (task T60, not built yet). Add its build stage here, from the repository
-# root, for example:
-#   FROM bun AS ta
-#   WORKDIR /src
-#   COPY package.json bun.lock bunfig.toml ./
-#   RUN bun install --frozen-lockfile
-#   COPY . .
-#   RUN bun build apps/ta/src/main.ts --compile --outfile /out/ta
-# and the COPY of the binary at the marked point in the final stage.
+# `ta` (spec §4.1): one binary built for the platform of this build (linux/arm64 on
+# the host, linux/amd64 elsewhere). It needs no runtime in the image.
 # ---------------------------------------------------------------------------
+FROM bun AS ta
+WORKDIR /src
+ENV NX_DAEMON=false NX_NO_CLOUD=true NX_TUI=false CI=true
+COPY package.json bun.lock bunfig.toml ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bun build apps/ta/src/main.ts --compile --outfile /out/ta
 
 FROM node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de
 
@@ -44,7 +44,8 @@ RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx
 # recreated from a new image gets the new versions (spec §10.3, U4).
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
-    DISABLE_AUTOUPDATER=1
+    DISABLE_AUTOUPDATER=1 \
+    TAUBE_BOT_API=http://server:8081
 RUN npm install --global --no-audit \
       "@losoft/taube@${TAUBE_VERSION}" \
       "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
@@ -55,7 +56,7 @@ RUN npm install --global --no-audit \
  && npm cache clean --force \
  && taube --version && claude --version && codex --version && grok --version
 
-# >>> T60: COPY --from=ta /out/ta /usr/local/bin/ta
+COPY --from=ta /out/ta /usr/local/bin/ta
 
 COPY images/agent/taube-bot-start images/agent/taube-bot-setup /usr/local/bin/
 COPY images/agent/running-sessions.mjs /usr/local/lib/taube-bot/running-sessions.mjs
