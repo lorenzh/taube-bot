@@ -74,7 +74,11 @@ export function newSessionArgv(input: NewSessionInput): string[] {
   ];
 }
 
-/** `taube dispatch --session <id> …`; Taube keeps the rights and the session mode of the run. */
+/**
+ * `taube dispatch --session <id> …`; Taube keeps the rights and the session mode of the run.
+ * `--output json` makes a failure print its JSON: only there does `promptDelivered: null`
+ * say that the prompt was sent without a receipt.
+ */
 export function followUpArgv(input: FollowUpInput): string[] {
   return [
     TAUBE_COMMAND,
@@ -84,6 +88,8 @@ export function followUpArgv(input: FollowUpInput): string[] {
     '--detach',
     '--request-id',
     input.requestId,
+    '--output',
+    'json',
     ...QUEUE_TIMEOUT,
     ...identityArgs(input.agentId),
   ];
