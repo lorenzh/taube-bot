@@ -3,6 +3,7 @@ import type { Database } from '@taube-bot/platform/db';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { createAgentFolders } from './agent-folders';
+import { createAgentSetupScripts } from './setup/agent-setup-scripts';
 import { createAgentsService, type AgentsService } from './agents-service';
 
 export interface AgentsSetup {
@@ -19,6 +20,7 @@ export function openAgents({ db, dataDir, ...ports }: AgentsSetup): AgentsServic
   return createAgentsService({
     repository: createAgentRepository(db),
     folders: createAgentFolders(dataDir),
+    setupScripts: createAgentSetupScripts(dataDir),
     ...ports,
   });
 }

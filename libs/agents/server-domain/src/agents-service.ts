@@ -11,6 +11,7 @@ import type { AgentIdError } from './agent-slug';
 import { createAgent, ensureTaube } from './create-agent';
 import { deleteAgent, type DeleteAgentError, type DeletedAgent } from './delete-agent';
 import { oneAtATime } from './one-at-a-time';
+import { toAgent } from './to-agent';
 import { updateAgent, type UpdateAgentError } from './update-agent';
 
 export interface AgentsService {
@@ -39,10 +40,14 @@ export function createAgentsService(deps: AgentsDependencies): AgentsService {
   // A second delete of the same agent waits and then finds it gone.
   const deleteOneAtATime = oneAtATime<AgentId, Result<DeletedAgent, DeleteAgentError>>();
   return {
-    list: () => deps.repository.list().sort(byListOrder),
+    list: () =>
+      deps.repository
+        .list()
+        .map((row) => toAgent(deps, row))
+        .sort(byListOrder),
     get(id) {
       const agent = deps.repository.find(id);
-      return agent === undefined ? err(AGENTS_ERROR.notFound) : ok(agent);
+      return agent === undefined ? err(AGENTS_ERROR.notFound) : ok(toAgent(deps, agent));
     },
     create: (input) => createAgent(deps, input),
     update: (id, input) => updateAgent(deps, id, input),

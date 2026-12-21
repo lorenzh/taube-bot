@@ -14,7 +14,6 @@ export const agents = sqliteTable('agents', {
   /** `null`: the idle time of the server settings applies. */
   idleMinutes: integer('idle_minutes'),
   instruction: text('instruction').notNull(),
-  setupScript: text('setup_script').notNull(),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
   lastActivityAt: text('last_activity_at'),
