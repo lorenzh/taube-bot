@@ -15,3 +15,5 @@ The chat of a main agent (spec §9.4): session chain, pause, resume or new sessi
 ## Tests
 
 `bun nx test chat-server-domain`: turns, handover, abort and stop, state, the hard rule, receipt replay, broken turns and deletes, the restart (`restartChat` opens a second chat on the same database; `chat-restart-lookup.spec.ts` covers the request lookup and a reconcile that breaks), with a fake Taube (request ID replay and conflicts included), the real runtime transition and a migrated temp database.
+
+`bun nx integration chat-server-domain` (`src/integration/*.integration.spec.ts`, spec §13): the chat and the restart reconcile against the real Taube CLI with `taube-test-acp` (`@taube-bot/platform/taube-testing`; `setupRealChat` and `restartRealChat`), and `fake-parity.integration.spec.ts`, which runs each Taube behaviour the chat relies on against the fake and the real CLI and requires the same answer.

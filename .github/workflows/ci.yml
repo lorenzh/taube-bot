@@ -36,6 +36,9 @@ jobs:
             exit 1
           fi
       - run: bun nx run-many -t lint typecheck test build
+      # Spec §13: the chat and the restart reconcile against the real Taube CLI and its test adapter.
+      - run: bun nx run-many -t integration
+        timeout-minutes: 10
       - run: bun nx e2e web-e2e
         env:
           CI: 'true'

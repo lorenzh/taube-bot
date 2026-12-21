@@ -1,15 +1,15 @@
 import { openDatabase, runMigrations, type Database } from '@taube-bot/platform/db';
-import { createLogger, createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock, type Clock } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
 import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import { AgentId, ok } from '@taube-bot/shared/contracts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ChatAgent } from '../chat-dependencies';
+import type { ChatAgent, ChatTaube } from '../chat-dependencies';
 import { openChat } from '../open-chat';
 import { createFakeRuntime } from './fake-runtime';
-import { createFakeTaube, type FakeTaube, type FakeTaubeOptions } from './fake-taube';
+import { createFakeTaube, type FakeTaubeOptions } from './fake-taube';
 
 const MIGRATIONS = join(import.meta.dir, '../../../../../migrations');
 export const START = new Date('2026-12-21T09:00:00.000Z');
@@ -38,12 +38,12 @@ export interface ChatTestOptions {
 interface ChatParts {
   readonly dataDir: string;
   readonly db: Database;
-  readonly clock: ManualClock;
-  readonly fake: FakeTaube;
+  readonly clock: Clock;
+  readonly taube: ChatTaube;
 }
 
-/** The chat on `parts` with the real queue and a fake runtime. */
-function openChatTest({ dataDir, db, clock, fake }: ChatParts, options: ChatTestOptions) {
+/** The chat on `parts` with the real queue and a fake runtime; a fake or the real Taube. */
+export function openChatOn({ dataDir, db, clock, taube }: ChatParts, options: ChatTestOptions) {
   const logger = createLogger({ level: 'error', clock, write: () => undefined });
   const queue = openQueue({ db, clock });
   const runtime = createFakeRuntime(options.status ?? READY);
@@ -63,7 +63,7 @@ function openChatTest({ dataDir, db, clock, fake }: ChatParts, options: ChatTest
   ]);
   const published: { type: string; payload: unknown }[] = [];
   const chat = openChat({
-    ...{ db, queue, clock, logger, runtime: runtime.runtime, taube: fake.taube },
+    ...{ db, queue, clock, logger, runtime: runtime.runtime, taube },
     findAgent: (agentId) => agents.get(agentId),
     idleMinutesOf: (agent) => agent.idleMinutes ?? 20,
     grokSessionMode: () => undefined,
@@ -72,7 +72,7 @@ function openChatTest({ dataDir, db, clock, fake }: ChatParts, options: ChatTest
   });
   runtime.connect(chat.onRuntimeEffect);
   return {
-    ...{ chat, queue, clock, fake, runtime, agents, published, dataDir, db },
+    ...{ chat, queue, runtime, agents, published, dataDir, db },
     close() {
       db.$client.close();
       rmSync(dataDir, { recursive: true, force: true });
@@ -80,12 +80,17 @@ function openChatTest({ dataDir, db, clock, fake }: ChatParts, options: ChatTest
   };
 }
 
+/** A migrated database in a fresh folder. */
+export function freshDatabase() {
+  const dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-chat-'));
+  return { dataDir, db: migratedDatabase(dataDir) };
+}
+
 /** The chat on a migrated database with the real queue, a fake Taube and a fake runtime. */
 export function setupChat(options: ChatTestOptions = {}) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-chat-'));
-  const db = migratedDatabase(dataDir);
   const fake = createFakeTaube(options.taube);
-  return openChatTest({ dataDir, db, clock: createManualClock(START), fake }, options);
+  const clock = createManualClock(START);
+  return { ...openChatOn({ ...freshDatabase(), clock, taube: fake.taube }, options), clock, fake };
 }
 
 /**
@@ -96,7 +101,8 @@ export function setupChat(options: ChatTestOptions = {}) {
 export function restartChat(old: ChatTest, options: Omit<ChatTestOptions, 'taube'> = {}) {
   old.fake.disconnect();
   const clock = createManualClock(old.clock.now());
-  return openChatTest({ dataDir: old.dataDir, db: old.db, clock, fake: old.fake }, options);
+  const parts = { dataDir: old.dataDir, db: old.db, clock, taube: old.fake.taube };
+  return { ...openChatOn(parts, options), clock, fake: old.fake };
 }
 
 export type ChatTest = ReturnType<typeof setupChat>;

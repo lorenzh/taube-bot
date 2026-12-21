@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { CHAT_ERROR } from '@taube-bot/chat/contracts';
 import { STOP_GRACE_MS } from './chat.constants';
 import { AGENT, setupChat, until, type ChatTest } from './testing/chat-test-setup';
+import { requestStartUncertain } from './testing/fake-refusals';
 
 let test: ChatTest;
 
@@ -117,12 +118,7 @@ describe('lost dispatch receipts', () => {
     test = setupChat();
     send(test, 'First');
     await answer(test, 'run-1', 'One.');
-    test.fake.taube.dispatchFollowUp = async () => ({
-      ok: false,
-      code: 'taube.command-failed',
-      exitCode: 1,
-      stderr: 'taube: request_start_uncertain: check the session record',
-    });
+    test.fake.taube.dispatchFollowUp = async () => requestStartUncertain();
 
     const second = send(test, 'Second');
     await until(() => answers(test).length === 2);
@@ -137,7 +133,7 @@ describe('lost dispatch receipts', () => {
   });
 
   it('§10.2: a request ID conflict fails a new session instead of starting another run', async () => {
-    test = setupChat({ taube: { dispatchStderr: 'taube: request_id_conflict: another job' } });
+    test = setupChat({ taube: { dispatchRefusal: 'request_id_conflict' } });
 
     send(test, 'Hello');
     await until(() => answers(test).length === 1);
@@ -155,10 +151,7 @@ describe('lost dispatch receipts', () => {
     const other = await test.fake.taube.dispatchNew({ ...call, prompt: 'B' } as never);
 
     expect(again).toEqual(first);
-    expect(other).toMatchObject({
-      ok: false,
-      stderr: expect.stringContaining('request_id_conflict'),
-    });
+    expect(other).toMatchObject({ ok: false, exitCode: 1, failureCode: 'request_id_conflict' });
   });
 });
 

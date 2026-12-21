@@ -70,6 +70,7 @@
       "@taube-bot/launcher/server-data": ["./libs/launcher/server-data/src/index.ts"],
       "@taube-bot/launcher/server-domain": ["./libs/launcher/server-domain/src/index.ts"],
       "@taube-bot/platform/taube": ["./libs/platform/taube/src/index.ts"],
+      "@taube-bot/platform/taube-testing": ["./libs/platform/taube-testing/src/index.ts"],
       "@taube-bot/platform/server-kit": ["./libs/platform/server-kit/src/index.ts"],
       "@taube-bot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
       "@taube-bot/settings/contracts": ["./libs/settings/contracts/src/index.ts"],

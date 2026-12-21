@@ -16,6 +16,7 @@ Taube Bot is a self-hosted AI assistant for one user. It runs on a Linux host wi
 | All unit tests                                                                   | `bun run test`                                   |
 | Server unit tests                                                                | `bun nx test server` (or `bun test` in the root) |
 | App unit tests (Vitest)                                                          | `bun nx test web`                                |
+| Integration tests: chat and reconcile against the real Taube CLI (Linux)         | `bun run integration`                            |
 | E2E tests (Playwright, Chrome only)                                              | `bun run e2e`                                    |
 | Lint, typecheck and format check                                                 | `bun run check`                                  |
 | Migration after a schema change (never edit a checked-in one)                    | `bun run db:generate`                            |
@@ -25,7 +26,7 @@ Taube Bot is a self-hosted AI assistant for one user. It runs on a Linux host wi
 | Server binary for Linux on ARM64                                                 | `bun nx build server -c linux-arm64`             |
 | Launcher binary for Linux on ARM64                                               | `bun nx build launcher -c linux-arm64`           |
 
-Run `bun run check`, `bun run test` and `bun run e2e` before proposing a change.
+Run `bun run check`, `bun run test`, `bun run integration` and `bun run e2e` before proposing a change.
 
 E2E starts the server and the app itself. On a machine with a preinstalled Chromium that does not match Playwright's build, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to that browser.
 

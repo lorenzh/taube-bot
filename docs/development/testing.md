@@ -2,17 +2,19 @@
 
 ## Levels
 
-| Level              | Tool                                             | Where                       | What                                                     |
-| ------------------ | ------------------------------------------------ | --------------------------- | -------------------------------------------------------- |
-| Server unit        | `bun:test`                                       | `*.spec.ts` beside the code | Domain logic, config, routes through `app.request()`     |
-| Library unit       | `bun:test`                                       | `*.spec.ts` beside the code | Libraries without Angular: contracts, util, server code  |
-| Workspace rules    | `bun:test`                                       | `tools/workspace-rules`     | Import rules, format lint rules, architecture map        |
-| Deploy files       | `bun:test`                                       | `tools/deploy-checks`       | Rights, networks and pins of Compose and the Dockerfiles |
-| App unit/component | Vitest through `@angular/build:unit-test`, jsdom | `*.spec.ts` beside the code | Stores, helpers, components with `HttpTestingController` |
-| Server integration | `bun:test` with a Taube test adapter             | planned                     | Server with database and a fake agent backend            |
-| E2E                | Playwright                                       | `apps/web-e2e/src`          | Main flows in the real app against the real server       |
+| Level              | Tool                                                    | Where                                         | What                                                              |
+| ------------------ | ------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------- |
+| Server unit        | `bun:test`                                              | `*.spec.ts` beside the code                   | Domain logic, config, routes through `app.request()`              |
+| Library unit       | `bun:test`                                              | `*.spec.ts` beside the code                   | Libraries without Angular: contracts, util, server code           |
+| Workspace rules    | `bun:test`                                              | `tools/workspace-rules`                       | Import rules, format lint rules, architecture map                 |
+| Deploy files       | `bun:test`                                              | `tools/deploy-checks`                         | Rights, networks and pins of Compose and the Dockerfiles          |
+| App unit/component | Vitest through `@angular/build:unit-test`, jsdom        | `*.spec.ts` beside the code                   | Stores, helpers, components with `HttpTestingController`          |
+| Server integration | `bun:test` with the real Taube CLI and `taube-test-acp` | `*.integration.spec.ts`, target `integration` | Chat and restart reconcile on a database, fake matches real Taube |
+| E2E                | Playwright                                              | `apps/web-e2e/src`                            | Main flows in the real app against the real server                |
 
 Run them with `bun nx test server`, `bun nx test web` and `bun run e2e`; `bun run test` runs all unit tests.
+
+`bun run integration` runs the integration tests (`nx run-many -t integration`, about 30 s). They use `@taube-bot/platform/taube-testing`: the pinned Taube CLI and its test adapter run as local processes behind the launcher client, without Docker and on Linux only. The unit `test` targets skip `*.integration.spec.ts`. When a fake Taube learns a new behaviour, add a case to `fake-parity.integration.spec.ts` that compares it with the real CLI.
 
 ## Test first
 
