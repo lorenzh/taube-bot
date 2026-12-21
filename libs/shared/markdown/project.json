@@ -1,0 +1,21 @@
+{
+  "name": "shared-markdown",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/shared/markdown/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:web-ui", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/shared/markdown/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/shared/markdown/tsconfig.lib.json --noEmit && tsc -p libs/shared/markdown/tsconfig.spec.json --noEmit"
+    }
+  }
+}

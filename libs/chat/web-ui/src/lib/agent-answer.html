@@ -1,6 +1,8 @@
-<div class="text-[15px] leading-[23px] break-words whitespace-pre-wrap" data-testid="message-text">
-  {{ message().text }}
-</div>
+<ta-markdown
+  class="text-[15px] leading-[23px]"
+  [text]="message().text"
+  data-testid="message-text"
+/>
 <ta-tool-calls [tools]="message().tools" [omitted]="message().omittedTools" />
 @if (abortKey(); as key) {
 <p class="text-muted-foreground text-sm" data-testid="aborted">{{ key | transloco }}</p>

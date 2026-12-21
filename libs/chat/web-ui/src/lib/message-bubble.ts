@@ -5,8 +5,8 @@ import { AgentAnswer } from './agent-answer';
 import { UserMessage } from './user-message';
 
 /**
- * One message of the chat (spec §9.4, §11.1): a prompt, an answer or a notice. Texts are
- * plain text; Markdown rendering comes later. A notice says what happened through its code.
+ * One message of the chat (spec §9.4, §11.1): a prompt, an answer or a notice. An answer is
+ * shown as Markdown, a prompt and a notice as plain text. A notice says what happened through its code.
  */
 @Component({
   selector: 'ta-chat-message',

@@ -2,7 +2,7 @@
  * `localStorage` key of the settings of this device (§11.3). The version is part of the key: a
  * change that old values cannot satisfy moves it to `v2`, the old key stays unread and the
  * device starts from the defaults instead of misreading it. The value is JSON of the shape
- * `DeviceSettings`; the inline script in apps/web/src/index.html reads `theme` and `language`
+ * `DeviceSettings`; the script apps/web/public/theme-init.js reads `theme` and `language`
  * from the same key before Angular starts. Change both together.
  */
 export const DEVICE_SETTINGS_KEY = 'taube-bot.device.v1';

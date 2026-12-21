@@ -14,20 +14,22 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 
 ## App (`apps/web`)
 
-| Tool                              | Status    | Use                                                                                                                                                                             |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Angular                           | installed | Zoneless, standalone components, signals, OnPush, new control flow                                                                                                              |
-| Angular HttpClient (`withFetch`)  | installed | API calls                                                                                                                                                                       |
-| Tailwind CSS v4                   | installed | Styles; `apps/web/.postcssrc.json` runs `@tailwindcss/postcss`, `apps/web/src/styles.css` holds the theme                                                                       |
-| Spartan ng (brain and helm)       | installed | UI components with the default Spartan theme (neutral), mobile first, dark mode by the `dark` class on `<html>`; helm code in `libs/shared/helm`, settings in `components.json` |
-| ng-icons (Lucide)                 | installed | Icons of the Spartan helm components and the app                                                                                                                                |
-| NgRx Signals                      | installed | One `signalStore` per domain, `withEntities` for lists, `rxMethod` for the WebSocket; first used by the auth stores in `libs/auth/web-data-access`                              |
-| Transloco (`@jsverse/transloco`)  | installed | i18n at runtime with one build; German start and fallback language, English second; set up in `libs/shared/i18n`, lint against fixed texts with `@angular-eslint/template/i18n` |
-| Angular Service Worker and SwPush | planned   | Installable PWA, app shell cache, web push                                                                                                                                      |
-| date-fns, `@date-fns/tz`          | installed | Date and time formatting with the locale of the chosen language and IANA time zones                                                                                             |
-| `Intl.NumberFormat`               | installed | Number formatting                                                                                                                                                               |
-| DOMPurify                         | planned   | Sanitize Markdown from agent output; strict CSP and Trusted Types                                                                                                               |
-| Web Workers                       | planned   | Work that blocks the main thread (Markdown rendering, merging delta streams, big lists)                                                                                         |
+| Tool                              | Status    | Use                                                                                                                                                                                                  |
+| --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Angular                           | installed | Zoneless, standalone components, signals, OnPush, new control flow                                                                                                                                   |
+| Angular HttpClient (`withFetch`)  | installed | API calls                                                                                                                                                                                            |
+| Tailwind CSS v4                   | installed | Styles; `apps/web/.postcssrc.json` runs `@tailwindcss/postcss`, `apps/web/src/styles.css` holds the theme                                                                                            |
+| Spartan ng (brain and helm)       | installed | UI components with the default Spartan theme (neutral), mobile first, dark mode by the `dark` class on `<html>`; helm code in `libs/shared/helm`, settings in `components.json`                      |
+| ng-icons (Lucide)                 | installed | Icons of the Spartan helm components and the app                                                                                                                                                     |
+| NgRx Signals                      | installed | One `signalStore` per domain, `withEntities` for lists, `rxMethod` for the WebSocket; first used by the auth stores in `libs/auth/web-data-access`                                                   |
+| Transloco (`@jsverse/transloco`)  | installed | i18n at runtime with one build; German start and fallback language, English second; set up in `libs/shared/i18n`, lint against fixed texts with `@angular-eslint/template/i18n`                      |
+| Angular Service Worker and SwPush | planned   | Installable PWA, app shell cache, web push                                                                                                                                                           |
+| date-fns, `@date-fns/tz`          | installed | Date and time formatting with the locale of the chosen language and IANA time zones                                                                                                                  |
+| `Intl.NumberFormat`               | installed | Number formatting                                                                                                                                                                                    |
+| DOMPurify                         | installed | Sanitizes the HTML of rendered Markdown before it enters the page, loaded lazily with the first answer (`libs/shared/markdown`); with the strict CSP and Trusted Types (`libs/shared/trusted-types`) |
+| highlight.js                      | installed | Selected grammars for explicitly tagged code blocks in the Markdown worker                                                                                                                           |
+| marked                            | installed | Markdown to HTML in the worker: GitHub flavoured, no raw HTML, no images, links only to `http`, `https` and `mailto`                                                                                 |
+| Web Workers                       | installed | The Markdown worker (`libs/shared/markdown`); merging delta streams and big lists are still planned                                                                                                  |
 
 ## Server, launcher and `ta`
 

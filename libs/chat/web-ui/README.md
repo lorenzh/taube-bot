@@ -1,8 +1,8 @@
 # chat-web-ui
 
 Dumb components of the agent list and the chat (spec §9.4, §11.1): they get data through inputs
-and report through outputs, no stores, no requests. Message text is plain text; Markdown
-rendering comes later. Texts are Transloco keys `chat.*`, which `chat-web-feature` provides.
+and report through outputs, no stores, no requests. An agent answer is shown as Markdown
+(`ta-markdown` of `@taube-bot/shared/markdown`); prompts and notices are plain text. Texts are Transloco keys `chat.*`, which `chat-web-feature` provides.
 
 ## Purpose
 
