@@ -14,6 +14,8 @@ export const DEFAULT_AGENT_PORT = 8081;
  */
 const SOURCE_MIGRATIONS_DIR = join(import.meta.dir, '../../../../../migrations');
 const MAX_PORT = 65_535;
+/** The app's dev server (`bun run dev`, E2E); production must set `PUBLIC_ORIGIN`. */
+export const DEFAULT_PUBLIC_ORIGIN = 'http://localhost:4200';
 
 const absolutePath = z.string().startsWith('/', 'must be an absolute path');
 const port = z.coerce.number().int().min(1).max(MAX_PORT);
@@ -38,7 +40,22 @@ const publicOrigin = z
   .transform((value) => new URL(value).origin);
 
 /** Variables without a default that production must set. */
-const PRODUCTION_REQUIRED = ['AGENT_SUBNET', 'TAUBE_BOT_MIGRATIONS'] as const;
+const PRODUCTION_REQUIRED = [
+  'AGENT_SUBNET',
+  'EDGE_SUBNET',
+  'TAUBE_BOT_MIGRATIONS',
+  'PUBLIC_ORIGIN',
+] as const;
+
+const cidr = z.string().refine(isCidr, 'not a CIDR such as 172.20.0.0/16');
+
+/** Spec §11.5: cookies are `Secure`; only a local dev or E2E server may run on plain HTTP. */
+function isSecureOrigin(origin: string, environment: string): boolean {
+  const url = new URL(origin);
+  return (
+    url.protocol === 'https:' || (url.hostname === 'localhost' && environment !== 'production')
+  );
+}
 
 /** Keys are the names of the environment variables, so issues name the variable to fix. */
 const envSchema = z
@@ -49,7 +66,8 @@ const envSchema = z
     TAUBE_BOT_MIGRATIONS: absolutePath.optional(),
     PORT: port.default(DEFAULT_PORT),
     AGENT_PORT: port.default(DEFAULT_AGENT_PORT),
-    AGENT_SUBNET: z.string().refine(isCidr, 'not a CIDR such as 172.20.0.0/16').optional(),
+    AGENT_SUBNET: cidr.optional(),
+    EDGE_SUBNET: cidr.optional(),
     PUBLIC_ORIGIN: publicOrigin.optional(),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   })
@@ -58,6 +76,13 @@ const envSchema = z
       if (env.NODE_ENV === 'production' && env[name] === undefined) {
         context.addIssue({ code: 'custom', path: [name], message: 'required in production' });
       }
+    }
+    if (env.PUBLIC_ORIGIN !== undefined && !isSecureOrigin(env.PUBLIC_ORIGIN, env.NODE_ENV)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['PUBLIC_ORIGIN'],
+        message: 'must use https unless it is http://localhost outside production',
+      });
     }
     if (env.PORT === env.AGENT_PORT) {
       context.addIssue({ code: 'custom', path: ['AGENT_PORT'], message: 'must differ from PORT' });
@@ -72,7 +97,8 @@ const envSchema = z
     agentPort: env.AGENT_PORT,
     // Left out when unset: the optional keys must not exist with the value `undefined`.
     ...(env.AGENT_SUBNET === undefined ? {} : { agentSubnet: env.AGENT_SUBNET }),
-    ...(env.PUBLIC_ORIGIN === undefined ? {} : { publicOrigin: env.PUBLIC_ORIGIN }),
+    ...(env.EDGE_SUBNET === undefined ? {} : { edgeSubnet: env.EDGE_SUBNET }),
+    publicOrigin: env.PUBLIC_ORIGIN ?? DEFAULT_PUBLIC_ORIGIN,
     logLevel: env.LOG_LEVEL,
   }));
 
