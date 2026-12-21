@@ -17,7 +17,12 @@
   (retry)="retry.emit()"
   (reply)="reply.emit($event)"
 />
-} @if (streamed(); as text) {
+@if (item.kind === "message") {
+<ng-container
+  [ngTemplateOutlet]="cards()"
+  [ngTemplateOutletContext]="{ $implicit: item.message }"
+/>
+} } @if (streamed(); as text) {
 <div
   class="text-[15px] leading-[23px] break-words whitespace-pre-wrap"
   data-testid="streamed-answer"

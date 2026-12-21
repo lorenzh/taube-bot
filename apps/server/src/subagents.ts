@@ -71,7 +71,10 @@ export function observers(options: ObserverStart) {
   return { service, status, restore: scheduler.restore, close: scheduler.close };
 }
 
-export function routesFor(service: Pick<Subagents, 'list' | 'stop'>, guard: MiddlewareHandler) {
+export function routesFor(
+  service: Pick<Subagents, 'list' | 'stop' | 'detail'>,
+  guard: MiddlewareHandler,
+) {
   const routes = new Hono();
   routes.use(guard);
   routes.use(async (c, next) => {
@@ -82,7 +85,19 @@ export function routesFor(service: Pick<Subagents, 'list' | 'stop'>, guard: Midd
     const agent = AgentIdParam.safeParse(c.req.param('agent'));
     const offset = SubagentOffset.safeParse(c.req.query('offset') ?? '0');
     if (!agent.success || !offset.success) return c.body(null, 400);
-    return c.json(service.list(agent.data, offset.data));
+    const since = c.req.query('since') ?? '';
+    if (since && !Number.isFinite(Date.parse(since))) return c.body(null, 400);
+    return c.json(
+      service.list(agent.data, offset.data, { cards: c.req.query('view') === 'cards', since }),
+    );
+  });
+  routes.get('/:agent/:id', async (c) => {
+    const agent = AgentIdParam.safeParse(c.req.param('agent'));
+    const id = TaubeSessionId.safeParse(c.req.param('id'));
+    if (!agent.success || !id.success || id.data.length > 256 || /\s/.test(id.data))
+      return c.body(null, 400);
+    const detail = await service.detail(agent.data, id.data, c.req.query('view') === 'preview');
+    return detail ? c.json(detail) : c.body(null, 404);
   });
   routes.post('/:agent/:id/stop', async (c) => {
     const agent = AgentIdParam.safeParse(c.req.param('agent'));

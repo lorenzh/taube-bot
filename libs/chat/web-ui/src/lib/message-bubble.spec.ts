@@ -44,6 +44,11 @@ describe('MessageBubble', () => {
     expect(byTestId(typed.root, 'kind-label')).toHaveLength(0);
   });
 
+  it('§11.1: labels the agent answer returning sub-agent feedback', async () => {
+    const { root } = await render({ message: message(1, { role: 'agent', kind: 'subagent' }) });
+    expect(byTestId(root, 'kind-label')).toHaveLength(1);
+  });
+
   it('§11.1: says why an answer was aborted', async () => {
     const { root } = await render({
       message: message(1, { status: 'aborted', abortReason: 'time-limit' }),

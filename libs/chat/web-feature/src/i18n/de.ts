@@ -1,6 +1,23 @@
 // Texts of the agent list and the chat, in German. Registered as the Transloco scope `chat`,
 // so keys read `chat.send`. Error texts live in the root translations.
 export const de = {
+  children: {
+    title: 'Sub-Agents',
+    active: 'Laufend',
+    finished: 'Beendet · 30 Tage',
+    parent: 'Sub-Agent von {{name}}',
+    readonly: 'Nur lesen',
+    footer: 'Nachrichten gehen an {{name}}.',
+    history: 'Verlauf',
+    stop: 'Stopp',
+    offline: 'Live-Verlauf nicht verfügbar. Gespeicherter Auszug.',
+    error: 'Aktion fehlgeschlagen. Bitte erneut versuchen.',
+    queued: 'Wartet',
+    running: 'Läuft',
+    completed: 'Fertig',
+    failed: 'Fehlgeschlagen',
+    interrupted: 'Abgebrochen',
+  },
   list: {
     heading: 'Agents',
     loading: 'Agents werden geladen …',

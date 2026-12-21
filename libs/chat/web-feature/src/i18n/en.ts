@@ -3,6 +3,23 @@ import type { de } from './de';
 
 // Texts of the agent list and the chat, in English.
 export const en: Messages<typeof de> = {
+  children: {
+    title: 'Sub-agents',
+    active: 'Running',
+    finished: 'Finished · 30 days',
+    parent: 'Sub-agent of {{name}}',
+    readonly: 'Read only',
+    footer: 'Send messages to {{name}}.',
+    history: 'History',
+    stop: 'Stop',
+    offline: 'Live history unavailable. Showing the saved excerpt.',
+    error: 'Request failed. Please try again.',
+    queued: 'Queued',
+    running: 'Running',
+    completed: 'Completed',
+    failed: 'Failed',
+    interrupted: 'Interrupted',
+  },
   list: {
     heading: 'Agents',
     loading: 'Loading agents …',
