@@ -4,6 +4,7 @@ import type {
 } from '@taube-bot/platform/launcher-client';
 import type { Ok } from '@taube-bot/shared/contracts';
 import { TAUBE_ERROR } from './error-codes.constants';
+import type { FailureDetails } from './parse/failure-details';
 
 /** A Taube command that ended with a non-zero exit code. */
 export interface CommandFailure {
@@ -14,6 +15,11 @@ export interface CommandFailure {
   readonly stderr: string;
   /** `failure.code` of the JSON on stdout, such as `request_id_conflict`, when Taube printed one. */
   readonly failureCode?: string;
+  /**
+   * Taube sent the prompt but got no receipt (`promptDelivered: null` on stdout): the run may
+   * have it, so sending it again may deliver it twice.
+   */
+  readonly deliveryUnknown?: true;
 }
 
 /** Every way a Taube call fails besides a non-zero exit: the launcher's codes and bad output. */
@@ -36,11 +42,5 @@ export type TaubeResult<Value> = Ok<Value> | Failure | CommandFailure;
 export const commandFailure = (
   exitCode: number,
   stderr: string,
-  failureCode?: string,
-): CommandFailure => ({
-  ok: false,
-  code: TAUBE_ERROR.commandFailed,
-  exitCode,
-  stderr,
-  ...(failureCode === undefined ? {} : { failureCode }),
-});
+  details: FailureDetails = {},
+): CommandFailure => ({ ok: false, code: TAUBE_ERROR.commandFailed, exitCode, stderr, ...details });

@@ -57,12 +57,14 @@ const UNCERTAIN_CODES = new Set(['request_start_uncertain', 'request_id_conflict
 type Receipt = Awaited<ReturnType<ChatDependencies['taube']['dispatchNew']>>;
 
 /**
- * Whether a run may exist after the failed dispatch: the replay was lost as well, or Taube
- * says the request ID may already have started a run. A second run must not start then.
+ * Whether a run may exist after the failed dispatch: the replay was lost as well, Taube says
+ * the request ID may already have started a run, or it sent the prompt without a receipt
+ * (`promptDelivered: null`). A second run must not start then.
  */
 function mayHaveStarted(receipt: Receipt & { ok: false }): boolean {
   if (AMBIGUOUS.has(receipt.code)) return true;
-  return 'failureCode' in receipt && UNCERTAIN_CODES.has(receipt.failureCode ?? '');
+  if (receipt.code !== TAUBE_ERROR.commandFailed) return false;
+  return receipt.deliveryUnknown === true || UNCERTAIN_CODES.has(receipt.failureCode ?? '');
 }
 
 /** Sends the dispatch, and once more with the same request ID when its receipt was lost. */

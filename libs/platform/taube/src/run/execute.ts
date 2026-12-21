@@ -7,7 +7,7 @@ import {
 import { agentContainerName } from '@taube-bot/platform/launcher-contracts';
 import { err, ok, type AgentId } from '@taube-bot/shared/contracts';
 import { TAUBE_ERROR } from '../error-codes.constants';
-import { failureCodeOf } from '../parse/failure-code';
+import { failureDetailsOf } from '../parse/failure-details';
 import { commandFailure, type Failure, type TaubeErrorCode, type TaubeResult } from '../result';
 import { MAX_STDERR_CHARS } from './lines';
 
@@ -87,7 +87,7 @@ export async function runCommand(
   if (ended.end === 'too-long') return killed(session, TAUBE_ERROR.invalidOutput);
   if (ended.exitCode !== 0) {
     const { stdout, stderr } = ended.text;
-    return commandFailure(ended.exitCode, stderr, failureCodeOf(stdout));
+    return commandFailure(ended.exitCode, stderr, failureDetailsOf(stdout));
   }
   return ok(ended.text.stdout);
 }

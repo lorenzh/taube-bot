@@ -26,6 +26,15 @@ export const requestIdConflict = (requestId: string) =>
 export const requestStartUncertain = () =>
   refusal("The original worker's start could not be verified.", 'request_start_uncertain');
 
+/**
+ * A follow-up Taube sent without getting a receipt (`FollowUpReceiptUnknown`): stdout says
+ * `promptDelivered: null` and carries no failure code.
+ */
+export const followUpReceiptUnknown = (): CommandFailure => ({
+  ...refusal('No queue receipt was received; delivery is unknown.'),
+  deliveryUnknown: true,
+});
+
 /** A follow-up with a request ID to a run that still runs would only queue a turn on it. */
 export const queuedFollowUp = (sessionId: string) =>
   refusal(

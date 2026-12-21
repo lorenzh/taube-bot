@@ -43,6 +43,46 @@ describe('runCommand', () => {
     });
   });
 
+  it('§2.4: a follow-up sent without a receipt says its delivery is unknown', async () => {
+    // printPreflightFailure of Taube 0.8.1 for FollowUpReceiptUnknown: no failure code.
+    const failed = {
+      sessionId: null,
+      promptDelivered: null,
+      resultFile: null,
+      resultFileSource: null,
+      reportedModelSource: 'unavailable',
+      status: 'failed',
+      exitCode: 1,
+      error: 'No queue receipt was received; delivery is unknown.',
+      errorCode: 'preflight_failed',
+      text: '',
+    };
+    const message = 'taube: No queue receipt was received; delivery is unknown.\n';
+    const launcher = launcherOf(
+      { type: 'output', stream: 'stdout', data: `${JSON.stringify(failed)}\n` },
+      { type: 'output', stream: 'stderr', data: message },
+      { type: 'exit', exitCode: 1 },
+    );
+
+    expect(await runCommand(launcher, command)).toEqual({
+      ok: false,
+      code: TAUBE_ERROR.commandFailed,
+      exitCode: 1,
+      stderr: message,
+      deliveryUnknown: true,
+    });
+  });
+
+  it('§2.4: a refusal before the prompt was sent is not uncertain', async () => {
+    const failed = { sessionId: null, promptDelivered: false, status: 'failed' };
+    const launcher = launcherOf(
+      { type: 'output', stream: 'stdout', data: JSON.stringify(failed) },
+      { type: 'exit', exitCode: 1 },
+    );
+
+    expect(await runCommand(launcher, command)).not.toHaveProperty('deliveryUnknown');
+  });
+
   it('§10.2: a refusal that prints only to stderr has no failure code', async () => {
     const message = 'taube: A queued follow-up cannot claim --request-id.\n';
     const launcher = launcherOf(
