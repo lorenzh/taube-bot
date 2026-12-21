@@ -1,5 +1,18 @@
 <div class="flex flex-1 flex-col gap-4 p-4">
+  <ng-template #children let-message>
+    @for(row of sessionCards().get(message.id);track row.id){
+    <ta-child-view
+      [agent]="message.agentId"
+      [id]="row.id"
+      [card]="row"
+      class="rounded-xl border"
+      [class.ms-6]="row.grandchild"
+      data-testid="subagent-card"
+    />
+    }
+  </ng-template>
   <ta-chat-timeline
+    [cards]="children"
     [messages]="store.messages()"
     [format]="format()"
     [streamed]="streamed()"

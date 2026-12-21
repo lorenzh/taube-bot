@@ -1,3 +1,4 @@
+import { openSubagents } from './index';
 import { it, expect } from 'bun:test';
 import type { SessionRecord } from '@losoft/taube/contract';
 import { openMemoryDatabase } from '@taube-bot/platform/db';
@@ -144,4 +145,54 @@ it('§9.5: two visible lists share four delta streams and expire together', asyn
   expect(signals).toHaveLength(4);
   clock.advance(15000);
   expect(signals.every((s) => s.aborted)).toBe(true);
+});
+
+it('§11.1: scopes history to its owner and falls back to stored excerpts offline', async () => {
+  const { ctx, lifecycle, records } = setup();
+  await lifecycle.apply([
+    session('main', 'taube-bot:research'),
+    session('child', 'main', 'completed'),
+  ]);
+  const row = records.list(agent)[0];
+  if (!row) throw Error('missing child');
+  const service = openSubagents(ctx);
+  expect(await service.detail(AgentId.parse('other'), row.id)).toBeUndefined();
+  expect(await service.detail(agent, row.id)).toMatchObject({ row: { id: 'child' }, turns: null });
+  const calls: SessionCall[] = [];
+  ctx.taube.readTurns = async (call) => {
+    calls.push(call);
+    return ok({ sessionId: 'child', available: true, turns: [] });
+  };
+  service.connect(agent);
+  expect(await service.detail(agent, row.id, true)).toMatchObject({ turns: [] });
+  expect(calls).toHaveLength(0);
+  expect(await service.detail(agent, row.id)).toMatchObject({ turns: [] });
+  expect(calls[0]).toMatchObject({
+    agentId: agent,
+    sessionId: 'child',
+    scope: { dispatcher: 'main' },
+  });
+  service.disconnect(agent);
+});
+
+it('§11.1: lists recent completions with older active sessions, and does not subscribe collapsed cards', async () => {
+  const { ctx, lifecycle, clock } = setup();
+  await lifecycle.apply([session('finished', null, 'completed')]);
+  clock.advance(31 * 86400000);
+  await lifecycle.apply([session('running', null, 'running')]);
+  const service = openSubagents(ctx);
+  const followed: SessionCall[] = [];
+  ctx.taube.watchDeltas = async (call) => {
+    followed.push(call);
+    return { ok: false, code: TAUBE_ERROR.invalidOutput };
+  };
+  service.connect(agent);
+  expect(service.list(agent, 0, { cards: true }).map((r) => String(r.id))).toEqual([
+    'running',
+    'finished',
+  ]);
+  expect(followed).toHaveLength(0);
+  expect(service.list(agent, 0).map((r) => String(r.id))).toEqual(['running']);
+  expect(followed).toHaveLength(1);
+  service.disconnect(agent);
 });
