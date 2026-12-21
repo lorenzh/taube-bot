@@ -16,4 +16,8 @@ export {
   type LoggerOptions,
   type LogLevel,
 } from './logging/logger';
+export { clientAddress } from './network/client-address';
+export { checkOrigin, hasAllowedOrigin } from './network/origin-check';
+export { rateLimit, type RateLimitOptions } from './network/rate-limit';
 export { restrictToSubnet, type RequestIpSource } from './network/restrict-to-subnet';
+export { isInSubnet } from './network/subnet';
