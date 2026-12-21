@@ -146,7 +146,7 @@ export function startServerApp(start: ServerAppStart) {
     [PUSH_PATH]: createPushRoutes(push, guard),
     '/api/search': searchRoutes(db, guard),
     [AGENTS_PATH]: agents.routes,
-    [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
+    [AUDIT_API_PATH]: startAudit({ audit, logger, guard, hasSubagent: chat.subagents.has }),
     [CHAT_PATH]: chat.routes,
     '/api/subagents': routesFor(chat.subagents, guard),
     [SETTINGS_API_PATH]: settings.routes,

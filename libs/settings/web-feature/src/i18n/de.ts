@@ -14,6 +14,8 @@ export const de = {
     unsupported: 'Push ist in diesem Browser nicht verfügbar.',
     error: 'Push konnte nicht aktualisiert werden. Prüfe Verbindung und Berechtigung.',
   },
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Bereich',
     device: 'Dieses Gerät',

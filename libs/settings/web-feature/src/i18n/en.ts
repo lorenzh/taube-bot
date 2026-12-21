@@ -17,6 +17,8 @@ export const en: Messages<typeof de> = {
     unsupported: 'Push is unavailable in this browser.',
     error: 'Could not update push. Check the connection and permissions.',
   },
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Area',
     device: 'This device',

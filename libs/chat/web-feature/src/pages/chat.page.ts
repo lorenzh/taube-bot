@@ -32,6 +32,7 @@ import { ChatThread } from '../lib/chat-thread';
 export default class ChatPage {
   /** Route parameter `:id`. */
   readonly id = input.required<string>();
+  readonly request = input<string>();
 
   protected readonly store = inject(ChatStore);
   protected readonly name = computed(() => this.store.agent()?.name ?? this.id());
