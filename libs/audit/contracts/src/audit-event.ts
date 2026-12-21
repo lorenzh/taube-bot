@@ -82,3 +82,26 @@ export type AuditPayload<Type extends AuditEvent['type']> = Extract<
   AuditEvent,
   { type: Type }
 >['payload'];
+
+/** `type` of a stored row that no current schema reads, e.g. one written in an older shape. */
+export const UNREADABLE_EVENT_TYPE = 'unknown';
+
+/**
+ * A stored row that no current event schema reads. The list shows it with its columns
+ * instead of failing, so one old row never breaks the audit view.
+ */
+export const UnreadableAuditEvent = z.strictObject({
+  id: AuditEventId,
+  at: z.iso.datetime(),
+  type: z.literal(UNREADABLE_EVENT_TYPE),
+  /** The type the row was stored with. */
+  storedType: z.string(),
+  actor: z.string(),
+  agentId: z.string().nullable(),
+  vaultEntryId: z.string().nullable(),
+});
+export type UnreadableAuditEvent = z.infer<typeof UnreadableAuditEvent>;
+
+/** What the list returns per stored row. */
+export const AuditRecord = z.union([AuditEvent, UnreadableAuditEvent]);
+export type AuditRecord = z.infer<typeof AuditRecord>;

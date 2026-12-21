@@ -6,6 +6,7 @@ import {
   type AuditErrorCode,
   type AuditListQuery,
   type AuditPage,
+  type AuditRecord,
 } from '@taube-bot/audit/contracts';
 import type { AuditRepository } from '@taube-bot/audit/server-data';
 import type { Clock } from '@taube-bot/platform/server-kit';
@@ -22,10 +23,27 @@ function retentionCutoff(now: Date): Date {
   return cutoff;
 }
 
+type ChangedEventInput = Extract<AuditEventInput, { type: 'changed' }>;
+
+/** Every event but "changed", which goes through `appendEntryChange`. */
+export type AppendableEventInput = Exclude<AuditEventInput, { type: 'changed' }>;
+
 /** The audit as the server sees it. Agents never reach it (spec §1.1). */
 export interface AuditLog {
-  /** The only write path: checks the event against its type's schema, then stores it. */
-  append(event: AuditEventInput): Result<AuditEvent, AuditErrorCode>;
+  /**
+   * Checks the event against its type's strict schema and size limits, then stores it.
+   * An unlisted field or an oversized command refuses the whole event; nothing is cut.
+   */
+  append(event: AppendableEventInput): Result<AuditEvent, AuditErrorCode>;
+  /**
+   * Stores a "changed" event of a vault entry. `secretFields` are the entry's secret field
+   * names; a change that names one is refused, so a secret value cannot enter the audit
+   * as a field's old or new value (spec §5.4).
+   */
+  appendEntryChange(
+    event: ChangedEventInput,
+    secretFields: readonly string[],
+  ): Result<AuditEvent, AuditErrorCode>;
   /**
    * Server start (spec §2.4 step 6): every run "started" without "finished" gets a
    * "run-interrupted" event. Running it again adds nothing. Returns the new events.
@@ -42,7 +60,8 @@ export interface AuditLogOptions {
   readonly clock: Clock;
 }
 
-function interruptionOf(started: AuditEvent): AuditEventInput | undefined {
+/** Unreadable rows are skipped: their run cannot be named. */
+function interruptionOf(started: AuditRecord): AuditEventInput | undefined {
   if (started.type !== AUDIT_EVENT_TYPE.runStarted) return undefined;
   const { actor, agentId, vaultEntryId, taubeSessionId, link } = started;
   return {
@@ -58,11 +77,15 @@ function interruptionOf(started: AuditEvent): AuditEventInput | undefined {
 
 export function createAuditLog({ repository, clock }: AuditLogOptions): AuditLog {
   const store = (event: AuditEventInput): AuditEvent => repository.insert(event, clock.now());
+  const validateAndStore = (event: AuditEventInput): Result<AuditEvent, AuditErrorCode> => {
+    const parsed = AuditEventInput.safeParse(event);
+    return parsed.success ? ok(store(parsed.data)) : err(AUDIT_ERROR.invalidEvent);
+  };
   return {
-    append(event) {
-      // Strict schemas: a payload with an unlisted field, such as a secret value, is refused.
-      const parsed = AuditEventInput.safeParse(event);
-      return parsed.success ? ok(store(parsed.data)) : err(AUDIT_ERROR.invalidEvent);
+    append: validateAndStore,
+    appendEntryChange(event, secretFields) {
+      const namesSecret = event.payload.changes.some(({ field }) => secretFields.includes(field));
+      return namesSecret ? err(AUDIT_ERROR.secretFieldChange) : validateAndStore(event);
     },
     markInterruptedRuns() {
       return repository

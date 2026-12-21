@@ -1,8 +1,10 @@
 import {
   AUDIT_EVENT_TYPE,
   AuditEvent,
+  UNREADABLE_EVENT_TYPE,
   type AuditEventInput,
   type AuditEventType,
+  type AuditRecord,
 } from '@taube-bot/audit/contracts';
 import type { Database } from '@taube-bot/platform/db';
 import { and, desc, eq, gte, inArray, isNotNull, lt, notInArray, type SQL } from 'drizzle-orm';
@@ -22,11 +24,12 @@ export interface AuditFilter {
 
 /** Data access of the audit. There is no update, and deleting exists only for retention. */
 export interface AuditRepository {
+  /** Stores a validated event. */
   insert(event: AuditEventInput, at: Date): AuditEvent;
   /** Newest first. */
-  list(filter: AuditFilter): AuditEvent[];
+  list(filter: AuditFilter): AuditRecord[];
   /** "run-started" events with neither "run-finished" nor "run-interrupted" for their run. */
-  findOpenRuns(): AuditEvent[];
+  findOpenRuns(): AuditRecord[];
   /** Deletes events before `cutoff` and returns how many. */
   deleteBefore(cutoff: Date): number;
 }
@@ -39,21 +42,17 @@ function runIdOf({ payload }: AuditEventInput): string | null {
   return 'runId' in payload ? payload.runId : null;
 }
 
-/** `runId` is an index column only; the payload holds it as well. */
-function toEvent(row: Row): AuditEvent {
+/**
+ * Reads a row tolerantly: a row that no current schema accepts (an older shape) becomes
+ * an `unknown` record instead of an error. `runId` is an index column only.
+ */
+function toRecord(row: Row): AuditRecord {
   const { id, type, actor, agentId, vaultEntryId, taubeSessionId, link, payload } = row;
   const at = row.at.toISOString();
-  return AuditEvent.parse({
-    id,
-    at,
-    type,
-    actor,
-    agentId,
-    vaultEntryId,
-    taubeSessionId,
-    link,
-    payload,
-  });
+  const fields = { id, at, type, actor, agentId, vaultEntryId, taubeSessionId, link, payload };
+  const parsed = AuditEvent.safeParse(fields);
+  if (parsed.success) return parsed.data;
+  return { id, at, type: UNREADABLE_EVENT_TYPE, storedType: type, actor, agentId, vaultEntryId };
 }
 
 function filterConditions(filter: AuditFilter): SQL[] {
@@ -70,7 +69,7 @@ function filterConditions(filter: AuditFilter): SQL[] {
   return conditions.filter((condition) => condition !== undefined);
 }
 
-function selectOpenRuns(db: Database): AuditEvent[] {
+function selectOpenRuns(db: Database): AuditRecord[] {
   const ended = db
     .select({ runId: auditEvents.runId })
     .from(auditEvents)
@@ -83,18 +82,18 @@ function selectOpenRuns(db: Database): AuditEvent[] {
     )
     .orderBy(auditEvents.id)
     .all()
-    .map(toEvent);
+    .map(toRecord);
 }
 
 export function createAuditRepository(db: Database): AuditRepository {
   return {
     insert(event, at) {
-      const row = db
+      const { id } = db
         .insert(auditEvents)
         .values({ ...event, at, runId: runIdOf(event) })
-        .returning()
+        .returning({ id: auditEvents.id })
         .get();
-      return toEvent(row);
+      return { ...event, id, at: at.toISOString() };
     },
     list(filter) {
       return db
@@ -104,7 +103,7 @@ export function createAuditRepository(db: Database): AuditRepository {
         .orderBy(desc(auditEvents.id))
         .limit(filter.limit)
         .all()
-        .map(toEvent);
+        .map(toRecord);
     },
     findOpenRuns: () => selectOpenRuns(db),
     deleteBefore(cutoff) {

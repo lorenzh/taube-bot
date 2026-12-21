@@ -186,10 +186,13 @@ One user, passkeys only (spec §11.4), through Better Auth with its passkey plug
 
 The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the server database. Agents cannot reach it; the user reads it in the app.
 
-- `append()` of `@taube-bot/audit/server-domain` is the only write path. It checks each event against the strict payload schema of its type; a field that is not listed, such as a secret value, rejects the event. "value-set" records only which field was set and when.
+- `append()` and `appendEntryChange()` of `@taube-bot/audit/server-domain` are the only write paths. Each checks the event against the strict payload schema of its type: a field that is not listed refuses the event, and no schema has a field meant for a secret value. "value-set" records only which field was set and when.
+- What the schemas cannot see: free-text fields (a description, an open field's value, a proposal's content) are stored as given. "changed" events go only through `appendEntryChange(event, secretFields)`, which refuses a change that names one of the entry's secret fields; the vault must still never put a secret value into any other field.
+- Sizes are capped by `AUDIT_LIMITS` (for example 1024 `argv` items and 64 KiB of `argv` in all, 4096 characters of `cwd`). An event over a cap is refused whole, never cut: `vault run` (T72) does not run a command over the cap and records a "run-rejected" event with reason `COMMAND_TOO_LONG` (`command-too-long`) and only the program as `argv`, since the whole command does not fit.
+- Reading is tolerant: a stored row that no current schema reads, such as one written in an older shape, is listed as type `unknown` with its stored type and columns, so one old row never breaks `GET /api/audit`.
 - At server start, after the migrations, `markInterruptedRuns()` gives every "run-started" without "run-finished" a "run-interrupted" event (spec §2.4 step 6); a second call adds nothing.
 - `pruneExpired()` deletes events older than one year; the nightly job that calls it is not built yet.
-- `createQueryBundler()` collects `ta vault list/get` calls per agent, Taube session and turn and writes one "queried" event when the turn ends.
+- `createQueryBundler()` collects `ta vault list/get` calls per agent, Taube session and turn and writes one "queried" event when the turn ends (one per 256 calls, so none is cut).
 - `createAuditRoutes({ audit, guard })` serves `GET /api/audit` (filters `agentId`, `type`, `vaultEntryId`, `from`, `to`; `cursor`, `limit`; newest first). `apps/server/src/server-app.ts` mounts it at `AUDIT_API_PATH` with `requireSession` as `guard` and marks interrupted runs there before the app takes requests.
 
 ## Data on the host

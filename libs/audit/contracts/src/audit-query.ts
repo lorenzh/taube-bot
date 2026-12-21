@@ -1,6 +1,6 @@
 import { AgentId, VaultEntryId } from '@taube-bot/shared/contracts';
 import { z } from 'zod';
-import { AuditEvent } from './audit-event';
+import { AuditRecord } from './audit-event';
 import { AUDIT_EVENT_TYPE } from './event-types.constants';
 
 export const AUDIT_PAGE_SIZE = { default: 50, max: 200 } as const;
@@ -23,9 +23,9 @@ export const AuditListQuery = z.strictObject({
 });
 export type AuditListQuery = z.infer<typeof AuditListQuery>;
 
-/** Newest event first; `nextCursor` is `null` on the last page. */
+/** Newest event first; `nextCursor` is `null` on the last page. Unreadable rows come as `unknown`. */
 export const AuditPage = z.strictObject({
-  events: z.array(AuditEvent),
+  events: z.array(AuditRecord),
   nextCursor: Cursor.nullable(),
 });
 export type AuditPage = z.infer<typeof AuditPage>;

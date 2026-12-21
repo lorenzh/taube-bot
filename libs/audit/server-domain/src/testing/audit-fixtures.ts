@@ -1,14 +1,13 @@
-// Synthetic events for the audit tests; not part of the public API.
-import {
-  AUDIT_EVENT_TYPE,
-  USER_ACTOR,
-  VaultRunId,
-  type AuditEventInput,
-} from '@taube-bot/audit/contracts';
-import { createAuditRepository, openMigratedTestDatabase } from '@taube-bot/audit/server-data';
+// Synthetic events for the audit tests; not part of the public API. Specs pass the
+// database from `@taube-bot/audit/server-data/testing`.
+import { AUDIT_EVENT_TYPE, USER_ACTOR, VaultRunId } from '@taube-bot/audit/contracts';
+import { createAuditRepository } from '@taube-bot/audit/server-data';
+import type { Database } from '@taube-bot/platform/db';
 import { createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId, TaubeSessionId, VaultEntryId } from '@taube-bot/shared/contracts';
-import { createAuditLog, type AuditLog } from './audit-log';
+import { createAuditLog, type AppendableEventInput, type AuditLog } from '../audit-log';
+
+type RunStartedInput = Extract<AppendableEventInput, { type: 'run-started' }>;
 
 export const START = new Date('2026-03-01T10:00:00.000Z');
 export const RESEARCH = AgentId.parse('research');
@@ -19,12 +18,13 @@ export const SESSION = TaubeSessionId.parse('session-0001');
 export interface TestAudit {
   readonly audit: AuditLog;
   readonly clock: ManualClock;
+  readonly db: Database;
 }
 
-export function createTestAudit(): TestAudit {
+export function createTestAudit(db: Database): TestAudit {
   const clock = createManualClock(START);
-  const repository = createAuditRepository(openMigratedTestDatabase());
-  return { audit: createAuditLog({ repository, clock }), clock };
+  const repository = createAuditRepository(db);
+  return { audit: createAuditLog({ repository, clock }), clock, db };
 }
 
 const runFields = (agentId: AgentId) =>
@@ -36,7 +36,7 @@ const runFields = (agentId: AgentId) =>
     link: { kind: 'turn', turnId: 'turn-1' },
   }) as const;
 
-export function runStarted(runId: string, agentId: AgentId = RESEARCH): AuditEventInput {
+export function runStarted(runId: string, agentId: AgentId = RESEARCH): RunStartedInput {
   return {
     ...runFields(agentId),
     type: AUDIT_EVENT_TYPE.runStarted,
@@ -50,7 +50,7 @@ export function runStarted(runId: string, agentId: AgentId = RESEARCH): AuditEve
   };
 }
 
-export function runFinished(runId: string, agentId: AgentId = RESEARCH): AuditEventInput {
+export function runFinished(runId: string, agentId: AgentId = RESEARCH): AppendableEventInput {
   return {
     ...runFields(agentId),
     type: AUDIT_EVENT_TYPE.runFinished,
@@ -63,7 +63,7 @@ export function runFinished(runId: string, agentId: AgentId = RESEARCH): AuditEv
   };
 }
 
-export function assigned(agentId: AgentId, vaultEntryId = GITHUB): AuditEventInput {
+export function assigned(agentId: AgentId, vaultEntryId = GITHUB): AppendableEventInput {
   return {
     type: AUDIT_EVENT_TYPE.assigned,
     actor: USER_ACTOR,
@@ -76,7 +76,7 @@ export function assigned(agentId: AgentId, vaultEntryId = GITHUB): AuditEventInp
 }
 
 /** Appends and fails the test on a rejected event. */
-export function appendAll(audit: AuditLog, events: readonly AuditEventInput[]): void {
+export function appendAll(audit: AuditLog, events: readonly AppendableEventInput[]): void {
   for (const event of events) {
     const result = audit.append(event);
     if (!result.ok) throw new Error(`rejected ${event.type}: ${result.code}`);

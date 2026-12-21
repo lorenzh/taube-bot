@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { openMigratedTestDatabase } from '@taube-bot/audit/server-data/testing';
 import { AUDIT_EVENT_TYPE, AuditListQuery } from '@taube-bot/audit/contracts';
 import { VaultEntryId } from '@taube-bot/shared/contracts';
 import {
@@ -10,14 +11,14 @@ import {
   RESEARCH,
   runFinished,
   runStarted,
-} from './audit-fixtures';
+} from './testing/audit-fixtures';
 
 const HOUR_MS = 60 * 60 * 1000;
 const MAILBOX = VaultEntryId.parse('entry-mailbox');
 
 /** research runs at 10:00, mail is assigned the mailbox at 11:00, research finishes at 12:00. */
 function auditWithThreeHours() {
-  const test = createTestAudit();
+  const test = createTestAudit(openMigratedTestDatabase());
   appendAll(test.audit, [runStarted('run-1')]);
   test.clock.advance(HOUR_MS);
   appendAll(test.audit, [assigned(MAIL, MAILBOX)]);
@@ -66,5 +67,20 @@ describe('§6: audit list pages', () => {
     expect(first.events.map((event) => event.type)).toEqual(['run-finished', 'assigned']);
     expect(second.events.map((event) => event.type)).toEqual(['run-started']);
     expect(second.nextCursor).toBeNull();
+  });
+
+  it('lists an event stored in an older shape as unknown instead of failing', () => {
+    const { audit, db } = createTestAudit(openMigratedTestDatabase());
+    appendAll(audit, [assigned(MAIL)]);
+    db.$client.run(
+      `INSERT INTO audit_events (at, type, actor, agent_id, payload)
+       VALUES (?, 'value-set', 'user', NULL, '{"field":"pat","replacedAt":1}')`,
+      [Date.parse('2026-03-01T11:00:00.000Z')],
+    );
+
+    const { events } = audit.list(AuditListQuery.parse({}));
+
+    expect(events.map((event) => event.type)).toEqual(['unknown', 'assigned']);
+    expect(events[0]).toMatchObject({ storedType: 'value-set', at: '2026-03-01T11:00:00.000Z' });
   });
 });

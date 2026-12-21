@@ -1,4 +1,9 @@
-import { AUDIT_EVENT_TYPE, type AuditLink, type VaultQuery } from '@taube-bot/audit/contracts';
+import {
+  AUDIT_EVENT_TYPE,
+  AUDIT_LIMITS,
+  type AuditLink,
+  type VaultQuery,
+} from '@taube-bot/audit/contracts';
 import type { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import type { AuditLog } from './audit-log';
 
@@ -32,15 +37,27 @@ export function createQueryBundler(audit: Pick<AuditLog, 'append'>): QueryBundle
       const queries = open.get(key);
       open.delete(key);
       if (queries === undefined) return;
-      audit.append({
-        type: AUDIT_EVENT_TYPE.queried,
-        actor: turn.agentId,
-        agentId: turn.agentId,
-        vaultEntryId: null,
-        taubeSessionId: turn.taubeSessionId,
-        link,
-        payload: { turnId: turn.turnId, queries },
-      });
+      // A turn with more calls than one event holds writes several, none cut.
+      for (let start = 0; start < queries.length; start += AUDIT_LIMITS.listItems) {
+        appendBundle(audit, turn, link, queries.slice(start, start + AUDIT_LIMITS.listItems));
+      }
     },
   };
+}
+
+function appendBundle(
+  audit: Pick<AuditLog, 'append'>,
+  turn: TurnKey,
+  link: AuditLink | null,
+  queries: VaultQuery[],
+): void {
+  audit.append({
+    type: AUDIT_EVENT_TYPE.queried,
+    actor: turn.agentId,
+    agentId: turn.agentId,
+    vaultEntryId: null,
+    taubeSessionId: turn.taubeSessionId,
+    link,
+    payload: { turnId: turn.turnId, queries },
+  });
 }
