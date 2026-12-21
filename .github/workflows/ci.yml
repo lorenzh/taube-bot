@@ -68,6 +68,7 @@ jobs:
         if: steps.proof.outputs.verified != 'true'
         env:
           CI: 'true'
+          ADAPTER_COMPOSE: '1'
       - name: 'Verified PR #${{ github.event.pull_request.number }} at base ${{ github.event.pull_request.base.sha }}'
         if: github.event_name == 'pull_request'
         run: echo "Full pull request checks passed."
