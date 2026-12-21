@@ -84,6 +84,9 @@
       "@taube-bot/platform/taube-testing": ["./libs/platform/taube-testing/src/index.ts"],
       "@taube-bot/platform/server-kit": ["./libs/platform/server-kit/src/index.ts"],
       "@taube-bot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
+      "@taube-bot/shared/contracts/markdown-worker": [
+        "./libs/shared/contracts/src/markdown-worker.ts"
+      ],
       "@taube-bot/settings/contracts": ["./libs/settings/contracts/src/index.ts"],
       "@taube-bot/settings/server-api": ["./libs/settings/server-api/src/index.ts"],
       "@taube-bot/settings/server-data": ["./libs/settings/server-data/src/index.ts"],
@@ -108,7 +111,9 @@
       "@taube-bot/shared/helm/button": ["./libs/shared/helm/button/src/index.ts"],
       "@taube-bot/shared/helm/input": ["./libs/shared/helm/input/src/index.ts"],
       "@taube-bot/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
-      "@taube-bot/shared/ui": ["./libs/shared/ui/src/index.ts"]
+      "@taube-bot/shared/ui": ["./libs/shared/ui/src/index.ts"],
+      "@taube-bot/shared/markdown": ["./libs/shared/markdown/src/index.ts"],
+      "@taube-bot/shared/trusted-types": ["./libs/shared/trusted-types/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

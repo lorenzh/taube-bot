@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { WORKSPACE_ROOT } from './workspace';
 
 // Checks that the app's texts match code that lives outside the app: the error catalogs the
-// server sends codes from, and the inline script of index.html. The translations are loaded
+// server sends codes from, and the theme script of the app. The translations are loaded
 // by path, because this tool runs on the server side and may not import web libraries.
 
 const TRANSLATIONS = 'libs/shared/i18n/src/lib/translations';
@@ -104,9 +104,9 @@ describe('§10.4: the app translates the error codes it can see', () => {
   });
 });
 
-describe('§11.3: the inline script of index.html knows every language', () => {
+describe('§11.3: the theme script of the app knows every language', () => {
   it('lists the languages of LANGUAGES', () => {
-    const html = readFileSync(join(WORKSPACE_ROOT, 'apps/web/src/index.html'), 'utf8');
+    const html = readFileSync(join(WORKSPACE_ROOT, 'apps/web/public/theme-init.js'), 'utf8');
     const list = /\[([^\]]*)\]\.includes\(device\.language\)/.exec(html)?.[1] ?? '';
 
     expect(list.split(',').map((entry) => entry.trim().replaceAll("'", ''))).toEqual([

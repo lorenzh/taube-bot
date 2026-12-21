@@ -1,0 +1,16 @@
+{
+  "name": "shared-trusted-types",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/shared/trusted-types/src",
+  "tags": ["scope:shared", "type:util", "platform:web"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/shared/trusted-types" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/shared/trusted-types/tsconfig.lib.json --noEmit && tsc -p libs/shared/trusted-types/tsconfig.json --noEmit"
+    }
+  }
+}

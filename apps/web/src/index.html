@@ -2,28 +2,17 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
+    <!-- Content Security Policy and Trusted Types (spec §10.4). The same policy as CONTENT_SECURITY_POLICY in
+         libs/shared/contracts; a test of tools/workspace-rules keeps them equal. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types taube-bot-markdown angular angular#bundler dompurify default"
+    />
     <title>Taube Bot</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <script>
-      // Applies the stored design and language before Angular starts, so nothing flickers (§11.3).
-      // Key and shape: libs/settings/web-data-access/src/lib/device-settings.constants.ts;
-      // languages: LANGUAGES in libs/shared/contracts/src/format-settings.ts.
-      (() => {
-        let device = {};
-        try {
-          device = JSON.parse(localStorage.getItem('taube-bot.device.v1')) || {};
-        } catch {}
-        const root = document.documentElement;
-        const deviceIsDark = matchMedia('(prefers-color-scheme: dark)').matches;
-        root.classList.toggle(
-          'dark',
-          device.theme === 'dark' || (device.theme !== 'light' && deviceIsDark),
-        );
-        root.lang = ['de', 'en'].includes(device.language) ? device.language : 'de';
-      })();
-    </script>
+    <script src="theme-init.js"></script>
   </head>
   <body>
     <ta-root></ta-root>

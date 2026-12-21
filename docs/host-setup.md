@@ -118,6 +118,16 @@ location / {
 }
 ```
 
+The server already sends the Content Security Policy and two more security headers with every file of the web app (`TAUBE_BOT_WEB`), and `apps/web/src/index.html` carries the policy as a `<meta>` as well. nginx need not add them, but adding them to the `location /` block also covers answers nginx makes itself, such as its own error pages; the browser applies two identical policies as one. A test (`tools/workspace-rules`) keeps the first line equal to the policy of the code:
+
+```nginx
+add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types taube-bot-markdown angular angular#bundler dompurify default; frame-ancestors 'none'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "no-referrer" always;
+```
+
+The policy allows no inline script, no script or image of another origin and no `eval`, and (`require-trusted-types-for 'script'`) lets only the named Trusted Types policies write HTML or script addresses into the page. Styles keep `'unsafe-inline'`, because Angular inserts the styles of its components at run time and a static host cannot send a nonce per response. If you put another origin in front (a CDN), keep the policy as it is and let that origin pass these headers through.
+
 `$connection_upgrade` needs the usual `map $http_upgrade $connection_upgrade { default upgrade; '' close; }` in the `http` block. The network exists after the first `docker compose up` (step 7); connect nginx after it.
 
 ## 7. Start

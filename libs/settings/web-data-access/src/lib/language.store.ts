@@ -5,7 +5,7 @@ import type { Language } from '@taube-bot/shared/contracts';
 import { DeviceSettingsStore } from './device-settings.store';
 
 /**
- * Language of the interface on this device (§11.3). The inline script in index.html sets
+ * Language of the interface on this device (§11.3). The script `theme-init.js` sets
  * `<html lang>` before Angular starts; this store switches Transloco and keeps `<html lang>`
  * in step. A switch applies at once, without a reload.
  */
