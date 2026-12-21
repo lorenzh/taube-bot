@@ -34,6 +34,7 @@ export interface ChatStart {
 }
 
 export interface StartedChat {
+  readonly ready: Promise<void>;
   readonly service: ChatService;
   readonly subagents: Subagents;
   readonly runtime: ServerRuntime;
@@ -71,7 +72,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
   const runtime = control({ ...rest, launcher, agents }, service, monitor);
   late.runtime = runtime;
   // The restart reconcile (spec §2.4): the containers first, then the chat's sent turns.
-  void service.reconcile(runtime.reconcile()).then(() => {
+  const ready = service.reconcile(runtime.reconcile()).then(() => {
     for (const { id } of agents.list()) {
       monitor.status(id, runtime.status(id));
       monitor.restore(id);
@@ -80,6 +81,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
   agents.onDelete((id) => monitor.service.disconnect(id));
   return {
     service,
+    ready,
     subagents: monitor.service,
     runtime,
     routes: createChatRoutes({ service, guard }),

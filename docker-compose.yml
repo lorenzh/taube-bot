@@ -22,6 +22,7 @@ services:
     security_opt: ['no-new-privileges:true']
     environment:
       NODE_ENV: production
+      TZ: ${TZ:-Europe/Berlin}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN in .env, e.g. https://bot.example.com}
       EDGE_SUBNET: ${EDGE_SUBNET:-172.30.0.0/24}
       AGENT_SUBNET: ${AGENT_SUBNET:-172.31.0.0/24}

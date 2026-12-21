@@ -86,3 +86,10 @@ describe('observeTurnEnds', () => {
     expect(lines.join('\n')).not.toContain('secret-text');
   });
 });
+it('§7: discarding a queued routine releases its running marker', () => {
+  const { turns, ended } = setup();
+  const entry = turns.queue.enqueue({ agentId: RESEARCH, kind: 'routine', content: 'Daily' });
+  if (!entry.ok) throw new Error(entry.code);
+  turns.queue.discard(entry.value.requestId);
+  expect(ended).toHaveLength(1);
+});

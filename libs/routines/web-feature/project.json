@@ -1,0 +1,21 @@
+{
+  "name": "routines-web-feature",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/routines/web-feature/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:routines", "type:web-feature", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/routines/web-feature/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/routines/web-feature/tsconfig.lib.json --noEmit && tsc -p libs/routines/web-feature/tsconfig.spec.json --noEmit"
+    }
+  }
+}

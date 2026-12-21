@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import { patchState, type WritableStateSource } from '@ngrx/signals';
-import { CHAT_ERROR, type SendMode } from '@taube-bot/chat/contracts';
+import { CHAT_ERROR, type SendMessageInput } from '@taube-bot/chat/contracts';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
 import type { AgentId, RequestId } from '@taube-bot/shared/contracts';
 import type { ApiResult, ChatApi } from '../api/chat-api';
@@ -44,13 +44,12 @@ export async function runAction(
 export async function sendMessage(
   store: ActionStore,
   api: ChatApi,
-  content: string,
-  mode: SendMode,
+  { content, mode, replyTo }: SendMessageInput,
 ): Promise<boolean> {
   if (store.sending()) return false;
   patchState(store, { sending: true });
   const sent = await runAction(store, async (agentId) => {
-    const entry = await api.send(agentId, content, mode);
+    const entry = await api.send(agentId, content, mode, replyTo);
     if (entry.ok) void store.refreshState();
     return entry;
   });
@@ -70,7 +69,7 @@ export async function retryFailedAnswer(
 ): Promise<boolean> {
   if (store.retriedRequestId() === failed.requestId || store.sending()) return false;
   patchState(store, { retriedRequestId: failed.requestId });
-  const sent = await sendMessage(store, api, content, 'continue');
+  const sent = await sendMessage(store, api, { content, mode: 'continue' });
   if (!sent) patchState(store, { retriedRequestId: null });
   return sent;
 }

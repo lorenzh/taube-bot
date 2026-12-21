@@ -1,3 +1,7 @@
+import { RoutineCommand, type RoutineAnswer } from '@taube-bot/routines/contracts';
+import { bodyLimit } from 'hono/body-limit';
+import { tooLarge } from './error-status';
+import { readBody } from './route-helpers';
 import { SHARED_ERROR, type AgentId } from '@taube-bot/shared/contracts';
 import {
   AGENT_API_PATH,
@@ -21,6 +25,7 @@ export { AGENT_API_BASE_PATH };
 
 export interface AgentApiRoutesOptions {
   readonly service: AgentApiService;
+  routines?: ((agent: AgentId, cmd: RoutineCommand) => RoutineAnswer) | undefined;
   subagents?: ((agent: AgentId, status: string, offset: number) => unknown[]) | undefined;
   readonly logger: Logger;
 }
@@ -30,13 +35,27 @@ export interface AgentApiRoutesOptions {
  * port. Every route needs the container token, has a body cap and validates strictly; the
  * commands only Taube may use answer `forbidden` to every other agent.
  */
-export function createAgentApiRoutes({ service, logger, subagents }: AgentApiRoutesOptions): Hono {
+export function createAgentApiRoutes({
+  service,
+  logger,
+  subagents,
+  routines,
+}: AgentApiRoutesOptions): Hono {
   const routes = new Hono<AgentApiEnv>();
   routes.use(requireToken(service, logger));
   routes.use(async (c, next) => {
     await next();
     c.res.headers.set('Cache-Control', 'no-store');
   });
+  routes.post(
+    AGENT_API_PATH.routines,
+    bodyLimit({ maxSize: 128 * 1024, onError: tooLarge }),
+    async (c) => {
+      const cmd = await readBody(c, RoutineCommand);
+      if (!cmd.ok || !routines) return errorResponse(c, SHARED_ERROR.invalidInput);
+      return c.json(routines(c.get('agentId'), cmd.value));
+    },
+  );
   routes.get(AGENT_API_PATH.subagents, (c) => {
     const status = SubagentStatus.safeParse(c.req.query('status') ?? 'all');
     const offset = SubagentOffset.safeParse(c.req.query('offset') ?? '0');

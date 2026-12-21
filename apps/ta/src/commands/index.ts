@@ -1,3 +1,4 @@
+import { routines } from './routines';
 import { subagents } from './subagents';
 import type { Command } from '../command';
 import { notifyCommand } from './notify';
@@ -9,6 +10,7 @@ import { vaultRunCommand } from './vault-run';
 export const COMMANDS: readonly Command[] = [
   notifyCommand,
   subagents,
+  ...routines,
   ...vaultCommands,
   vaultRunCommand,
   ...taubeCommands,

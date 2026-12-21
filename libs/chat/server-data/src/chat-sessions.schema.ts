@@ -14,6 +14,7 @@ export const chatSessions = sqliteTable(
     agentId: text('agent_id').$type<AgentId>().notNull(),
     /** The backend the session started with; another one forces a new session (spec §9.4). */
     backend: text('backend').$type<Backend>().notNull(),
+    routineRequestId: text('routine_request_id').$type<RequestId>(),
     startedAt: text('started_at').notNull(),
     /** Set by "Neu beginnen", "Neue Session" or a backend change; the next turn starts anew. */
     closedAt: text('closed_at'),

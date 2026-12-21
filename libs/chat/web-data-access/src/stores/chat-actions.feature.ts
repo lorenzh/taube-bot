@@ -20,7 +20,8 @@ export function withChatActions() {
       methods: type<{ refreshState(): Promise<void> }>(),
     },
     withMethods((store, api = inject(ChatApi)) => ({
-      send: (content: string, mode: SendMode) => sendMessage(store, api, content, mode),
+      send: (content: string, mode: SendMode, replyTo?: RequestId) =>
+        sendMessage(store, api, { content, mode, replyTo }),
       dismissFailure(): void {
         patchState(store, { actionFailure: null });
       },

@@ -68,6 +68,8 @@ export const en: Messages<typeof de> = {
     title: 'The container failed',
     output: 'Output of the setup',
   },
+  reply: 'Reply',
+  cancelQuote: 'Remove quote',
   retry: 'Try again',
   dismiss: 'Dismiss',
   tools: {

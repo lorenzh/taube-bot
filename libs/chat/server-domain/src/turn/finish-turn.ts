@@ -51,7 +51,7 @@ export function finishTurn(deps: ChatDependencies, turn: ActiveTurn, outcome: Tu
   });
   if (turn.abortReason === undefined && !turn.deleted) {
     if (fields.errorCode === CHAT_ERROR.loginExpired) deps.onAnswer?.(agentId, 'loginExpired');
-    else if (fields.status === 'complete' && entry.kind !== 'routine')
+    else if (fields.status === 'complete' && fields.kind !== 'routine')
       deps.onAnswer?.(agentId, 'finished');
     deps.runtime.dispatch(agentId, { type: 'turnEnded', nextEntry: nextEntryOf(deps, agentId) });
   }
