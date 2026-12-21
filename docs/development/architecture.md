@@ -262,7 +262,7 @@ The server can write below `DATA`, so a compromised server could replace `worksp
 
 ## Sub-agents
 
-An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It lists running and finished sessions with titles and bounded last events. The read-only detail UI is planned.
+An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It lists running and finished sessions with titles and bounded last events. The agent chat links to a read-only conversation with the stored prompt and result as its offline fallback. Visible lists and open cards renew per-session delta streams for 15 seconds. The server projects tool events to kind and status. Closed cards only read stored records.
 
 The server reads a full list on connect and follows one session stream per running container. The queue bundles direct child feedback for 30 seconds, up to ten entries per hour. A timeout ends activity even when the scoped stop fails. The agent API derives the owner of `ta subagents` from the container token.
 

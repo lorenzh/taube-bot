@@ -37,3 +37,4 @@ export {
   WaitingEntry,
 } from './chat-message';
 export { CHAT_ERROR, type ChatErrorCode } from './error-codes.constants';
+export { Subagent, SubagentDetail } from './subagent';

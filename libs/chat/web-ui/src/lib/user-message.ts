@@ -14,7 +14,7 @@ import type { ChatMessage } from '@taube-bot/chat/contracts';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserMessage {
-  readonly message = input.required<ChatMessage>();
+  readonly message = input.required<Pick<ChatMessage, 'text' | 'kind'>>();
   readonly time = input('');
 
   /** The key of the label; `null` for a message the user typed. */
