@@ -106,3 +106,23 @@ it('§14.3: a failed run alerts once and schedules the following night', async (
   expect(alerts).toBe(2);
   job.close();
 });
+
+it('§14.1: snapshots committed WAL data while the server connection is open', async () => {
+  const root = fixture();
+  const writer = new Database(join(root, 'db/taube-bot.sqlite'));
+  writer.run('PRAGMA journal_mode=WAL');
+  writer.run('INSERT INTO sample VALUES (43)');
+  writer.run('BEGIN IMMEDIATE');
+  writer.run('INSERT INTO sample VALUES (44)');
+  try {
+    const file = await backup(root, now);
+    const restore = join(root, 'restore');
+    expect(Bun.spawnSync(['tar', '-xf', file, '-C', restore]).exitCode).toBe(0);
+    const snapshot = new Database(join(restore, 'db/taube-bot.sqlite'), { readonly: true });
+    expect(snapshot.query('SELECT n FROM sample ORDER BY n').all()).toEqual([{ n: 42 }, { n: 43 }]);
+    snapshot.close();
+  } finally {
+    writer.run('ROLLBACK');
+    writer.close();
+  }
+});
