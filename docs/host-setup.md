@@ -150,6 +150,12 @@ Good to know:
 - The server runs as user 10001 with the file capabilities `DAC_OVERRIDE`, `DAC_READ_SEARCH` and `FOWNER`, because agents are root in their containers and leave files only root may read. It mounts all of `DATA` read-write, with `cred` read-only.
 - Agent containers can reach the server's app port 8080 and each other on the network `agents`; the app still requires a login.
 
+## Install Taube Bot on a device
+
+Open the public HTTPS address in Chrome. When the browser offers installation, choose **Settings → This device → Install app** and confirm the browser dialog. The browser may also offer installation from its menu. An installed copy opens in its own window at the agent list or sign-in page.
+
+If the installation option is missing, verify that the proxy serves `/manifest.webmanifest`, `/icons/` assets and `/ngsw-worker.js` from the same origin. The manifest must return JSON and the icons must return PNG files. The app caches its shell. Chat and agent operations still require the server.
+
 ## Health and outages
 
 Inspect both services with `docker compose ps`. Docker probes every 30 seconds with a

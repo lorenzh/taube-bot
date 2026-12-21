@@ -10,7 +10,7 @@ import {
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { unauthorizedInterceptor } from '@taube-bot/auth/web-data-access';
 import { provideSignedOutRedirect } from '@taube-bot/auth/web-feature';
-import { LanguageStore, ThemeStore } from '@taube-bot/settings/web-data-access';
+import { AppInstallStore, LanguageStore, ThemeStore } from '@taube-bot/settings/web-data-access';
 import { provideI18n } from '@taube-bot/shared/i18n';
 import { appRoutes } from './app.routes';
 
@@ -28,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     // Starts the stores before the first render: <html> follows later changes of the design and
     // of the device scheme, and the first render already uses the stored language.
     provideAppInitializer(() => {
+      inject(AppInstallStore);
       inject(ThemeStore);
       inject(LanguageStore);
     }),

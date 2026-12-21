@@ -22,6 +22,7 @@ beforeAll(async () => {
   await writeFile(join(root, 'ngsw.json'), '{}');
   await writeFile(join(root, 'ngsw-worker.js'), '// worker');
   await writeFile(join(root, 'favicon.ico'), 'icon');
+  await writeFile(join(root, 'manifest.webmanifest'), '{}');
   await writeFile(join(root, '.env'), 'SYNTHETIC=1');
   await writeFile(join(base, 'secret.txt'), 'synthetic secret');
   await symlink(join(base, 'secret.txt'), join(root, 'linked.txt'));
@@ -50,6 +51,13 @@ describe('serveWebApp', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe(IMMUTABLE);
+  });
+
+  it('serves the install manifest with its web app MIME type', async () => {
+    const response = await app().request('/manifest.webmanifest');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('application/manifest+json');
   });
 
   it('§1: serves a file without a hash without a cache header', async () => {

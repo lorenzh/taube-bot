@@ -25,6 +25,7 @@ describe('App', () => {
     const element = await render(true);
 
     expect(element.querySelector('h1')?.textContent).toContain('Taube Bot');
+    expect(element.querySelector('h1 a img')?.getAttribute('src')).toBe('/icons/taube-bot-192.png');
     expect(element.querySelector('a[aria-label="Einstellungen"]')?.getAttribute('href')).toBe(
       '/settings',
     );
@@ -34,6 +35,7 @@ describe('App', () => {
     const element = await render(false);
 
     expect(element.querySelector('h1')?.textContent).toContain('Taube Bot');
+    expect(element.querySelector('h1 a img')?.getAttribute('src')).toBe('/icons/taube-bot-192.png');
     expect(element.querySelector('a[aria-label="Einstellungen"]')).toBeNull();
   });
 });

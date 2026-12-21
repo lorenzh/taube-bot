@@ -1,3 +1,4 @@
+export { AppInstallStore } from './lib/app-install.store';
 export {
   DEFAULT_ENTER_SENDS,
   DEFAULT_TOOL_CALLS_COLLAPSED,

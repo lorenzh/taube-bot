@@ -15,5 +15,8 @@
     'dark',
     device.theme === 'dark' || (device.theme !== 'light' && deviceIsDark),
   );
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', root.classList.contains('dark') ? '#0a0a0a' : '#ffffff');
   root.lang = ['de', 'en'].includes(device.language) ? device.language : 'de';
 })();

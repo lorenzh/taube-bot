@@ -35,6 +35,8 @@ export const de = {
   device: {
     heading: 'Dieses Gerät',
     hint: 'Gespeichert nur auf diesem Gerät.',
+    install: 'App installieren',
+    installError: 'Installation konnte nicht gestartet werden.',
     appearance: 'Darstellung',
     formats: 'Sprache und Formate',
     chat: 'Chat',

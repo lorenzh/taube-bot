@@ -38,6 +38,8 @@ export const en: Messages<typeof de> = {
   device: {
     heading: 'This device',
     hint: 'Stored on this device only.',
+    install: 'Install app',
+    installError: 'Installation could not be started.',
     appearance: 'Appearance',
     formats: 'Language and formats',
     chat: 'Chat',

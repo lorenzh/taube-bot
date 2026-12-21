@@ -6,7 +6,7 @@ The two areas of the settings page (spec §11.3, E72 to E76) and their German an
 
 ## Public API
 
-- `ThisDeviceSettings`: design, language, display time zone, date, time and number format with a live example, and the two chat options. Everything is stored on this device.
+- `ThisDeviceSettings`: design, language, display time zone, date, time and number format with a live example, and the two chat options. These preferences are stored on this device. The section also offers installation when Chromium provides a prompt.
 - `ServerSettings`: idle time, running containers and memory per container, from the server. Read-only without a connection; a change of another device shows up at once. Without the host memory the container fields are locked and the page says why.
 - `provideSettingsTexts()`: the Transloco scope `settings`; each section and the page provide it.
 
