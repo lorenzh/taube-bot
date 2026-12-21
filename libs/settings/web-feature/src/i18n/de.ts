@@ -2,6 +2,18 @@
 // read `settings.heading`. Error texts live in the root translations.
 export const de = {
   heading: 'Einstellungen',
+  push: {
+    title: 'Push auf diesem Gerät',
+    hint: 'Sprache und Formate werden mit dem Abo gespeichert.',
+    finished: 'Agent fertig und Mitteilungen',
+    routines: 'Routinen',
+    approvals: 'Freigaben',
+    errors: 'Fehler',
+    logins: 'Logins',
+    warning: 'Kein Gerät erhält Push für Vorschläge und Vault-Anfragen.',
+    unsupported: 'Push ist in diesem Browser nicht verfügbar.',
+    error: 'Push konnte nicht aktualisiert werden. Prüfe Verbindung und Berechtigung.',
+  },
   areas: {
     label: 'Bereich',
     device: 'Dieses Gerät',

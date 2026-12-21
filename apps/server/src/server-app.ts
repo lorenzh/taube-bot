@@ -1,3 +1,6 @@
+import { createPush } from '@taube-bot/push/server-domain';
+import { createPushRoutes } from '@taube-bot/push/server-api';
+import { PUSH_PATH } from '@taube-bot/push/contracts';
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import type { AuditLog } from '@taube-bot/audit/server-domain';
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
@@ -57,7 +60,7 @@ export interface ServerAppStart {
 }
 
 type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
-  Pick<ChatStart, 'settings' | 'guard' | 'publish'> & {
+  Pick<ChatStart, 'settings' | 'guard' | 'publish' | 'notify'> & {
     readonly dataDir: string;
     readonly vault: StartedVault;
     readonly audit: AuditLog;
@@ -82,6 +85,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
   const agentApi = startAgentApi({
+    notify: rest.notify,
     agents: agents.service,
     chat: chat.service,
     subagents: chat.subagents.summary,
@@ -118,13 +122,30 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     hub: realtime.hub,
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
-  const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
+  const push = createPush({
+    db,
+    subject: publicOrigin,
+    onFailure: () => logger.warn('push delivery failed', {}),
+  });
+  const shared = {
+    notify: push.notify,
+    db,
+    dataDir,
+    launcher,
+    clock,
+    logger,
+    guard,
+    turns,
+    vault,
+    audit,
+  };
   const { agents, chat, agentApi } = startAgentsAndChat({
     ...shared,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
+    [PUSH_PATH]: createPushRoutes(push, guard),
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
     [CHAT_PATH]: chat.routes,
@@ -134,5 +155,9 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     [REALTIME_PATH]: realtime.routes,
   };
   const web = webDir === undefined ? {} : { webDir };
-  return { app: createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web }), agentApi };
+  return {
+    notify: push.notify,
+    app: createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web }),
+    agentApi,
+  };
 }

@@ -1,0 +1,22 @@
+<div class="divide-y border-y">
+  <ta-switch-row
+    [label]="'settings.push.title'|transloco"
+    [description]="'settings.push.hint'|transloco"
+    [checked]="push.enabled()"
+    [disabled]="!push.supported || !push.status() || push.busy()"
+    (checkedChange)="push.toggle($event)"
+  />
+  @if(push.enabled()){ @for(row of rows;track row.key){
+  <ta-switch-row
+    [label]="row.label|transloco"
+    [checked]="push.topics().pushTopics[row.key]"
+    [disabled]="push.busy()"
+    (checkedChange)="push.setTopic(row.key,$event)"
+  />
+  } }
+</div>
+@if (!push.supported) {
+<p class="text-muted-foreground px-4 text-sm">{{'settings.push.unsupported' | transloco}}</p>
+} @else if(push.failed()){
+<p role="alert" class="text-destructive px-4 text-sm">{{'settings.push.error' | transloco}}</p>
+}

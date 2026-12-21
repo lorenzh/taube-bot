@@ -87,7 +87,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 
 ## Not Set Up Yet
 
-PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
+The Angular service worker is installed. Add es-toolkit with its first use.
 
 ## Git
 

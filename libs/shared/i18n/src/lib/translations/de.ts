@@ -70,6 +70,7 @@ export const de = {
       'agent-not-found': 'Diesen Agenten gibt es nicht mehr.',
       'message-not-found': 'Diese Chat-Nachricht gibt es nicht mehr.',
       'no-turn-running': 'Der Agent arbeitet gerade an nichts.',
+      'login-expired': 'Login abgelaufen. Melde das Backend erneut an.',
       'dispatch-failed': 'Die Nachricht konnte dem Agenten nicht übergeben werden.',
       'run-failed': 'Der Agent konnte diese Antwort nicht beenden.',
       'run-lost': 'Das Ende dieser Antwort konnte nicht gelesen werden.',
