@@ -82,6 +82,10 @@ export const de = {
       'entry-waiting': 'Eine Nachricht wartet noch.',
       'feedback-limit': 'Zu viele Rückmeldungen von Sub-Agents in der letzten Stunde.',
     },
+    audit: {
+      'invalid-event': 'Dieses Audit-Ereignis ist ungültig und wurde nicht aufgezeichnet.',
+      'secret-field-change': 'Geheime Werte werden nie im Audit aufgezeichnet.',
+    },
     runtime: {
       'memory-over-budget': 'Der Speicher der Container übersteigt das Budget der Agents.',
       'invalid-memory-input': 'Die Speicherangabe ist keine brauchbare Zahl.',
