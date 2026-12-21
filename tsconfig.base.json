@@ -24,6 +24,9 @@
     "forceConsistentCasingInFileNames": true,
     "paths": {
       "@taube-bot/auth/contracts": ["./libs/auth/contracts/src/index.ts"],
+      "@taube-bot/auth/web-data-access": ["./libs/auth/web-data-access/src/index.ts"],
+      "@taube-bot/auth/web-feature": ["./libs/auth/web-feature/src/index.ts"],
+      "@taube-bot/auth/web-ui": ["./libs/auth/web-ui/src/index.ts"],
       "@taube-bot/auth/server-api": ["./libs/auth/server-api/src/index.ts"],
       "@taube-bot/auth/server-api/testing": ["./libs/auth/server-api/src/testing/index.ts"],
       "@taube-bot/auth/server-data": ["./libs/auth/server-data/src/index.ts"],

@@ -19,9 +19,11 @@ export default defineConfig({
     {
       // Locally nx runs and stops both servers. In CI Playwright starts them, and a server
       // started through nx would outlive Playwright's stop signal, so CI starts it directly.
-      // Both keep the server's data in the git-ignored tmp/e2e-data (see the server's start target).
+      // Both keep the server's data in the git-ignored tmp/e2e-data (see the server's start target),
+      // and both trust the loopback as the edge, so a test can name its own client address in
+      // `X-Forwarded-For` (apps/web-e2e/src/support/signed-in.ts).
       command: isCI
-        ? 'TAUBE_BOT_DATA=$PWD/tmp/e2e-data bun apps/server/src/main.ts'
+        ? 'TAUBE_BOT_DATA=$PWD/tmp/e2e-data EDGE_SUBNET=127.0.0.0/8 bun apps/server/src/main.ts'
         : 'bun nx run server:start',
       url: 'http://localhost:8080/api/health',
       reuseExistingServer: !isCI,
@@ -34,8 +36,24 @@ export default defineConfig({
       cwd: workspaceRoot,
     },
   ],
+  // One server and one database: the tests run one after another, and `setup` goes first
+  // because it registers the owner whose passkey every other test signs in with.
+  workers: 1,
   projects: [
-    { name: 'desktop-chrome', use: { ...devices['Desktop Chrome'], launchOptions } },
-    { name: 'android-chrome', use: { ...devices['Pixel 7'], launchOptions } },
+    {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts$/,
+      use: { ...devices['Pixel 7'], launchOptions },
+    },
+    {
+      name: 'desktop-chrome',
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'], launchOptions },
+    },
+    {
+      name: 'android-chrome',
+      dependencies: ['setup'],
+      use: { ...devices['Pixel 7'], launchOptions },
+    },
   ],
 });

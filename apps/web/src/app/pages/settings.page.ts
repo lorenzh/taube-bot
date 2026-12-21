@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { DeviceSettings, PasskeySettings } from '@taube-bot/auth/web-feature';
 import { LanguageStore, type Theme, THEMES, ThemeStore } from '@taube-bot/settings/web-data-access';
 import { type Language, LANGUAGES } from '@taube-bot/shared/contracts';
 import { translateOptions } from '@taube-bot/shared/i18n';
@@ -8,7 +9,7 @@ import { SelectRow } from '@taube-bot/shared/ui';
 /** Settings with the areas "This device" and "Server" (§11.3). Placeholder until T83. */
 @Component({
   selector: 'ta-settings-page',
-  imports: [SelectRow, TranslocoPipe],
+  imports: [SelectRow, TranslocoPipe, PasskeySettings, DeviceSettings],
   templateUrl: './settings.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

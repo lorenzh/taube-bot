@@ -1,0 +1,21 @@
+{
+  "name": "auth-web-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/auth/web-data-access/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:auth", "type:web-data-access", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/auth/web-data-access/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/auth/web-data-access/tsconfig.lib.json --noEmit && tsc -p libs/auth/web-data-access/tsconfig.spec.json --noEmit"
+    }
+  }
+}

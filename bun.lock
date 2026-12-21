@@ -17,6 +17,8 @@
         "@jsverse/transloco": "8.4.1",
         "@ng-icons/core": "^33.4.0",
         "@ng-icons/lucide": "^33.4.0",
+        "@ngrx/signals": "22.0.1",
+        "@simplewebauthn/browser": "13.3.0",
         "@spartan-ng/brain": "1.11.3",
         "better-auth": "1.7.31",
         "class-variance-authority": "^0.7.0",
@@ -455,6 +457,8 @@
     "@ng-icons/core": ["@ng-icons/core@33.4.0", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular-devkit/schematics": ">=21.0.0", "@angular/common": ">=21.0.0", "@angular/core": ">=21.0.0", "@schematics/angular": ">=21.0.0", "rxjs": "^6.5.3 || ^7.4.0" } }, "sha512-UGAs6q67mdS87qJE3u3iXVjnaKxxB8ALxCWvxQz+vDaE/3o9OpgCPrL4ZZIwPOYjBER0YUPctJNy6ng1C24FEA=="],
 
     "@ng-icons/lucide": ["@ng-icons/lucide@33.4.0", "", { "dependencies": { "tslib": "^2.3.0" } }, "sha512-fOztOy5T+Y07fru7nWq27PC96B35Y2DeJY357ZeKBr5R1yUJhxqQXPRcxOf+wrTJes8I20sKBqfWhHH1eiL9JQ=="],
+
+    "@ngrx/signals": ["@ngrx/signals@22.0.1", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/core": "^22.0.0", "rxjs": "^6.5.3 || ^7.4.0" }, "optionalPeers": ["rxjs"] }, "sha512-R62VsPrnH54LgA3LAqw+GWA9FHii526CH1aqah8aiK1RZocp+3N9rS3g5wrrXU655eVH65jhN4k/k+EFyxO/RA=="],
 
     "@noble/ciphers": ["@noble/ciphers@2.5.0", "", {}, "sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww=="],
 

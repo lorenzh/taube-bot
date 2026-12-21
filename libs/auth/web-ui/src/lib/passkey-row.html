@@ -1,0 +1,74 @@
+<div class="space-y-2 px-4 py-3" data-testid="passkey">
+  @switch (mode()) { @case ('rename') {
+  <form class="flex items-end gap-2" (submit)="save($event)">
+    <input
+      hlmInput
+      class="h-11 flex-1"
+      name="passkey-name"
+      autocomplete="off"
+      data-testid="rename-input"
+      [attr.aria-label]="'auth.passkeys.rename' | transloco"
+      [value]="draft()"
+      (input)="setDraft($event)"
+    />
+    <button type="submit" hlmBtn class="h-11" data-testid="save-name" [disabled]="!canSave()">
+      {{ 'auth.passkeys.save' | transloco }}
+    </button>
+    <button type="button" hlmBtn variant="outline" class="h-11" (click)="mode.set('view')">
+      {{ 'auth.passkeys.cancel' | transloco }}
+    </button>
+  </form>
+  } @case ('remove') {
+  <p class="font-medium">{{ passkey().name }}</p>
+  <p class="text-muted-foreground text-sm">{{ 'auth.passkeys.confirmRemove' | transloco }}</p>
+  <div class="flex gap-2">
+    <button
+      type="button"
+      hlmBtn
+      variant="destructive"
+      class="h-11"
+      data-testid="confirm-remove"
+      [disabled]="busy()"
+      (click)="confirmRemove()"
+    >
+      {{ 'auth.passkeys.remove' | transloco }}
+    </button>
+    <button type="button" hlmBtn variant="outline" class="h-11" (click)="mode.set('view')">
+      {{ 'auth.passkeys.cancel' | transloco }}
+    </button>
+  </div>
+  } @default {
+  <div>
+    <p class="font-medium" data-testid="passkey-name">{{ passkey().name }}</p>
+    <p class="text-muted-foreground text-sm">
+      {{ 'auth.passkeys.created' | transloco: { date: passkey().createdLabel } }}
+    </p>
+  </div>
+  <div class="flex gap-2">
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      data-testid="rename"
+      [disabled]="busy()"
+      (click)="startRename()"
+    >
+      {{ 'auth.passkeys.rename' | transloco }}
+    </button>
+    @if (removable()) {
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      data-testid="remove"
+      [disabled]="busy()"
+      (click)="mode.set('remove')"
+    >
+      {{ 'auth.passkeys.remove' | transloco }}
+    </button>
+    }
+  </div>
+  } }
+</div>
