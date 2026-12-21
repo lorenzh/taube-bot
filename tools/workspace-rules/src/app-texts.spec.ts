@@ -7,6 +7,7 @@ import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
 import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
 import { REALTIME_ERROR } from '@taube-bot/platform/realtime/contracts';
 import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
+import { TAUBE_ERROR } from '@taube-bot/platform/taube';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
 import { RUNTIME_ERROR } from '@taube-bot/runtime/contracts';
 import { LANGUAGES, SHARED_ERROR } from '@taube-bot/shared/contracts';
@@ -45,6 +46,9 @@ const HIDDEN_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/platform/launcher-contracts/src/error-codes.constants.ts': LAUNCHER_ERROR,
   // Internal: the client's own codes stay between server and launcher.
   'libs/platform/launcher-client/src/error-codes.constants.ts': LAUNCHER_CLIENT_ERROR,
+  // Internal: what goes wrong between the server and the Taube CLI in an agent container; the
+  // chat shows its own codes for a failed run.
+  'libs/platform/taube/src/error-codes.constants.ts': TAUBE_ERROR,
 };
 
 async function loadTranslation(language: string): Promise<unknown> {
