@@ -1,0 +1,16 @@
+{
+  "name": "agents-contracts",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/agents/contracts/src",
+  "tags": ["scope:agents", "type:contracts", "platform:shared"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/agents/contracts" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/agents/contracts/tsconfig.lib.json --noEmit && tsc -p libs/agents/contracts/tsconfig.json --noEmit"
+    }
+  }
+}
