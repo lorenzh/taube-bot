@@ -51,6 +51,13 @@ export const en: Messages<typeof de> = {
     shared: {
       'invalid-input': 'The input is invalid.',
     },
+    auth: {
+      unauthenticated: 'Please sign in.',
+      'setup-token-invalid': 'The setup link is invalid or has expired.',
+      'last-passkey': 'The last passkey cannot be removed.',
+      'passkey-not-found': 'This passkey does not exist.',
+      'device-not-found': 'This device does not exist.',
+    },
     agents: {
       'not-found': 'This agent does not exist.',
       'invalid-name': 'The name needs at least one letter or digit.',

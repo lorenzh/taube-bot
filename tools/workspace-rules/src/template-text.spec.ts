@@ -110,6 +110,46 @@ describe('§10.4: no fixed text in templates', () => {
     },
     ESLINT_TIMEOUT_MS,
   );
+
+  it.each([
+    ['a router link', `<a [routerLink]="'/settings'"></a>`],
+    ['classes', `<p [class]="'flex gap-2'" [ngClass]="'muted'" [class.active]="'yes'"></p>`],
+    ['a style', `<p [style.width]="'auto'"></p>`],
+    [
+      'a type, a name and a role',
+      `<button [type]="'button'" [name]="'theme'" [role]="'radio'"></button>`,
+    ],
+    [
+      'ARIA roles and states',
+      `<p [attr.role]="'status'" [attr.aria-pressed]="'true'" [attr.aria-expanded]="'false'"></p>`,
+    ],
+    ['an includes check', `<button [disabled]="states().includes('busy')"></button>`],
+    ['an in check', `<p [hidden]="'draft' in flags()"></p>`],
+    ['pipe parameters', `<p>{{ 'chatPage.agent' | transloco: { id: 'taube' } }}</p>`],
+    [
+      'translate call parameters',
+      `<p *transloco="let t">{{ t('chatPage.agent', { id: 'taube' }) }}</p>`,
+    ],
+    [
+      'a condition of keys under the pipe',
+      `<p>{{ (open() ? 'menu.close' : 'menu.open') | transloco }}</p>`,
+    ],
+  ])(
+    'accepts %s',
+    async (_name, template) => {
+      expect(await findings(APP_TEMPLATE, template)).toEqual([]);
+    },
+    ESLINT_TIMEOUT_MS,
+  );
+
+  it(
+    'still flags a condition that is not piped to transloco',
+    async () => {
+      const template = `<p>{{ (open() ? 'Zu' : 'menu.open') | uppercase }}</p>`;
+      expect(await findings(APP_TEMPLATE, template)).toEqual([LITERAL_RULE, LITERAL_RULE]);
+    },
+    ESLINT_TIMEOUT_MS,
+  );
 });
 
 describe('§10.4: every Angular project checks its templates for fixed text', () => {

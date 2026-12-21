@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { AGENTS_ERROR } from '@taube-bot/agents/contracts';
+import { AUTH_ERROR } from '@taube-bot/auth/contracts';
 import { DB_ERROR } from '@taube-bot/platform/db';
 import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
 import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
@@ -19,6 +20,7 @@ const TRANSLATIONS = 'libs/shared/i18n/src/lib/translations';
 const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/shared/contracts/src/error-codes.constants.ts': SHARED_ERROR,
   'libs/agents/contracts/src/error-codes.constants.ts': AGENTS_ERROR,
+  'libs/auth/contracts/src/error-codes.constants.ts': AUTH_ERROR,
   // A failed migration stops the server, and /health reports the code (spec §10.4).
   'libs/platform/db/src/error-codes.constants.ts': DB_ERROR,
 };

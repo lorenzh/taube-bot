@@ -51,6 +51,13 @@ export const de = {
     shared: {
       'invalid-input': 'Die Eingabe ist ungültig.',
     },
+    auth: {
+      unauthenticated: 'Bitte melde dich an.',
+      'setup-token-invalid': 'Der Einrichtungslink ist ungültig oder abgelaufen.',
+      'last-passkey': 'Der letzte Passkey lässt sich nicht entfernen.',
+      'passkey-not-found': 'Diesen Passkey gibt es nicht.',
+      'device-not-found': 'Dieses Gerät gibt es nicht.',
+    },
     agents: {
       'not-found': 'Diesen Agent gibt es nicht.',
       'invalid-name': 'Der Name braucht mindestens einen Buchstaben oder eine Ziffer.',

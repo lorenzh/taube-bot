@@ -27,8 +27,8 @@ const FORMAT_IMPORT_PATHS = [
 // Not a format rule, but it lives here because `restrictionRules` owns the options of
 // `no-restricted-syntax` (`no-restricted-imports` cannot allow `import * as z` while it
 // forbids the name `z`): the named `z` export of zod defeats tree-shaking of zod in the app
-// build (initial bundle 852 kB instead of 508 kB), and the Angular Vitest runner sees no `z`
-// binding at all. It applies in every project, libs/shared/util included.
+// build (initial bundle 852 kB instead of 508 kB). It applies in every project,
+// libs/shared/util included.
 const USE_ZOD_NAMESPACE =
   "Import zod as a namespace: `import * as z from 'zod'` (docs/development/conventions.md).";
 
@@ -57,6 +57,15 @@ const FORMAT_IMPORT_PATTERNS = [
   },
 ];
 
+// Secondary entries named `testing` hold test helpers (software passkeys, harnesses);
+// production code must not ship them.
+const TEST_HELPER_PATTERNS = [
+  {
+    group: ['@taube-bot/**/testing'],
+    message: 'Test helpers belong in *.spec.ts files only.',
+  },
+];
+
 const FORMAT_SYNTAX = [
   {
     selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
@@ -76,13 +85,18 @@ const FORMAT_PROPERTIES = INTL_FORMATTERS.map((property) => ({
  * config entry that sets one of these rules replaces its options for the files
  * it matches, so every later entry must build them here and pass its own
  * restrictions as `extra`; otherwise it silently drops the format rules.
- * `allowFormatting` leaves them out (libs/shared/util only). The zod import rule always applies.
+ * `allowFormatting` leaves them out (libs/shared/util only). The ban on test helper
+ * imports is included too; `allowTestHelpers` leaves it out (spec files only).
+ * The zod import rule always applies.
  *
  * @param {{ imports?: { paths?: object[], patterns?: object[] }, syntax?: object[], properties?: object[] }} [extra]
- * @param {{ allowFormatting?: boolean }} [options]
+ * @param {{ allowFormatting?: boolean, allowTestHelpers?: boolean }} [options]
  * @returns {import('eslint').Linter.RulesRecord}
  */
-export function restrictionRules(extra = {}, { allowFormatting = false } = {}) {
+export function restrictionRules(
+  extra = {},
+  { allowFormatting = false, allowTestHelpers = false } = {},
+) {
   const format = allowFormatting
     ? { paths: [], patterns: [], syntax: [], properties: [] }
     : {
@@ -93,7 +107,11 @@ export function restrictionRules(extra = {}, { allowFormatting = false } = {}) {
       };
   const imports = {
     paths: [...format.paths, ...(extra.imports?.paths ?? [])],
-    patterns: [...format.patterns, ...(extra.imports?.patterns ?? [])],
+    patterns: [
+      ...format.patterns,
+      ...(allowTestHelpers ? [] : TEST_HELPER_PATTERNS),
+      ...(extra.imports?.patterns ?? []),
+    ],
   };
   const hasImports = imports.paths.length + imports.patterns.length > 0;
   return {
@@ -115,6 +133,10 @@ export const formatRestrictionConfigs = [
   {
     files: ['**/*.ts', '**/*.mts', '**/*.cts', '**/*.js', '**/*.mjs'],
     rules: restrictionRules(),
+  },
+  {
+    files: ['**/*.spec.ts'],
+    rules: restrictionRules({}, { allowTestHelpers: true }),
   },
 ];
 
