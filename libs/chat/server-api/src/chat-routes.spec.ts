@@ -110,4 +110,23 @@ describe('chat routes', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ code: CHAT_ERROR.agentDeleting });
   });
+
+  it('§2.1: POST /:agentId/retry answers 204 and starts the container again', async () => {
+    const calls: unknown[] = [];
+    const { routes } = routesWith({ retry: (agentId) => (calls.push(agentId), ok(undefined)) });
+
+    const response = await routes.request('/research/retry', { method: 'POST' });
+
+    expect(response.status).toBe(204);
+    expect(calls).toEqual(['research']);
+  });
+
+  it('§9.1: "Erneut versuchen" for an agent whose delete began answers 409', async () => {
+    const { routes } = routesWith({ retry: () => err(CHAT_ERROR.agentDeleting) });
+
+    const response = await routes.request('/research/retry', { method: 'POST' });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: CHAT_ERROR.agentDeleting });
+  });
 });

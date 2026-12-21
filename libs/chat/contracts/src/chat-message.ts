@@ -1,12 +1,19 @@
 import { AGENT_ID_PATTERN } from '@taube-bot/agents/contracts';
 import { QueueKind } from '@taube-bot/queue/contracts';
-import { TurnAbortReason } from '@taube-bot/runtime/contracts';
+import {
+  ContainerState,
+  FailureCause,
+  StartPhase,
+  TurnAbortReason,
+} from '@taube-bot/runtime/contracts';
 import { AgentId, RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import * as z from 'zod';
 import {
   CHAT_MESSAGE_STATUSES,
   CHAT_PAGE_SIZE,
   CHAT_ROLES,
+  CHAT_SETUP_OUTPUT_LINE_MAX_CHARS,
+  CHAT_SETUP_OUTPUT_MAX_LINES,
   CHAT_TOOL_FIELD_MAX_CHARS,
   CHAT_TOOL_TITLE_MAX_CHARS,
   SEND_MODES,
@@ -95,6 +102,23 @@ export const WaitingEntry = z.object({
 });
 export type WaitingEntry = z.infer<typeof WaitingEntry>;
 
+/**
+ * What the chat shows of the agent's container (spec §2.1): the state with its sub-phase or
+ * cause, and the sub-agents that run beside it.
+ */
+export const ChatContainer = z.object({
+  state: ContainerState,
+  /** Set while `starting`. */
+  phase: StartPhase.nullable(),
+  /** Set while `error`: why the start or the run failed. */
+  cause: FailureCause.nullable(),
+  /** Set while `error`: `start` after a failed start (retries apply), `run` after a crash. */
+  during: z.enum(['start', 'run']).nullable(),
+  /** Sub-agents that run or wait beside the main agent (`ready`, `working`). */
+  subagents: z.int().min(0),
+});
+export type ChatContainer = z.infer<typeof ChatContainer>;
+
 /** What the chat shows above the input field (spec §9.4, §11.1). */
 export const ChatState = z.object({
   agentId: AgentId,
@@ -109,6 +133,11 @@ export const ChatState = z.object({
   waitingTotal: z.int().min(0),
   /** `false` while the server has no launcher: messages wait and no container starts. */
   containersAvailable: z.boolean(),
+  container: ChatContainer,
+  /** The last lines of the last setup script while the container is in `error` (spec §2.2). */
+  setupOutput: z
+    .array(z.string().max(CHAT_SETUP_OUTPUT_LINE_MAX_CHARS))
+    .max(CHAT_SETUP_OUTPUT_MAX_LINES),
 });
 export type ChatState = z.infer<typeof ChatState>;
 

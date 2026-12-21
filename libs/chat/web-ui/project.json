@@ -1,0 +1,21 @@
+{
+  "name": "chat-web-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/chat/web-ui/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:chat", "type:web-ui", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/chat/web-ui/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/chat/web-ui/tsconfig.lib.json --noEmit && tsc -p libs/chat/web-ui/tsconfig.spec.json --noEmit"
+    }
+  }
+}

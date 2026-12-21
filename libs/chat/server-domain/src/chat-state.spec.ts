@@ -138,4 +138,105 @@ describe('chat state', () => {
       value: { containersAvailable: false },
     });
   });
+
+  it('§11.1: the state carries the container with its start phase and sub-agents', () => {
+    test = setupChat({
+      status: { state: 'starting', phase: 'setup-agent', attempt: 0, startId: 1 },
+    });
+    expect(test.chat.state(AGENT)).toMatchObject({
+      ok: true,
+      value: { container: { state: 'starting', phase: 'setup-agent' }, setupOutput: [] },
+    });
+
+    test.runtime.statuses.set(AGENT, {
+      state: 'working',
+      startId: 1,
+      subagents: ['sub-1', 'sub-2'] as never,
+      vaultRuns: 0,
+    });
+    expect(test.chat.state(AGENT)).toMatchObject({
+      ok: true,
+      value: { container: { state: 'working', subagents: 2, phase: null, cause: null } },
+    });
+  });
+
+  it('§2.2: a failed container shows its cause and the last setup output, and only then', () => {
+    test = setupChat({
+      status: { state: 'error', cause: 'setup-agent', during: 'start', nextAttempt: null },
+    });
+    test.runtime.setupOutputs.set(AGENT, ['npm ERR! synthetic failure']);
+
+    expect(test.chat.state(AGENT)).toMatchObject({
+      ok: true,
+      value: {
+        container: { state: 'error', cause: 'setup-agent', during: 'start' },
+        setupOutput: ['npm ERR! synthetic failure'],
+      },
+    });
+
+    test.runtime.statuses.set(AGENT, { state: 'ready', startId: 2, subagents: [], vaultRuns: 0 });
+    expect(test.chat.state(AGENT)).toMatchObject({ ok: true, value: { setupOutput: [] } });
+  });
+
+  it('§2.2: a crashed container shows its cause but not the output of the setup that worked', () => {
+    test = setupChat({
+      status: { state: 'error', cause: 'container-exited', during: 'run', nextAttempt: null },
+    });
+    test.runtime.setupOutputs.set(AGENT, ['npm notice synthetic success']);
+
+    expect(test.chat.state(AGENT)).toMatchObject({
+      ok: true,
+      value: { container: { state: 'error', during: 'run' }, setupOutput: [] },
+    });
+  });
+
+  it('§2.1: "Erneut versuchen" sends the retry event to the container control', () => {
+    test = setupChat({
+      status: { state: 'error', cause: 'container-exited', during: 'run', nextAttempt: null },
+    });
+
+    expect(test.chat.retry(AGENT)).toEqual({ ok: true, value: undefined });
+
+    expect(test.runtime.events.map(({ event }) => event.type)).toEqual(['retryRequested']);
+    expect(test.runtime.statuses.get(AGENT)).toMatchObject({ state: 'starting' });
+    expect(test.chat.retry(AgentId.parse('ghost'))).toEqual({
+      ok: false,
+      code: CHAT_ERROR.agentNotFound,
+    });
+  });
+
+  it('§9.1: no retry once the agent is being deleted, so no container starts during it', () => {
+    test = setupChat({
+      status: { state: 'error', cause: 'container-exited', during: 'run', nextAttempt: null },
+    });
+    test.chat.onAgentDeleted(AGENT);
+
+    expect(test.chat.retry(AGENT)).toEqual({ ok: false, code: CHAT_ERROR.agentDeleting });
+    expect(test.runtime.events).toEqual([]);
+  });
+
+  it('§11.1: a changed container status goes out as an event for the app', () => {
+    test = setupChat();
+
+    test.chat.onContainerStatus(AGENT, {
+      state: 'starting',
+      phase: 'taube-config',
+      attempt: 0,
+      startId: 3,
+    });
+
+    expect(test.published.at(-1)).toEqual({
+      type: 'chat.container',
+      payload: {
+        agentId: AGENT,
+        container: {
+          state: 'starting',
+          phase: 'taube-config',
+          cause: null,
+          during: null,
+          subagents: 0,
+        },
+      },
+    });
+  });
 });

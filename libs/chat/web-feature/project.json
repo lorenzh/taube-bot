@@ -1,0 +1,21 @@
+{
+  "name": "chat-web-feature",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/chat/web-feature/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:chat", "type:web-feature", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/chat/web-feature/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/chat/web-feature/tsconfig.lib.json --noEmit && tsc -p libs/chat/web-feature/tsconfig.spec.json --noEmit"
+    }
+  }
+}

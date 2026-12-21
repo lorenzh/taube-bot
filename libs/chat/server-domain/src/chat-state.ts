@@ -1,6 +1,11 @@
-import { CHAT_STATE_WAITING_MAX, type ChatState } from '@taube-bot/chat/contracts';
+import {
+  CHAT_STATE_WAITING_MAX,
+  type ChatContainer,
+  type ChatState,
+} from '@taube-bot/chat/contracts';
 import type { ChatSessionRow } from '@taube-bot/chat/server-data';
 import type { ChatAgent, ChatDependencies } from './chat-dependencies';
+import { toChatContainer } from './container-view';
 import { toWaiting } from './to-chat-message';
 import type { TurnRegistry } from './turn/active-turns';
 
@@ -27,6 +32,15 @@ function openSession(deps: ChatDependencies, agent: ChatAgent) {
   return open ? latest : undefined;
 }
 
+/**
+ * The output belongs to a failed start. A crash of a running container (`during: 'run'`)
+ * leaves the output of an earlier, successful setup, which says nothing about the crash.
+ */
+function setupOutputOf(deps: ChatDependencies, agent: ChatAgent, container: ChatContainer) {
+  const failedStart = container.state === 'error' && container.during === 'start';
+  return failedStart ? [...deps.runtime.setupOutput(agent.id)] : [];
+}
+
 /** What the chat shows above the input field (spec §9.4, §11.1). */
 export function chatState(
   deps: ChatDependencies,
@@ -38,14 +52,18 @@ export function chatState(
   const waiting = deps.queue.waitingPage(agent.id, CHAT_STATE_WAITING_MAX);
   const sent = deps.queue.listSent().find((entry) => entry.agentId === agent.id);
   const runningRequestId = turns.active(agent.id)?.entry.requestId ?? sent?.requestId ?? null;
+  const container = toChatContainer(deps.runtime.status(agent.id));
   const busy = waiting.total > 0 || runningRequestId !== null;
+  const paused = session !== undefined && !busy && isPaused(deps, agent, session);
   return {
     agentId: agent.id,
-    paused: session !== undefined && !busy && isPaused(deps, agent, session),
+    paused,
     chatSessionId: session?.id ?? null,
     runningRequestId,
     waiting: waiting.entries.map(toWaiting),
     waitingTotal: waiting.total,
     containersAvailable: deps.containersAvailable(),
+    container,
+    setupOutput: setupOutputOf(deps, agent, container),
   };
 }

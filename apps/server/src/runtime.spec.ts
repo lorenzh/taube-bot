@@ -45,6 +45,7 @@ function setup() {
     logger,
     openControl,
     onEffect: () => undefined,
+    onStatusChange: () => undefined,
   });
   return { settings, seen };
 }

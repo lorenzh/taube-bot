@@ -1,0 +1,17 @@
+@if (starting()) {
+<ta-start-progress [phase]="container().phase" [hasWaiting]="hasWaiting()" />
+} @if (failed()) {
+<ta-container-error
+  [cause]="container().cause"
+  [during]="container().during"
+  [setupOutput]="setupOutput()"
+  [busy]="busy()"
+  (retry)="retryContainer.emit()"
+/>
+} @if (choosing()) {
+<ta-pause-choice [(mode)]="mode" [since]="since()" />
+} @else if (startsNewSession()) {
+<p class="text-muted-foreground text-center text-sm" data-testid="next-new-session">
+  {{ 'chat.history.nextNew' | transloco }}
+</p>
+}

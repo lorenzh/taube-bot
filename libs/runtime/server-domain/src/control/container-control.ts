@@ -110,6 +110,13 @@ async function reconcile(env: ReconcileEnv, restored: RestoredAgent[], signal: A
   supervisor.reevaluate();
 }
 
+/** Saves a status change, then tells the port that follows the statuses (the chat). */
+function storeChange(deps: ControlDependencies, change: RuntimeChange): void {
+  const lastActivityAt = change.lastActivityAt?.toISOString() ?? null;
+  deps.repository.saveStatus(change.agentId, change.status, lastActivityAt);
+  deps.onStatusChange?.(change.agentId, change.status);
+}
+
 export function createContainerControl(deps: ControlDependencies): ContainerControl {
   const tracker = createStartTracker();
   const tokens = createContainerTokens(deps.repository);
@@ -117,8 +124,7 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
   const contexts = createStartContexts();
   const outputs = new Map<AgentId, readonly string[]>();
   const supervisor = supervise(deps, (change) => {
-    const lastActivityAt = change.lastActivityAt?.toISOString() ?? null;
-    deps.repository.saveStatus(change.agentId, change.status, lastActivityAt);
+    storeChange(deps, change);
     runEffects(effectEnv, change.agentId, change.effects);
   });
   const starter = starterOf({ deps, tracker, stops, tokens, contexts, supervisor, outputs });

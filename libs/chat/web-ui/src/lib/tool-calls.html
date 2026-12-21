@@ -1,0 +1,14 @@
+@if (total() > 0) {
+<details class="text-sm" data-testid="tool-calls">
+  <summary class="text-muted-foreground flex min-h-11 cursor-pointer items-center">
+    {{ 'chat.tools.summary' | transloco: { count: total() } }}
+  </summary>
+  <ul class="bg-muted space-y-1 rounded-lg p-2 font-mono text-xs">
+    @for (tool of tools(); track $index) {
+    <li class="break-words">{{ tool.title }} · {{ tool.status }}</li>
+    } @if (omitted() > 0) {
+    <li data-testid="tools-omitted">{{ 'chat.tools.more' | transloco: { count: omitted() } }}</li>
+    }
+  </ul>
+</details>
+}

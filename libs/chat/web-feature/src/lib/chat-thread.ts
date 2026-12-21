@@ -1,0 +1,112 @@
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import type { SendMode } from '@taube-bot/chat/contracts';
+import { ChatStore } from '@taube-bot/chat/web-data-access';
+import {
+  ChatAlert,
+  ChatComposer,
+  ChatNotices,
+  ChatTimeline,
+  WaitingList,
+  type ComposerBlock,
+} from '@taube-bot/chat/web-ui';
+import { formatRelative } from '@taube-bot/shared/util';
+import { injectFormatSettings } from './format-settings';
+import { injectOnline } from './online';
+import { injectScrollToEnd } from './scroll-end';
+
+/**
+ * The open chat of a loaded agent (spec §11.1): history, what waits, the state of the
+ * container, the failure of the last action and the input. It reads and drives the
+ * `ChatStore` that the chat page provides.
+ */
+@Component({
+  selector: 'ta-chat-thread',
+  imports: [ChatAlert, ChatComposer, ChatNotices, ChatTimeline, TranslocoPipe, WaitingList],
+  templateUrl: './chat-thread.html',
+  host: { class: 'flex flex-1 flex-col' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ChatThread {
+  protected readonly store = inject(ChatStore);
+  protected readonly format = injectFormatSettings();
+  private readonly online = injectOnline();
+  private readonly end = viewChild<ElementRef<HTMLElement>>('end');
+
+  protected readonly draft = signal('');
+  protected readonly mode = signal<SendMode>('continue');
+  protected readonly retrying = signal(false);
+
+  protected readonly chat = this.store.chat;
+  protected readonly streamed = computed(() => this.store.answer()?.text ?? null);
+  protected readonly retryTarget = this.store.retryTarget;
+  protected readonly blocked = computed<ComposerBlock | null>(() => {
+    if (this.store.deleting()) return 'deleting';
+    return this.online() ? null : 'offline';
+  });
+  protected readonly empty = computed(
+    () => this.store.messages().length === 0 && this.store.waiting().length === 0,
+  );
+  /** The pause choice only counts when it is shown; otherwise the server's default applies. */
+  private readonly choosing = computed(
+    () => this.chat()?.paused === true && !this.store.startsNewSession(),
+  );
+  /** Waiting messages the list does not name; one that just started is no longer waiting. */
+  protected readonly waitingTotal = computed(() => {
+    const chat = this.chat();
+    return chat === null
+      ? 0
+      : chat.waitingTotal - (chat.waiting.length - this.store.waiting().length);
+  });
+  /** Changes when something new arrives at the end of the chat. */
+  private readonly endKey = computed(
+    () => `${this.store.messages().at(-1)?.id ?? 0}|${this.store.waiting().length}`,
+  );
+  protected readonly since = computed(() => {
+    const last = this.store.messages().at(-1);
+    return last === undefined ? '' : formatRelative(last.createdAt, this.format());
+  });
+
+  constructor() {
+    const scrollToEnd = injectScrollToEnd();
+    // A new message, a waiting entry or the first load: show the end of the chat.
+    afterRenderEffect(() => {
+      this.endKey();
+      scrollToEnd(this.end()?.nativeElement, false);
+    });
+    // The answer grows: follow it only while the reader is near the end.
+    afterRenderEffect(() => {
+      this.streamed();
+      scrollToEnd(this.end()?.nativeElement, true);
+    });
+  }
+
+  protected async send(content: string): Promise<void> {
+    const sent = await this.store.send(content, this.choosing() ? this.mode() : 'continue');
+    // Text typed while the message was on its way stays.
+    if (sent && this.draft() === content) {
+      this.draft.set('');
+      this.mode.set('continue');
+    }
+  }
+
+  protected retryFailed(): void {
+    const target = this.retryTarget();
+    if (target !== null) void this.store.retryFailed(target);
+  }
+
+  protected async retryContainer(): Promise<void> {
+    this.retrying.set(true);
+    await this.store.retryContainer();
+    this.retrying.set(false);
+  }
+}
