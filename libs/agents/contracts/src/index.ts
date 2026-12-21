@@ -5,8 +5,12 @@ export {
   DEFAULT_WORKING_MODE,
   IDLE_MINUTES,
   INSTRUCTION_MAX_BYTES,
+  MAIN_AGENT_HEADER,
   MODEL_ID_MAX_LENGTH,
+  SETUP_KINDS,
   SETUP_SCRIPT_MAX_BYTES,
+  SETUP_TIME_LIMIT_MS,
+  SUBAGENT_TITLE_PREFIX,
   TAUBE_AGENT_ID,
   TAUBE_AGENT_NAME,
   WORKING_MODES,
@@ -18,8 +22,11 @@ export {
   CreateAgentInput,
   IdleMinutes,
   Instruction,
+  SetupKind,
   SetupScript,
   UpdateAgentInput,
   WorkingMode,
 } from './agent';
 export { AGENTS_ERROR, type AgentsErrorCode } from './error-codes.constants';
+export { SubagentProfile, SubagentTarget } from './subagent-targets';
+export { utf8Length } from './utf8-length';

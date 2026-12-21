@@ -8,6 +8,13 @@
       "when": 1797811543013,
       "tag": "0000_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797813360621,
+      "tag": "0001_agent_setup_hashes",
+      "breakpoints": true
     }
   ]
 }

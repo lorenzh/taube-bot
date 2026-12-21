@@ -16,6 +16,12 @@ const STATUS = {
   [AGENTS_ERROR.taubeUndeletable]: CONFLICT,
   [AGENTS_ERROR.turnRunning]: CONFLICT,
   [AGENTS_ERROR.deleteFailed]: INTERNAL_ERROR,
+  // Settings that would push a layer over 16 KB are the request's fault (spec §9.3).
+  [AGENTS_ERROR.systemRulesTooLarge]: BAD_REQUEST,
+  [AGENTS_ERROR.globalInstructionTooLarge]: BAD_REQUEST,
+  [AGENTS_ERROR.fileWriteFailed]: INTERNAL_ERROR,
+  [AGENTS_ERROR.setupFailed]: INTERNAL_ERROR,
+  [AGENTS_ERROR.setupTimedOut]: INTERNAL_ERROR,
 } as const satisfies Record<AgentsErrorCode | SharedErrorCode, number>;
 
 export type ApiErrorCode = keyof typeof STATUS;

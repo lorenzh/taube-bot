@@ -7,6 +7,7 @@ import {
   IDLE_MINUTES,
   INSTRUCTION_MAX_BYTES,
   MODEL_ID_MAX_LENGTH,
+  SETUP_KINDS,
   SETUP_SCRIPT_MAX_BYTES,
   WORKING_MODES,
 } from './agents.constants';
@@ -81,3 +82,7 @@ export const UpdateAgentInput = z.strictObject({
   setupScript: SetupScript.optional(),
 });
 export type UpdateAgentInput = z.infer<typeof UpdateAgentInput>;
+
+/** Which setup script runs: `DATA/global/setup.sh` or the agent's own (spec §3.4). */
+export const SetupKind = z.enum(SETUP_KINDS);
+export type SetupKind = z.infer<typeof SetupKind>;
