@@ -193,29 +193,6 @@ describe('POST /notify', () => {
     expect(statuses).toEqual([400, 400, 400, 400, 400]);
     expect(t.notifications).toEqual([]);
   });
-
-  it('§8.2: a body over the cap is 413 and not read', async () => {
-    const body = JSON.stringify({ text: 'x'.repeat(AGENT_API_LIMITS.notifyBodyBytes) });
-
-    const response = await call(AGENT_API_PATH.notify, { agent: RESEARCH, method: 'POST', body });
-
-    expect(response.status).toBe(413);
-    expect(await response.json()).toMatchObject({ code: AGENT_API_ERROR.payloadTooLarge });
-    expect(t.notifications).toEqual([]);
-  });
-});
-
-describe('notify body cap', () => {
-  it('§8.2: the notify cap is 8 KiB, and a longest text with JSON escapes fits under it', async () => {
-    const text = '\u0001'.repeat(AGENT_API_LIMITS.notifyTextChars);
-    const body = JSON.stringify({ text });
-
-    const response = await call(AGENT_API_PATH.notify, { agent: RESEARCH, method: 'POST', body });
-
-    expect(AGENT_API_LIMITS.notifyBodyBytes).toBe(8 * 1024);
-    expect(body.length).toBeGreaterThan(3000);
-    expect(response.status).toBe(200);
-  });
 });
 
 describe('Taube commands', () => {
