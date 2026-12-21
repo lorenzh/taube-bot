@@ -18,6 +18,7 @@ export const DOMAINS = [
   'backup',
   'logins',
   'launcher',
+  'queue',
 ];
 
 /**

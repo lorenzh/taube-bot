@@ -9,7 +9,7 @@ export type AgentId = z.infer<typeof AgentId>;
 export const TaubeSessionId = brandedId('TaubeSessionId');
 export type TaubeSessionId = z.infer<typeof TaubeSessionId>;
 
-/** ID of a request that Taube or an agent asks the user to answer. */
+/** Handle a dispatch gets with Taube's `--request-id`; a queue entry's ID (spec §2.3, §10.2). */
 export const RequestId = brandedId('RequestId');
 export type RequestId = z.infer<typeof RequestId>;
 
