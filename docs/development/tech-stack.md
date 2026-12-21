@@ -14,31 +14,34 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 
 ## App (`apps/web`)
 
-| Tool                              | Status    | Use                                                                                      |
-| --------------------------------- | --------- | ---------------------------------------------------------------------------------------- |
-| Angular                           | installed | Zoneless, standalone components, signals, OnPush, new control flow                       |
-| Angular HttpClient (`withFetch`)  | installed | API calls                                                                                |
-| Spartan ng on Tailwind            | planned   | UI components (default Spartan theme), mobile first, dark mode; bottom sheet for choices |
-| NgRx Signals                      | planned   | One `signalStore` per domain, `withEntities` for lists, `rxMethod` for the WebSocket     |
-| Transloco                         | planned   | i18n at runtime with one build; German first                                             |
-| Angular Service Worker and SwPush | planned   | Installable PWA, app shell cache, web push                                               |
-| date-fns, `@date-fns/tz`          | installed | Date and time formatting with the locale of the chosen language and IANA time zones      |
-| `Intl.NumberFormat`               | installed | Number formatting                                                                        |
-| DOMPurify                         | planned   | Sanitize Markdown from agent output; strict CSP and Trusted Types                        |
-| Web Workers                       | planned   | Work that blocks the main thread (Markdown rendering, merging delta streams, big lists)  |
+| Tool                              | Status    | Use                                                                                                                                                                             |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Angular                           | installed | Zoneless, standalone components, signals, OnPush, new control flow                                                                                                              |
+| Angular HttpClient (`withFetch`)  | installed | API calls                                                                                                                                                                       |
+| Tailwind CSS v4                   | installed | Styles; `apps/web/.postcssrc.json` runs `@tailwindcss/postcss`, `apps/web/src/styles.css` holds the theme                                                                       |
+| Spartan ng (brain and helm)       | installed | UI components with the default Spartan theme (neutral), mobile first, dark mode by the `dark` class on `<html>`; helm code in `libs/shared/helm`, settings in `components.json` |
+| ng-icons (Lucide)                 | installed | Icons of the Spartan helm components and the app                                                                                                                                |
+| NgRx Signals                      | planned   | One `signalStore` per domain, `withEntities` for lists, `rxMethod` for the WebSocket                                                                                            |
+| Transloco                         | planned   | i18n at runtime with one build; German first                                                                                                                                    |
+| Angular Service Worker and SwPush | planned   | Installable PWA, app shell cache, web push                                                                                                                                      |
+| date-fns, `@date-fns/tz`          | installed | Date and time formatting with the locale of the chosen language and IANA time zones                                                                                             |
+| `Intl.NumberFormat`               | installed | Number formatting                                                                                                                                                               |
+| DOMPurify                         | planned   | Sanitize Markdown from agent output; strict CSP and Trusted Types                                                                                                               |
+| Web Workers                       | planned   | Work that blocks the main thread (Markdown rendering, merging delta streams, big lists)                                                                                         |
 
 ## Server, launcher and `ta`
 
-| Tool                      | Status    | Use                                                                                                     |
-| ------------------------- | --------- | ------------------------------------------------------------------------------------------------------- |
-| Hono                      | installed | HTTP routes; typed client for the app through `hc`; WebSocket                                           |
-| `bun build --compile`     | installed | Single-file server binary; `-c linux-arm64` builds for Linux on ARM64                                   |
-| Drizzle on `bun:sqlite`   | installed | Schema per domain, SQL migrations generated by `drizzle-kit generate` and checked in                    |
-| Better Auth with passkeys | planned   | Login with passkeys only                                                                                |
-| Zod                       | installed | Schemas in the `contracts` libraries; validate every request, every `ta` call and every WebSocket event |
-| es-toolkit                | planned   | Small helpers instead of hand-written utilities                                                         |
-| `@losoft/taube/contract`  | planned   | Types of the Taube CLI, in the same version as the CLI in the agent image                               |
-| Docker, built on the host | planned   | Images for server, launcher and agent; the agent image is never pulled from a registry                  |
+| Tool                      | Status    | Use                                                                                                       |
+| ------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| Hono                      | installed | HTTP routes; typed client for the app through `hc`; WebSocket                                             |
+| `bun build --compile`     | installed | Single-file server and launcher binaries; `-c linux-arm64` builds for Linux on ARM64                      |
+| Drizzle on `bun:sqlite`   | installed | Schema per domain, SQL migrations generated by `drizzle-kit generate` and checked in                      |
+| Better Auth with passkeys | installed | Login with passkeys only (`better-auth`, `@better-auth/passkey`); `auth` CLI generates its Drizzle schema |
+| Zod                       | installed | Schemas in the `contracts` libraries; validate every request, every `ta` call and every WebSocket event   |
+| es-toolkit                | planned   | Small helpers instead of hand-written utilities                                                           |
+| `@losoft/taube/contract`  | planned   | Types of the Taube CLI, in the same version as the CLI in the agent image                                 |
+| Docker Engine API         | installed | The launcher calls API v1.44 over `/var/run/docker.sock` with Bun's `fetch`; exec hijacks a raw socket    |
+| Docker, built on the host | planned   | Images for server, launcher and agent; the agent image is never pulled from a registry                    |
 
 ## Quality
 
@@ -55,12 +58,13 @@ ESLint, not Biome: Biome does not check Angular templates.
 
 ## Decided against
 
-| Option                        | Reason                                                                  |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| Node.js                       | Bun runs every tool; one runtime is simpler                             |
-| tRPC                          | Hono's `hc` client gives typed calls without a second framework         |
-| A Docker socket proxy         | A launcher with a fixed template is narrower than a filtered Docker API |
-| A secret-injecting HTTP proxy | `vault run` hands values to one process; no proxy in the request path   |
-| MCP as the agent tool         | The `ta` CLI works the same in every backend and is easy to audit       |
-| OpenTelemetry                 | Structured JSON logs are enough for one user                            |
-| Firefox and Safari tests      | The app is used on Chrome only                                          |
+| Option                        | Reason                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| Node.js                       | Bun runs every tool; one runtime is simpler                                    |
+| tRPC                          | Hono's `hc` client gives typed calls without a second framework                |
+| A Docker socket proxy         | A launcher with a fixed template is narrower than a filtered Docker API        |
+| Docker CLI or dockerode       | Bun's `fetch` speaks HTTP over a unix socket; the launcher needs a dozen calls |
+| A secret-injecting HTTP proxy | `vault run` hands values to one process; no proxy in the request path          |
+| MCP as the agent tool         | The `ta` CLI works the same in every backend and is easy to audit              |
+| OpenTelemetry                 | Structured JSON logs are enough for one user                                   |
+| Firefox and Safari tests      | The app is used on Chrome only                                                 |

@@ -1,0 +1,16 @@
+{
+  "name": "agents-server-api",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/agents/server-api/src",
+  "tags": ["scope:agents", "type:server-api", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/agents/server-api" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/agents/server-api/tsconfig.lib.json --noEmit && tsc -p libs/agents/server-api/tsconfig.json --noEmit"
+    }
+  }
+}

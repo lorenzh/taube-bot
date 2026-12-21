@@ -4,8 +4,21 @@
     <meta charset="utf-8" />
     <title>Taube Bot</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      // Applies the stored design before Angular starts, so nothing flickers (§11.3).
+      // Key and shape: libs/settings/web-data-access/src/lib/device-settings.constants.ts.
+      (() => {
+        let theme = 'system';
+        try {
+          theme = JSON.parse(localStorage.getItem('taube-bot.device.v1')).theme;
+        } catch {}
+        const deviceIsDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        const dark = theme === 'dark' || (theme !== 'light' && deviceIsDark);
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
   </head>
   <body>
     <ta-root></ta-root>

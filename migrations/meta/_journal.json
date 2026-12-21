@@ -5,8 +5,36 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1797811596109,
-      "tag": "0000_audit_events",
+      "when": 1797811543013,
+      "tag": "0000_agents",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797813126768,
+      "tag": "0001_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797816272311,
+      "tag": "0002_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797817579989,
+      "tag": "0003_agent_setup_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797818116856,
+      "tag": "0004_audit",
       "breakpoints": true
     }
   ]
