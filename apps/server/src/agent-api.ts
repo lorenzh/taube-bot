@@ -78,7 +78,7 @@ export function startAgentApi(start: AgentApiStart): Hono {
     ),
     vaultRunner: startVaultRunner(start),
     queries: vault.queries,
-    notify: ({ agentName, text }) => start.notify({ kind: 'notify', agentName, text }),
+    notify: (message) => start.notify({ kind: 'notify', ...message }),
     clock,
     logger,
   });

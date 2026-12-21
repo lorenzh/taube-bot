@@ -53,9 +53,9 @@ export function startRoutines(options: Options) {
     },
     wake: (agent) => runtime.dispatch(agent, { type: 'entryQueued', kind: 'routine' }),
     failed: () => options.logger.error('routine scheduler failed, retrying', {}),
-    notify: (id, text) => {
-      const agent = agents.get(id);
-      if (agent.ok) options.notify({ kind: 'routine', agentName: agent.value.name, text });
+    notify: (agentId, text) => {
+      const agent = agents.get(agentId);
+      if (agent.ok) options.notify({ kind: 'routine', agentId, agentName: agent.value.name, text });
     },
   });
   agents.onDelete(service.onAgentDeleted);

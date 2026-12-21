@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { SessionStore } from '@taube-bot/auth/web-data-access';
 import { LoginCard } from '@taube-bot/auth/web-ui';
 import { provideAuthTexts } from '../i18n/auth-texts';
+import { loginDestination } from '../routing/auth-guards';
 
 /** The sign-in page (spec §11.4): a passkey, and a link to the setup for a recovery token. */
 @Component({
@@ -32,9 +33,10 @@ import { provideAuthTexts } from '../i18n/auth-texts';
 export default class LoginPage {
   protected readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly destination = loginDestination(this.router);
 
   protected async signIn(): Promise<void> {
     await this.session.signIn();
-    if (this.session.status() === 'signed-in') await this.router.navigateByUrl('/');
+    if (this.session.status() === 'signed-in') await this.router.navigateByUrl(this.destination);
   }
 }

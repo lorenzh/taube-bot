@@ -14,9 +14,9 @@ function setup({ session, setupRequired }: { session: boolean; setupRequired: bo
     }),
   });
   return (guard: CanActivateFn) =>
-    TestBed.runInInjectionContext(() => guard({} as never, {} as never)) as Promise<
-      boolean | UrlTree
-    >;
+    TestBed.runInInjectionContext(() =>
+      guard({} as never, { url: '/settings' } as never),
+    ) as Promise<boolean | UrlTree>;
 }
 
 const path = (result: boolean | UrlTree) =>

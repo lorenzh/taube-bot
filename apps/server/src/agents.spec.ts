@@ -1,3 +1,4 @@
+import { agentNotifications } from './push';
 import { startLogins } from './logins';
 import { openAuditLog } from '@taube-bot/audit/server-domain';
 import { startProposals } from './proposals';
@@ -171,5 +172,15 @@ it('§9.1: a failed working mode write leaves the settings and session unchanged
   expect(change).toEqual({ ok: false, code: 'agents.file-write-failed' });
   expect(service.get(id)).toMatchObject({ value: { workingMode: 'orchestrator', model: null } });
   expect(resets).toHaveLength(0);
+  db.$client.close();
+});
+
+it('§11.6: the automatic completion notification keeps the chat ID after a rename', () => {
+  const { db, service } = startServer();
+  const id = AgentId.parse('taube');
+  service.update(id, { name: 'Renamed' });
+  const events: unknown[] = [];
+  agentNotifications(service, (event) => events.push(event))(id, 'finished');
+  expect(events).toEqual([{ kind: 'finished', agentId: id, agentName: 'Renamed' }]);
   db.$client.close();
 });

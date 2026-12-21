@@ -20,7 +20,7 @@ interface Options {
   audit: AuditLog;
   guard: MiddlewareHandler;
   notice(line: string): void;
-  notify(event: { kind: 'proposal'; agentName: string }): void;
+  notify(event: { kind: 'proposal'; agentId: AgentId; agentName: string }): void;
 }
 
 function record(audit: AuditLog, { id, change, decision }: Decision) {
@@ -67,7 +67,8 @@ function appRoutes(service: Proposals, guard: MiddlewareHandler) {
 export function startProposals(options: Options) {
   const proposals = openProposals({
     ...options,
-    notify: (agentName) => options.notify({ kind: 'proposal', agentName }),
+    notify: (agentName) =>
+      options.notify({ kind: 'proposal', agentId: AgentId.parse(TAUBE_AGENT_ID), agentName }),
     record: (decision) => {
       record(options.audit, decision);
       options.notice(decision.line);
