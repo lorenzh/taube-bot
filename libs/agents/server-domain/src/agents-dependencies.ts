@@ -1,3 +1,4 @@
+import type { InstructionFiles } from './instructions/instruction-files';
 import type { AgentRepository } from '@taube-bot/agents/server-data';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { AgentId } from '@taube-bot/shared/contracts';
@@ -10,8 +11,11 @@ export interface AgentsDependencies {
   readonly setupScripts: AgentSetupScripts;
   readonly clock: Clock;
   readonly logger: Logger;
+  readonly instructionFiles: InstructionFiles;
   /** Whether a turn of the main agent runs; the container state machine answers it (spec §2.1). */
   readonly isTurnRunning: (id: AgentId) => boolean;
+  readonly startNewSession?: (id: AgentId) => void;
+  readonly maxSessions?: number;
 }
 
 /**

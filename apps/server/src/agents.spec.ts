@@ -6,7 +6,7 @@ import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/serve
 import { openQueue } from '@taube-bot/queue/server-domain';
 import { AgentId } from '@taube-bot/shared/contracts';
 import type { MiddlewareHandler } from 'hono';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startAgents } from './agents';
@@ -20,6 +20,7 @@ afterEach(() => {
 });
 
 function startServer() {
+  const resets: AgentId[] = [];
   dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-server-'));
   const config = loadConfig({ TAUBE_BOT_DATA: dataDir });
   if (!config.ok) throw new Error(config.issues.join('\n'));
@@ -32,9 +33,11 @@ function startServer() {
     logger: createLogger({ level: 'error', clock: systemClock, write: () => undefined }),
     guard: allowAll,
     isTurnRunning: () => false,
+    startNewSession: (id) => resets.push(id),
+    targets: () => [{ target: 'codex', models: ['synthetic'], efforts: ['high'] }],
   });
   service.onDelete(queue.onAgentDeleted);
-  return { db, queue, agents: routes, service, dir: dataDir };
+  return { resets, db, queue, agents: routes, service, dir: dataDir };
 }
 
 describe('startAgents', () => {
@@ -125,5 +128,48 @@ it('§4.3: refreshing login targets preserves the global instructions', async ()
   logins.answer(AgentId.parse('taube'), 'loginExpired');
   expect(notices).toEqual(['loginExpired']);
   expect(await Bun.file(join(dir, 'global', 'AGENTS.md')).text()).toContain(instruction);
+  db.$client.close();
+});
+
+it('§9.1: PATCH resets the chat only on actual backend, model or effort changes', async () => {
+  const { db, resets, agents, dir } = startServer();
+  const patch = (fields: object) =>
+    agents.request('/taube', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(fields),
+    });
+  const workspace = join(dir, 'workspaces', 'taube', 'AGENTS.md');
+  expect((await patch({ workingMode: 'self', instruction: 'Report.' })).ok).toBe(true);
+  expect(await Bun.file(workspace).text()).toBe('Report.');
+  expect((await patch({ workingMode: 'orchestrator' })).ok).toBe(true);
+  expect(await Bun.file(workspace).text()).toContain('Working mode: orchestrator');
+  expect(resets).toHaveLength(0);
+
+  const changes = [
+    { backend: 'codex' },
+    { model: 'synthetic' },
+    { effort: 'high' },
+    { effort: null },
+    { model: null },
+  ];
+  for (const fields of changes) {
+    const count = resets.length;
+    expect((await patch(fields)).ok).toBe(true);
+    expect((await patch(fields)).ok).toBe(true);
+    expect(resets).toHaveLength(count + 1);
+    expect(resets.at(-1)).toBe(AgentId.parse('taube'));
+  }
+  db.$client.close();
+});
+
+it('§9.1: a failed working mode write leaves the settings and session unchanged', () => {
+  const { db, service, dir, resets } = startServer();
+  const id = AgentId.parse('taube');
+  mkdirSync(join(dir, 'workspaces', id, 'AGENTS.md'));
+  const change = service.update(id, { workingMode: 'self', model: 'synthetic' });
+  expect(change).toEqual({ ok: false, code: 'agents.file-write-failed' });
+  expect(service.get(id)).toMatchObject({ value: { workingMode: 'orchestrator', model: null } });
+  expect(resets).toHaveLength(0);
   db.$client.close();
 });

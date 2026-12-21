@@ -1,3 +1,4 @@
+import { renderWorkspaceInstructions } from './instructions/render-workspace';
 import { AGENTS_ERROR, type Agent, type UpdateAgentInput } from '@taube-bot/agents/contracts';
 import type { AgentChanges, AgentRow } from '@taube-bot/agents/server-data';
 import { err, ok, type AgentId, type Result } from '@taube-bot/shared/contracts';
@@ -44,9 +45,27 @@ function writeSetupScript(deps: AgentsDependencies, id: AgentId, input: UpdateAg
   }
 }
 
+function sessionChanged(current: AgentRow, next: AgentRow): boolean {
+  return (
+    current.backend !== next.backend ||
+    current.model !== next.model ||
+    current.effort !== next.effort
+  );
+}
+
+function refreshWorkingMode(deps: AgentsDependencies, current: AgentRow, next: AgentRow): boolean {
+  if (current.workingMode === next.workingMode || deps.maxSessions === undefined) return true;
+  const instructions = renderWorkspaceInstructions({
+    ...next,
+    agentId: next.id,
+    maxSessions: deps.maxSessions,
+  });
+  return deps.instructionFiles.writeWorkspace(next.id, instructions).ok;
+}
+
 /**
  * Changes an agent. A rename changes only the display name: the ID, and with it the folders,
- * routines and vault assignments, stays (spec §9.1). The backend cannot change during a turn.
+ * routines and vault assignments, stays (spec §9.1). Session settings cannot change during a turn.
  */
 export function updateAgent(
   deps: AgentsDependencies,
@@ -55,12 +74,18 @@ export function updateAgent(
 ): Result<Agent, UpdateAgentError> {
   const current = deps.repository.find(id);
   if (current === undefined) return err(AGENTS_ERROR.notFound);
-  const backend = backendChanges(current, input);
-  if (backend.backend !== undefined && deps.isTurnRunning(id)) {
-    return err(AGENTS_ERROR.turnRunning);
-  }
+  const changes = {
+    ...backendChanges(current, input),
+    ...otherChanges(input),
+    updatedAt: deps.clock.now().toISOString(),
+  };
+  const next = { ...current, ...changes };
+  const reset = sessionChanged(current, next);
+  if (reset && deps.isTurnRunning(id)) return err(AGENTS_ERROR.turnRunning);
   if (!writeSetupScript(deps, id, input)) return err(AGENTS_ERROR.fileWriteFailed);
-  const changes = { ...backend, ...otherChanges(input), updatedAt: deps.clock.now().toISOString() };
+  if (!refreshWorkingMode(deps, current, next)) return err(AGENTS_ERROR.fileWriteFailed);
   const updated = deps.repository.update(id, changes);
-  return updated === undefined ? err(AGENTS_ERROR.notFound) : ok(toAgent(deps, updated));
+  if (updated === undefined) return err(AGENTS_ERROR.notFound);
+  if (reset) deps.startNewSession?.(id);
+  return ok(toAgent(deps, updated));
 }

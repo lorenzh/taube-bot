@@ -53,7 +53,7 @@ export const en: Messages<typeof de> = {
       'invalid-name': 'The name needs at least one letter or digit.',
       'reserved-id': 'This name belongs to the built-in agent Taube.',
       'taube-undeletable': 'The built-in agent Taube cannot be deleted.',
-      'turn-running': 'The backend cannot change while the agent is working.',
+      'turn-running': 'Wait until the agent finishes before changing the backend, model or effort.',
       'delete-failed': 'The agent could not be deleted. Please try again.',
       'system-rules-too-large': 'The system rules are larger than 16 KB.',
       'global-instruction-too-large': 'The global instruction is larger than 16 KB.',

@@ -1,0 +1,92 @@
+<a hlmBtn variant="ghost" class="h-11" [routerLink]="['/agents',id()]"
+  >{{'chat.settings.back'|transloco}}</a
+>
+<h2 class="text-xl font-semibold">{{'chat.settings.title'|transloco}}</h2>
+@if(!online()){
+<p role="status">{{'chat.settings.offline'|transloco}}</p>
+} @if(store.failure();as failure){
+<p role="alert" class="text-sm text-destructive">{{failure|errorMessage}}</p>
+} @if(store.draft();as draft){
+<h3 class="wrap-anywhere font-medium">{{store.agent()?.name}}</h3>
+<div class="divide-y rounded-xl border">
+  <ta-select-row
+    class="block"
+    [label]="('chat.settings.backend'|transloco)+backendName()"
+    [options]="backends()"
+    [value]="draft.backend"
+    [disabled]="locked()||!backends().length"
+    (valueChange)="store.edit({backend:$event})"
+  />
+  <ta-select-row
+    class="block"
+    [label]="('chat.settings.model'|transloco)+missingModel()"
+    [options]="models()"
+    [value]="draft.model??''"
+    [disabled]="locked()||!store.target()"
+    (valueChange)="store.edit({model:$event||null})"
+  />
+  <ta-select-row
+    class="block"
+    [label]="('chat.settings.effort'|transloco)+missingEffort()"
+    [options]="efforts()"
+    [value]="draft.effort??''"
+    [disabled]="locked()||!store.target()"
+    (valueChange)="store.edit({effort:$event||null})"
+  />
+  <ta-select-row
+    class="block"
+    [label]="'chat.settings.mode'|transloco"
+    [options]="modes()"
+    [value]="draft.workingMode"
+    [disabled]="locked()"
+    (valueChange)="store.edit({workingMode:$event})"
+  />
+</div>
+<p class="text-muted-foreground text-sm">
+  {{'chat.settings.hint'|transloco}}
+  <a routerLink="/logins" class="underline">{{'chat.settings.logins'|transloco}}</a>
+</p>
+@if(confirming()){
+<p role="alert">{{'chat.settings.confirmText' | transloco: {backend: names[draft.backend]}}}</p>
+<div class="flex flex-wrap gap-2">
+  <button
+    hlmBtn
+    type="button"
+    class="h-11"
+    data-testid="confirm"
+    [disabled]="busy()"
+    (click)="store.save()"
+  >
+    {{'chat.settings.confirm'|transloco}}
+  </button>
+  <button
+    hlmBtn
+    variant="outline"
+    type="button"
+    class="h-11"
+    data-testid="cancel"
+    (click)="store.cancel()"
+  >
+    {{'chat.settings.cancel'|transloco}}
+  </button>
+</div>
+}@else{
+<button
+  hlmBtn
+  class="h-11"
+  type="button"
+  data-testid="save"
+  [disabled]="busy()||unchanged()"
+  (click)="store.save()"
+>
+  {{'chat.settings.save'|transloco}}
+</button>
+} @if(store.phase()==='saved'){
+<p role="status">{{'chat.settings.saved'|transloco}}</p>
+} }@else if(store.failure()){
+<button hlmBtn type="button" class="h-11" [disabled]="busy()" (click)="store.load(id())">
+  {{'chat.page.reload'|transloco}}
+</button>
+}@else{
+<p role="status">{{'chat.settings.loading'|transloco}}</p>
+}

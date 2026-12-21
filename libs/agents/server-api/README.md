@@ -6,7 +6,7 @@ Thin Hono routes of `/api/agents` (spec §9.1). They validate the body, call the
 
 ## Public API
 
-`createAgentsRoutes({ service, guard })` returns a Hono app; `guard` runs before every route (the server passes the session check).
+`createAgentsRoutes({ service, guard, targets })` returns a Hono app; `guard` runs before every route (the server passes the session check). The server supplies the current ready targets through `targets()`. Explicit model and effort IDs must be advertised by the selected backend. Clearing a selection remains possible while offline from a provider.
 
 | Method and path          | Auth    | Answer                     |
 | ------------------------ | ------- | -------------------------- |

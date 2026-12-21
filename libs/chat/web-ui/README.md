@@ -13,6 +13,8 @@ and report through outputs, no stores, no requests. An agent answer is shown as 
 
 ## Public API
 
+`ChatHeader` opens the settings route relative to the current agent chat.
+
 `ChatTimeline` accepts the optional `cards` message template. `UserMessage` and `AgentAnswer` are also available individually for read-only conversations.
 
 `AgentList`, `AgentRowView`, `ContainerStatus`, `ChatHeader`, `ChatTimeline`, `WaitingList`,

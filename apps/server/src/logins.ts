@@ -63,6 +63,7 @@ function routesFor(service: LoginService, guard: MiddlewareHandler, recovery: Pr
     c.header('Cache-Control', 'no-store');
     await next();
   });
+  routes.get('/targets', (c) => c.json(service.targets()));
   routes.get('/', (c) => c.json(service.list()));
   routes.post('/', bodyLimit({ maxSize: LIMIT }), async (c) => {
     const parsed = LoginCommand.safeParse(await c.req.json().catch(() => null));

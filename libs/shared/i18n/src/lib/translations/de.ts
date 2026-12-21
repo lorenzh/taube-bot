@@ -54,7 +54,8 @@ export const de = {
       'invalid-name': 'Der Name braucht mindestens einen Buchstaben oder eine Ziffer.',
       'reserved-id': 'Dieser Name gehört zum eingebauten Agent Taube.',
       'taube-undeletable': 'Der eingebaute Agent Taube lässt sich nicht löschen.',
-      'turn-running': 'Das Backend lässt sich nicht ändern, solange der Agent arbeitet.',
+      'turn-running':
+        'Warte, bis der Agent fertig ist, bevor du Backend, Modell oder Denkaufwand änderst.',
       'delete-failed': 'Der Agent konnte nicht gelöscht werden. Bitte erneut versuchen.',
       'system-rules-too-large': 'Die Systemregeln sind größer als 16 KB.',
       'global-instruction-too-large': 'Die globale Anweisung ist größer als 16 KB.',

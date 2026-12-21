@@ -15,6 +15,8 @@ No components, no texts.
 
 ## Public API
 
+`AgentSettingsStore` loads an agent and its available targets through `ChatApi.agent` and `ChatApi.targets`. It keeps unsaved edits separate and sends changed fields through `ChatApi.updateAgent`.
+
 `ProposalApi` refreshes pending changes, sends explicit decisions and loads or saves global files.
 
 `SubagentApi` reads paginated lists, refreshes the visible detail, and requests a scoped stop. Unsubscribing cancels refreshes.

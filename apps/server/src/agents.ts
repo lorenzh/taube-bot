@@ -1,3 +1,5 @@
+import type { SubagentTarget } from '@taube-bot/agents/contracts';
+import { DEFAULT_MAX_SESSIONS } from '@taube-bot/runtime/server-domain';
 import { createAgentsRoutes } from '@taube-bot/agents/server-api';
 import { openAgents, type AgentsService } from '@taube-bot/agents/server-domain';
 import type { Database } from '@taube-bot/platform/db';
@@ -8,6 +10,8 @@ import type { Hono, MiddlewareHandler } from 'hono';
 export const AGENTS_PATH = '/api/agents';
 
 export interface AgentsStart {
+  readonly startNewSession: (id: AgentId) => void;
+  readonly targets?: () => SubagentTarget[];
   readonly db: Database;
   /** `DATA` (spec §3.1). */
   readonly dataDir: string;
@@ -29,7 +33,7 @@ export interface StartedAgents {
  * Other domains register their cleanup with `service.onDelete`.
  */
 export function startAgents({ guard, ...setup }: AgentsStart): StartedAgents {
-  const service = openAgents(setup);
+  const service = openAgents({ ...setup, maxSessions: DEFAULT_MAX_SESSIONS });
   service.ensureTaube();
-  return { service, routes: createAgentsRoutes({ service, guard }) };
+  return { service, routes: createAgentsRoutes({ service, guard, targets: setup.targets }) };
 }

@@ -19,7 +19,7 @@ The chat menu opens the agent's sub-agent list with `?subagents=1`. A detail lin
 
 The app can provide `VAULT_REQUESTS` to show another feature's request cards in the thread. Their `agent` input names the open chat. The query parameter `request` locates and highlights the corresponding turn from an audit link.
 
-`chatRoutes`: `''` (agent list) and `agents/:id` (chat), both lazy `loadComponent`.
+`chatRoutes` loads the agent list at `''`, the chat at `agents/:id` and per-agent settings at `agents/:id/settings` on demand. The settings page asks for confirmation before saving a backend, model or effort change.
 
 ## Tests
 
