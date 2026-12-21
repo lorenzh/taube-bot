@@ -55,6 +55,27 @@ describe('startServerApp', () => {
     expect(await response.json()).toMatchObject([{ id: 'taube' }]);
   });
 
+  it('§1.1: the audit routes refuse a request without a session', async () => {
+    const { app } = startServer();
+
+    const response = await createBrowser(app, { origin: PUBLIC_ORIGIN }).get('/api/audit');
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ code: 'auth.unauthenticated' });
+  });
+
+  it('§6: the audit routes answer a signed-in session', async () => {
+    const { app, setupToken } = startServer();
+    const browser = createBrowser(app, { origin: PUBLIC_ORIGIN });
+    const passkey = createSoftAuthenticator({ origin: PUBLIC_ORIGIN, rpId: 'bot.example.com' });
+    await registerPasskey(browser, passkey, { setupToken: setupToken ?? '', name: 'Pixel 7' });
+
+    const response = await browser.get('/api/audit');
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ events: [], nextCursor: null });
+  });
+
   it('§11.4: the health check stays open', async () => {
     const { app } = startServer();
 

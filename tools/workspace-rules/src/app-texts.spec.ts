@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { AGENTS_ERROR } from '@taube-bot/agents/contracts';
+import { AUDIT_ERROR } from '@taube-bot/audit/contracts';
 import { AUTH_ERROR } from '@taube-bot/auth/contracts';
 import { DB_ERROR } from '@taube-bot/platform/db';
 import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
@@ -24,6 +25,8 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/shared/contracts/src/error-codes.constants.ts': SHARED_ERROR,
   'libs/agents/contracts/src/error-codes.constants.ts': AGENTS_ERROR,
   'libs/auth/contracts/src/error-codes.constants.ts': AUTH_ERROR,
+  // The audit view shows why an event was refused.
+  'libs/audit/contracts/src/error-codes.constants.ts': AUDIT_ERROR,
   'libs/queue/contracts/src/error-codes.constants.ts': QUEUE_ERROR,
   // Memory settings of the runtime are checked while the user edits them.
   'libs/runtime/contracts/src/error-codes.constants.ts': RUNTIME_ERROR,
