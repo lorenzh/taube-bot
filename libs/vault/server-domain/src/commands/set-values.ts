@@ -21,9 +21,9 @@ function allSet(fields: readonly VaultSecretFieldRow[], keyId: string): boolean 
 
 /**
  * The user sets or replaces secret values in the app (spec §5.1 rules 3 and 4); no agent
- * reaches this. The app sends the `rulesHash` it showed; if type, host, programs or open
- * fields changed since, nothing is sealed (`rules-changed`). Each value is sealed for its entry and field before it is stored, and the
- * audit learns only which field was set and whether it replaced a value. Once every secret
+ * reaches this. The app sends the `rulesHash` it showed; if description, type, host,
+ * programs or open fields changed since, nothing is sealed (`rules-changed`). Each value is
+ * sealed for its entry and field before it is stored, and the audit learns only which field was set and whether it replaced a value. Once every secret
  * field holds a value under the current key, the entry is `set`; setting again always works,
  * also after a rejection or a lost key.
  */

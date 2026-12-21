@@ -92,8 +92,8 @@ export type UserUpdateEntryInput = z.infer<typeof UserUpdateEntryInput>;
 /** `PUT /api/vault/:id/values`: the user sets or replaces secret values (spec §5.1 rule 3, 4). */
 export const SetValuesInput = z.strictObject({
   /**
-   * `rulesHash` of the entry as the app showed it. A value is sealed only under the type,
-   * host, programs and open fields the user saw; any change since then is `vault.rules-changed`.
+   * `rulesHash` of the entry as the app showed it. A value is sealed only under the
+   * description, type, host, programs and open fields the user saw; any change since then is `vault.rules-changed`.
    */
   rulesHash: RulesHash,
   values: z

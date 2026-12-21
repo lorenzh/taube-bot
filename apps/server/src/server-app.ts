@@ -1,3 +1,4 @@
+import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
 import { openAuditLog } from '@taube-bot/audit/server-domain';
 import { requireSession } from '@taube-bot/auth/server-api';
@@ -10,6 +11,17 @@ import { startAudit } from './audit';
 import { createApp } from './app';
 import { REALTIME_PATH, startRealtime } from './realtime';
 import { startVault, VAULT_API_PATH } from './vault';
+
+type DeletionHookSources = Record<'queue' | 'vault', { onAgentDeleted: AgentDeletionHook }>;
+
+/**
+ * The hooks that run when an agent is deleted, in order. The vault's hook runs last: after it
+ * nothing is awaited before the agent's record goes, so no agent request can slip in and get
+ * a new assignment (spec §9.1).
+ */
+export function agentDeletionHooks({ queue, vault }: DeletionHookSources): AgentDeletionHook[] {
+  return [queue.onAgentDeleted, vault.onAgentDeleted];
+}
 
 export interface ServerAppStart {
   /** A migrated database. */
@@ -35,9 +47,7 @@ export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
   const queue = openQueue({ db, clock });
   const audit = openAuditLog({ db, clock });
   const vault = startVault({ db, clock, logger, audit, secretsDir, guard });
-  // The vault's hook runs last: after it nothing is awaited before the agent's record goes,
-  // so no agent request can slip in and get a new assignment (spec §9.1).
-  const deletionHooks = [queue.onAgentDeleted, vault.onAgentDeleted];
+  const deletionHooks = agentDeletionHooks({ queue, vault });
   const realtime = startRealtime({ engine: auth.engine, clock, logger, publicOrigin });
   const routes = {
     [AGENTS_PATH]: startAgents({ db, dataDir, clock, logger, guard, deletionHooks }),

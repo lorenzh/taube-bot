@@ -65,3 +65,66 @@ describe('§6: "queried" events bundled per turn', () => {
     ).toEqual([1, AUDIT_LIMITS.listItems]);
   });
 });
+
+describe('§6: "refused" events bundled per turn', () => {
+  const NOT_ASSIGNED = {
+    command: 'get',
+    name: 'github',
+    entryId: GITHUB,
+    reason: 'vault.not-found',
+  } as const;
+
+  it('collapses identical refusals of a turn into one item with a count', () => {
+    const { audit } = createTestAudit(openMigratedTestDatabase());
+    const bundler = createQueryBundler(audit);
+
+    for (let call = 0; call < 1000; call++) bundler.refuse(TURN, NOT_ASSIGNED);
+    bundler.refuse(TURN, { ...NOT_ASSIGNED, command: 'update', reason: 'vault.rules-locked' });
+    bundler.flush(TURN, LINK);
+
+    expect(audit.list(AuditListQuery.parse({})).events).toEqual([
+      expect.objectContaining({
+        type: 'refused',
+        actor: RESEARCH,
+        agentId: RESEARCH,
+        vaultEntryId: null,
+        link: LINK,
+        payload: {
+          turnId: 'turn-7',
+          refusals: [
+            { ...NOT_ASSIGNED, count: 1000 },
+            { ...NOT_ASSIGNED, command: 'update', reason: 'vault.rules-locked', count: 1 },
+          ],
+        },
+      }),
+    ]);
+  });
+
+  it('keeps refusals of another turn and the queries of the turn apart', () => {
+    const { audit } = createTestAudit(openMigratedTestDatabase());
+    const bundler = createQueryBundler(audit);
+    const nextTurn = { ...TURN, turnId: 'turn-8' };
+
+    bundler.record(TURN, { command: 'list' });
+    bundler.refuse(TURN, NOT_ASSIGNED);
+    bundler.refuse(nextTurn, NOT_ASSIGNED);
+    bundler.flush(TURN, LINK);
+
+    const events = audit.list(AuditListQuery.parse({})).events;
+    expect(events.map((event) => event.type).sort()).toEqual(['queried', 'refused']);
+  });
+
+  it('splits more distinct refusals than one event holds into several events', () => {
+    const { audit } = createTestAudit(openMigratedTestDatabase());
+    const bundler = createQueryBundler(audit);
+
+    for (let call = 0; call < AUDIT_LIMITS.listItems + 1; call++)
+      bundler.refuse(TURN, { ...NOT_ASSIGNED, name: `entry-${call}` });
+    bundler.flush(TURN, LINK);
+
+    const events = audit.list(AuditListQuery.parse({})).events;
+    expect(
+      events.map((event) => (event.type === 'refused' ? event.payload.refusals.length : 0)),
+    ).toEqual([1, AUDIT_LIMITS.listItems]);
+  });
+});

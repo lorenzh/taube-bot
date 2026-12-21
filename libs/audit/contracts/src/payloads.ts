@@ -66,13 +66,24 @@ const VaultQuery = z.discriminatedUnion('command', [
 export type VaultQuery = z.infer<typeof VaultQuery>;
 
 /**
- * A refused `ta vault` request of an agent (spec §6): the command, the entry name the agent
- * gave and the vault's error code. Agent requests never carry a secret value.
+ * A refused `ta vault` request of an agent: the command, the entry name the agent gave, the
+ * entry it names (if any) and the vault's error code. Agent requests never carry a value.
  */
-export const RefusedPayload = z.strictObject({
+export const VaultRefusal = z.strictObject({
   command: z.enum(['get', 'create', 'update']),
   name: Name,
+  entryId: VaultEntryId.nullable(),
   reason: Name,
+});
+export type VaultRefusal = z.infer<typeof VaultRefusal>;
+
+/** Refused requests of one turn; identical ones collapse into one item with a count. */
+export const RefusedPayload = z.strictObject({
+  turnId: Name,
+  refusals: z
+    .array(VaultRefusal.extend({ count: z.number().int().positive() }))
+    .min(1)
+    .max(AUDIT_LIMITS.listItems),
 });
 
 export const QueriedPayload = z.strictObject({

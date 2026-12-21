@@ -13,7 +13,7 @@ export const AUDIT_EVENT_TYPE = {
   assigned: 'assigned',
   revoked: 'revoked',
   deleted: 'deleted',
-  /** An agent's `ta vault get/create/update` that the vault refused, with the reason. */
+  /** An agent's `ta vault get/create/update` calls that the vault refused, bundled per turn. */
   refused: 'refused',
   /** `ta vault list/get` calls, bundled per turn. */
   queried: 'queried',

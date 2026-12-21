@@ -11,7 +11,7 @@ export interface VaultDependencies {
   /** Every creation, change and assignment is appended here in the same transaction. */
   readonly audit: Pick<AuditLog, 'append' | 'appendEntryChange'>;
   /** `ta vault list/get` calls, written as one "queried" event per turn (spec §6). */
-  readonly queries: Pick<QueryBundler, 'record'>;
+  readonly queries: Pick<QueryBundler, 'record' | 'refuse'>;
   readonly clock: Clock;
   /** Whether an agent exists; the agents domain answers it. */
   readonly agentExists: (id: AgentId) => boolean;

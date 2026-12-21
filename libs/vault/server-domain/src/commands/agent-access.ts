@@ -1,8 +1,9 @@
+import type { VaultRefusal } from '@taube-bot/audit/contracts';
 import type { TurnKey } from '@taube-bot/audit/server-domain';
 import { err, ok, type Result } from '@taube-bot/shared/contracts';
 import { VAULT_ERROR, type VaultErrorCode } from '@taube-bot/vault/contracts';
 import type { VaultEntryRow } from '@taube-bot/vault/server-data';
-import { recorded, refusedEvent, type Refusal, type VaultActor } from '../audit-events';
+import type { VaultActor } from '../audit-events';
 import type { VaultDependencies } from '../vault-dependencies';
 
 export const actorOf = ({ agentId, taubeSessionId }: TurnKey): VaultActor => ({
@@ -10,13 +11,16 @@ export const actorOf = ({ agentId, taubeSessionId }: TurnKey): VaultActor => ({
   taubeSessionId,
 });
 
-/** Records a refused agent request in the audit (spec §6) and answers with its code. */
+/**
+ * Notes a refused agent request for the turn's "refused" event (spec §6), which the audit
+ * writes when the turn ends, and answers with its code.
+ */
 export function refuse<const Code extends VaultErrorCode>(
   deps: VaultDependencies,
   turn: TurnKey,
-  refusal: Refusal & { readonly reason: Code },
+  refusal: VaultRefusal & { readonly reason: Code },
 ): Result<never, Code> {
-  recorded(deps.audit.append(refusedEvent(actorOf(turn), refusal)));
+  deps.queries.refuse(turn, refusal);
   return err(refusal.reason);
 }
 
@@ -28,7 +32,7 @@ export function refuse<const Code extends VaultErrorCode>(
 export function entryForAgent(
   deps: VaultDependencies,
   turn: TurnKey,
-  command: Refusal['command'],
+  command: VaultRefusal['command'],
   name: string,
 ): Result<VaultEntryRow, typeof VAULT_ERROR.notFound> {
   const row = deps.repository.findEntryByName(name);

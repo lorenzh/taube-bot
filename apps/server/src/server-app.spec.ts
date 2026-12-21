@@ -15,7 +15,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startDatabase } from './database';
-import { startServerApp } from './server-app';
+import { agentDeletionHooks, startServerApp } from './server-app';
 
 const PUBLIC_ORIGIN = 'https://bot.example.com';
 let dataDir: string | undefined;
@@ -182,5 +182,17 @@ describe('startServerApp', () => {
 
     expect(await client.closed).toBe(REALTIME_CLOSE.sessionEnded);
     expect(client.messages).toEqual([{ kind: 'hello', stream: expect.any(String), seq: 0 }]);
+  });
+});
+
+describe('agent deletion hooks', () => {
+  it('§9.1: runs the vault hook last, after the queue hook', () => {
+    const queue = { onAgentDeleted: () => undefined };
+    const vault = { onAgentDeleted: () => undefined };
+
+    const hooks = agentDeletionHooks({ queue, vault });
+
+    expect(hooks).toEqual([queue.onAgentDeleted, vault.onAgentDeleted]);
+    expect(hooks.at(-1)).toBe(vault.onAgentDeleted);
   });
 });

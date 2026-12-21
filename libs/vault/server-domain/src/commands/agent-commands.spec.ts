@@ -192,11 +192,20 @@ describe('agent commands', () => {
     if (!taken.ok) throw new Error(taken.code);
 
     expect(t.vault.agent.create(research, request())).toEqual(err(VAULT_ERROR.nameTaken));
+    t.queries.flush(research, null);
     expect(events().at(-1)).toMatchObject({
       type: 'refused',
       actor: RESEARCH,
-      vaultEntryId: taken.value.id,
-      payload: { command: 'create', name: 'github', reason: 'vault.name-taken' },
+      payload: {
+        refusals: [
+          {
+            command: 'create',
+            name: 'github',
+            entryId: taken.value.id,
+            reason: 'vault.name-taken',
+          },
+        ],
+      },
     });
   });
 
@@ -218,18 +227,57 @@ describe('agent commands', () => {
     t.vault.agent.update(research, 'github', { programs: ['curl'] });
     t.vault.agent.create(research, request({ name: 'shell', programs: ['bash'] }));
     t.vault.agent.get(mail, 'no-such-entry');
+    t.queries.flush(mail, null);
+    t.queries.flush(research, null);
 
     expect(events().filter(({ type }) => type === 'refused')).toMatchObject([
       {
         actor: MAIL,
-        vaultEntryId: entry.id,
-        payload: { command: 'get', reason: 'vault.not-found' },
+        payload: {
+          turnId: 'turn-1',
+          refusals: [{ command: 'get', entryId: entry.id, reason: 'vault.not-found', count: 1 }],
+        },
       },
-      { actor: RESEARCH, payload: { command: 'update', reason: 'vault.rules-locked' } },
       {
         actor: RESEARCH,
-        vaultEntryId: null,
-        payload: { command: 'create', name: 'shell', reason: 'vault.interpreter-not-allowed' },
+        payload: {
+          refusals: [
+            { command: 'update', entryId: entry.id, reason: 'vault.rules-locked' },
+            {
+              command: 'create',
+              name: 'shell',
+              entryId: null,
+              reason: 'vault.interpreter-not-allowed',
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('§6: 1000 identical refused calls of one turn leave one event with a count', () => {
+    const entry = requested();
+    const before = events().length;
+
+    for (let call = 0; call < 1000; call++) t.vault.agent.get(mail, 'github');
+    expect(events()).toHaveLength(before);
+    t.queries.flush(mail, null);
+
+    expect(events().slice(before)).toMatchObject([
+      {
+        type: 'refused',
+        actor: MAIL,
+        payload: {
+          refusals: [
+            {
+              command: 'get',
+              name: 'github',
+              entryId: entry.id,
+              reason: 'vault.not-found',
+              count: 1000,
+            },
+          ],
+        },
       },
     ]);
   });

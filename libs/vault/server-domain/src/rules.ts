@@ -55,12 +55,14 @@ export function agentMayChangeRules(
 }
 
 /**
- * SHA-256 of type, host, programs and open fields (keys sorted). The app sends it back when
- * it sets values; a mismatch means the agent changed them after the user looked (spec §5.2).
+ * SHA-256 of description, type, host, programs and open fields (keys sorted): everything the
+ * card shows the user before they fill values. The app sends it back when it sets values; a
+ * mismatch means the agent changed one of them after the user looked (spec §5.2).
  */
-export function rulesHashOf({ type, host, programs, openFields }: VaultEntryRow): string {
+export function rulesHashOf(row: VaultEntryRow): string {
+  const { description, type, host, programs, openFields } = row;
   const fields = Object.entries(openFields).sort(([left], [right]) => (left < right ? -1 : 1));
-  const canonical = JSON.stringify([type, host, programs, fields]);
+  const canonical = JSON.stringify([description, type, host, programs, fields]);
   return createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 

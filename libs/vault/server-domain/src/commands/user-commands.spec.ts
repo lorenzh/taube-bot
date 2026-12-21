@@ -219,6 +219,29 @@ describe('user commands', () => {
     });
   });
 
+  it('§5.2: no value is sealed after the agent rewrote the description behind the card', () => {
+    const turn = turnOf(RESEARCH);
+    const { outputMode: _mode, confirmInterpreters: _confirm, ...request } = githubEntry();
+    const requested = t.vault.agent.create(turn, request);
+    if (!requested.ok) throw new Error(requested.code);
+    const shown = t.vault.user.get(requested.value.id);
+    if (!shown.ok) throw new Error(shown.code);
+
+    const rewritten = t.vault.agent.update(turn, 'github', {
+      description: 'Read-only token for the synthetic docs',
+    });
+    const result = t.vault.user.setValues(shown.value.id, {
+      rulesHash: shown.value.rulesHash,
+      values: { pat: CANARY },
+    });
+
+    expect(rewritten).toMatchObject({ ok: true });
+    expect(result).toEqual(err(VAULT_ERROR.rulesChanged));
+    expect(t.vault.user.get(shown.value.id)).toMatchObject({
+      value: { state: 'requested', secretFields: [{ isSet: false }] },
+    });
+  });
+
   it('§5.2: a secret field may be called constructor', () => {
     const entry = created({ secretFields: ['constructor'], openFields: {} });
 
