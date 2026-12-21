@@ -1,0 +1,28 @@
+<section class="rounded-xl border" data-testid="start-progress" role="status">
+  <h3 class="px-3.5 pt-3.5 pb-1 text-[15px] font-semibold">{{ 'chat.start.title' | transloco }}</h3>
+  <ol class="space-y-0.5 px-3.5 py-2">
+    @for (step of steps(); track step.phase) {
+    <li
+      class="flex min-h-8 items-center gap-2.5 text-sm"
+      [class.font-semibold]="step.state === 'active'"
+      [class.text-muted-foreground]="step.state === 'pending'"
+      [attr.data-state]="step.state"
+      [attr.data-phase]="step.phase"
+    >
+      <span aria-hidden="true" class="w-5 text-center">
+        @switch (step.state) { @case ('done') { ✓ } @case ('active') {
+        <span
+          class="border-primary inline-block size-3.5 animate-spin rounded-full border-2 border-t-transparent motion-reduce:animate-none"
+        ></span>
+        } @default { ○ } }
+      </span>
+      {{ step.label | transloco }}
+    </li>
+    }
+  </ol>
+  @if (hasWaiting()) {
+  <p class="text-muted-foreground border-t px-3.5 py-2.5 text-[13px]" data-testid="start-waiting">
+    {{ 'chat.start.waiting' | transloco }}
+  </p>
+  }
+</section>

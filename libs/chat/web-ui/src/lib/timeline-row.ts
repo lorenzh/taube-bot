@@ -1,0 +1,17 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { MessageBubble } from './message-bubble';
+import type { TimelineItem } from './timeline';
+
+/** One row of the history: a day label, the divider of a new session or a message. Texts: `chat.history.newSession`. */
+@Component({
+  selector: 'ta-timeline-row',
+  imports: [MessageBubble, TranslocoPipe],
+  templateUrl: './timeline-row.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TimelineRow {
+  readonly item = input.required<TimelineItem>();
+  readonly canRetry = input(false);
+  readonly retry = output();
+}

@@ -1,0 +1,2 @@
+@let status = view(); @if (status.causeKey; as causeKey) { {{ status.key | transloco: { cause:
+causeKey | transloco } }} } @else { {{ status.key | transloco: { count: status.count } }} }

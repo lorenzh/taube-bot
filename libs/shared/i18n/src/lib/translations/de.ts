@@ -6,19 +6,6 @@ export const de = {
     title: 'Taube Bot',
     settings: 'Einstellungen',
   },
-  startPage: {
-    heading: 'Agents',
-    serverStatus: 'Server: {{status}}',
-    status: {
-      checking: 'wird geprüft',
-      reachable: 'erreichbar',
-      unreachable: 'nicht erreichbar',
-    },
-  },
-  chatPage: {
-    heading: 'Chat',
-    agent: 'Agent {{id}}',
-  },
   selectRow: {
     search: 'Suchen',
     close: 'Schließen',
@@ -52,6 +39,11 @@ export const de = {
       'save-failed': 'Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.',
     },
     'settings-client': {
+      network: 'Der Server antwortet nicht.',
+      failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
+    },
+    // Failures of the chat requests that have no code of the server (spec §11.1).
+    'chat-client': {
       network: 'Der Server antwortet nicht.',
       failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
     },

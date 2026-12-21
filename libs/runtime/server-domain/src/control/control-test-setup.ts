@@ -39,6 +39,8 @@ export interface ControlTest {
   readonly forwarded: string[];
   readonly forwardedEffects: { agentId: AgentId; effect: ForwardedEffect }[];
   readonly initReports: InitReport[];
+  /** Every status change the control reported, as `<agent>:<state>`. */
+  readonly statusChanges: string[];
   readonly settings: { maxRunning: number; idleMinutes: number };
   createAgent(name: string): AgentId;
 }
@@ -58,6 +60,12 @@ function openTestDatabase(dataDir: string): Database {
   return db;
 }
 
+function createCodexAgent(agents: ReturnType<typeof openAgents>, name: string): AgentId {
+  const created = agents.create(CreateAgentInput.parse({ name, backend: 'codex' }));
+  if (!created.ok) throw new Error(created.code);
+  return created.value.id;
+}
+
 interface StoredParts {
   readonly dataDir: string;
   readonly db: Database;
@@ -73,6 +81,7 @@ function openControlTest(
   const settings = { maxRunning: 2, idleMinutes: 20 };
   const forwardedEffects: ControlTest['forwardedEffects'] = [];
   const initReports: InitReport[] = [];
+  const statusChanges: string[] = [];
   const agents = openAgents({
     db,
     dataDir,
@@ -91,17 +100,16 @@ function openControlTest(
     startConfig: () => START_CONFIG,
     onEffect: (agentId, effect) => void forwardedEffects.push({ agentId, effect }),
     onInitReport: (_, report) => void initReports.push(report),
+    onStatusChange: (agentId, status) => void statusChanges.push(`${agentId}:${status.state}`),
   });
+  const parts = { dataDir, db, agents, queue, control, settings };
   return {
-    ...{ dataDir, db, agents, queue, control, settings, forwardedEffects, initReports },
+    ...parts,
+    ...{ forwardedEffects, initReports, statusChanges },
     get forwarded() {
       return forwardedEffects.map(({ agentId, effect }) => `${agentId}:${effect.type}`);
     },
-    createAgent(name) {
-      const created = agents.create(CreateAgentInput.parse({ name, backend: 'codex' }));
-      if (!created.ok) throw new Error(created.code);
-      return created.value.id;
-    },
+    createAgent: (name) => createCodexAgent(agents, name),
   };
 }
 

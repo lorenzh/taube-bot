@@ -1,0 +1,22 @@
+@let row = item(); @switch (row.kind) { @case ('day') {
+<div class="text-muted-foreground block text-center text-xs font-medium" data-testid="day">
+  {{ row.label }}
+</div>
+} @case ('session') {
+<div
+  class="text-muted-foreground flex items-center gap-2.5 text-xs"
+  role="separator"
+  data-testid="session-divider"
+>
+  <span class="bg-border h-px flex-1"></span>{{ 'chat.history.newSession' | transloco }}<span
+    class="bg-border h-px flex-1"
+  ></span>
+</div>
+} @case ('message') {
+<ta-chat-message
+  [message]="row.message"
+  [time]="row.time"
+  [canRetry]="canRetry()"
+  (retry)="retry.emit()"
+/>
+} }

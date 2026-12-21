@@ -3,6 +3,8 @@ export {
   CHAT_MESSAGE_STATUSES,
   CHAT_PAGE_SIZE,
   CHAT_ROLES,
+  CHAT_SETUP_OUTPUT_LINE_MAX_CHARS,
+  CHAT_SETUP_OUTPUT_MAX_LINES,
   CHAT_STATE_WAITING_MAX,
   CHAT_TEXT_MAX_CHARS,
   CHAT_TOOL_FIELD_MAX_CHARS,
@@ -19,6 +21,7 @@ export {
 } from './chat-events';
 export {
   AgentIdParam,
+  ChatContainer,
   ChatMessage,
   ChatMessageId,
   ChatMessageStatus,

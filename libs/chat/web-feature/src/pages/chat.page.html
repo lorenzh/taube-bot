@@ -1,0 +1,20 @@
+<ta-chat-header [name]="name()" [container]="container()" (newSession)="store.newSession()" />
+@switch (store.phase()) { @case ('ready') {
+<ta-chat-thread />
+} @case ('failed') {
+<div class="space-y-2 p-4" role="alert" data-testid="chat-failure">
+  <p class="text-destructive text-sm">{{ store.failure() ?? '' | errorMessage }}</p>
+  <button
+    type="button"
+    hlmBtn
+    variant="outline"
+    class="h-11"
+    data-testid="reload"
+    (click)="reload()"
+  >
+    {{ 'chat.page.reload' | transloco }}
+  </button>
+</div>
+} @default {
+<p class="text-muted-foreground p-4 text-sm" role="status">{{ 'chat.page.loading' | transloco }}</p>
+} }

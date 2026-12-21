@@ -4,10 +4,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideSettings } from '@ng-icons/lucide';
 import { SessionStore } from '@taube-bot/auth/web-data-access';
-import { HlmButton } from '@taube-bot/shared/helm/button';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, NgIcon, HlmButton, TranslocoPipe],
+  imports: [RouterOutlet, RouterLink, NgIcon, TranslocoPipe],
   providers: [provideIcons({ lucideSettings })],
   selector: 'ta-root',
   templateUrl: './app.html',

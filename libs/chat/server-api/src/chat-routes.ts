@@ -83,13 +83,17 @@ function turnRoutes(routes: Hono, service: ChatService) {
     const stopped = service.stop(agentOf(c));
     return stopped.ok ? c.body(null, NO_CONTENT) : errorResponse(c, stopped.code);
   });
+  routes.post('/:agentId/retry', (c) => {
+    const retried = service.retry(agentOf(c));
+    return retried.ok ? c.body(null, NO_CONTENT) : errorResponse(c, retried.code);
+  });
   routes.post('/:agentId/sessions', (c) => {
     const started = service.startNewSession(agentOf(c));
     return started.ok ? c.body(null, NO_CONTENT) : errorResponse(c, started.code);
   });
 }
 
-/** `/api/chat` (spec §9.4, §11.1): history, state, messages, "Stopp" and "Neue Session". */
+/** `/api/chat` (spec §9.4, §11.1): history, state, messages, "Stopp", "Neue Session", "Erneut versuchen". */
 export function createChatRoutes({ service, guard }: ChatRoutesOptions): Hono {
   const routes = new Hono();
   routes.use(guard);

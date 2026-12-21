@@ -1,0 +1,27 @@
+@if (hasOlder()) {
+<button
+  type="button"
+  hlmBtn
+  variant="ghost"
+  class="h-11 self-center"
+  data-testid="load-older"
+  [disabled]="loadingOlder()"
+  (click)="loadOlder.emit()"
+>
+  {{ 'chat.history.older' | transloco }}
+</button>
+} @for (item of items(); track item.key) {
+<ta-timeline-row
+  [item]="item"
+  [canRetry]="item.kind === 'message' && item.message.id === retryId()"
+  (retry)="retry.emit()"
+/>
+} @if (streamed(); as text) {
+<div
+  class="text-[15px] leading-[23px] break-words whitespace-pre-wrap"
+  data-testid="streamed-answer"
+  aria-busy="true"
+>
+  {{ text }}
+</div>
+}

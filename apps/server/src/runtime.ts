@@ -4,6 +4,7 @@ import type { Database } from '@taube-bot/platform/db';
 import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { QueueService } from '@taube-bot/queue/server-domain';
+import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import {
   DEFAULT_MAX_SESSIONS,
   openContainerControl,
@@ -34,6 +35,8 @@ export interface RuntimeStart {
   readonly openControl?: typeof openContainerControl;
   /** Turn effects go to the chat (spec §2.1). */
   onEffect(agentId: AgentId, effect: ForwardedEffect): void;
+  /** The chat shows the container's state live (spec §11.1). */
+  onStatusChange(agentId: AgentId, status: ContainerStatus): void;
 }
 
 function startConfig(): StartConfig {
@@ -50,6 +53,7 @@ function startConfig(): StartConfig {
 /** Without a launcher every container stays stopped and queued turns wait. */
 const stoppedRuntime: ServerRuntime = {
   status: () => ({ state: 'stopped' }),
+  setupOutput: () => [],
   dispatch: () => undefined,
   isTurnRunning: () => false,
   onAgentDeleted: async () => undefined,

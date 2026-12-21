@@ -1,0 +1,14 @@
+@if (containersUnavailable()) {
+<p
+  role="status"
+  class="bg-muted text-muted-foreground px-4 py-2.5 text-sm"
+  data-testid="containers-unavailable"
+>
+  {{ 'chat.list.containersUnavailable' | transloco }}
+</p>
+}
+<div role="list">
+  @for (row of rows(); track row.id) {
+  <ta-agent-row [row]="row" />
+  }
+</div>

@@ -1,0 +1,21 @@
+# chat-web-feature
+
+The agent list and the chat as pages (spec §11.1): they join `chat-web-data-access` and
+`chat-web-ui` and own the texts of the Transloco scope `chat` (German and English).
+
+## Purpose
+
+- `AgentListPage` lists every agent with its state and last message.
+- `ChatPage` opens the chat of the agent in `:id`: history in pages of 50, status line, streamed
+  answer, waiting messages, "Stopp", the choice after a pause, "Erneut versuchen" and the
+  reason of a failed action. Both load on demand.
+- The app joins the routes with the auth session (`CHAT_SESSION`) in `apps/web/src/app/chat.routes.ts`.
+
+## Public API
+
+`chatRoutes`: `''` (agent list) and `agents/:id` (chat), both lazy `loadComponent`.
+
+## Tests
+
+`bun nx test chat-web-feature` runs Vitest specs of both pages against a fake API and a
+realtime stream the spec drives. The flows in a browser are covered in `apps/web-e2e`.

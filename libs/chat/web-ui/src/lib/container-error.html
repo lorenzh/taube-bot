@@ -1,0 +1,32 @@
+<section
+  role="alert"
+  class="space-y-2 rounded-xl border border-red-300 bg-red-50 p-3.5 dark:border-red-900 dark:bg-red-950/40"
+  data-testid="container-error"
+>
+  <h3 class="text-[15px] font-semibold">{{ 'chat.containerError.title' | transloco }}</h3>
+  @if (cause() !== null) {
+  <p class="text-sm" data-testid="container-error-cause">{{ causeKey() | transloco }}</p>
+  }
+  <button
+    type="button"
+    hlmBtn
+    variant="outline"
+    class="h-11"
+    data-testid="retry-container"
+    [disabled]="busy()"
+    (click)="retry.emit()"
+  >
+    {{ 'chat.retry' | transloco }}
+  </button>
+  @if (lines().length > 0) {
+  <details data-testid="setup-output">
+    <summary class="flex min-h-11 cursor-pointer items-center text-sm">
+      {{ 'chat.containerError.output' | transloco }}
+    </summary>
+    <pre class="bg-muted max-h-60 overflow-auto rounded-lg p-2 font-mono text-xs">
+{{
+      lines().join('\n')
+    }}</pre>
+  </details>
+  }
+</section>
