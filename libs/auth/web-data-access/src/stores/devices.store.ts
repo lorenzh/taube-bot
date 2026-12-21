@@ -29,6 +29,7 @@ export const DevicesStore = signalStore(
   })),
   withMethods((store, api = inject(AuthApi), session = inject(SessionStore)) => ({
     async signOut(id: string): Promise<void> {
+      if (store.busy()) return;
       patchState(store, { busy: true, failure: null });
       const outcome = await api.signOutDevice(id);
       if (!outcome.ok) patchState(store, { busy: false, failure: outcome.code });
@@ -37,6 +38,7 @@ export const DevicesStore = signalStore(
       patchState(store, { busy: false });
     },
     async signOutAll(): Promise<void> {
+      if (store.busy()) return;
       patchState(store, { busy: true, failure: null });
       const outcome = await api.signOutAllDevices();
       if (outcome.ok) session.expire();

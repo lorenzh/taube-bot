@@ -100,4 +100,38 @@ describe('SessionStore', () => {
 
     expect(store.status()).toBe('signed-out');
   });
+
+  it('§11.4: a second sign-in while the first waits for the passkey prompt is ignored', async () => {
+    let finish: (outcome: ReturnType<typeof ok<void>>) => void = () => undefined;
+    const signIn = vi.fn(
+      () => new Promise<ReturnType<typeof ok<void>>>((resolve) => (finish = resolve)),
+    );
+    const store = setup({ ceremonies: { signIn } });
+
+    const first = store.signIn();
+    await store.signIn();
+    finish(ok(undefined));
+    await first;
+
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(store.status()).toBe('signed-in');
+    expect(store.busy()).toBe(false);
+  });
+
+  it('§11.4: a setup that fails after a slow answer leaves the page usable again', async () => {
+    let finish: (outcome: ReturnType<typeof err>) => void = () => undefined;
+    const register = vi.fn(
+      () => new Promise<ReturnType<typeof err>>((resolve) => (finish = resolve)),
+    );
+    const store = setup({ ceremonies: { register } });
+
+    const first = store.registerOwner({ setupToken: 't', name: 'n' });
+    await store.registerOwner({ setupToken: 't', name: 'n' });
+    finish(err('auth.setup-token-invalid'));
+    await first;
+
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(store.busy()).toBe(false);
+    expect(store.failure()).toBe('auth.setup-token-invalid');
+  });
 });

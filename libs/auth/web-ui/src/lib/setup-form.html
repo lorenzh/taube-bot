@@ -10,6 +10,7 @@
       autocapitalize="none"
       spellcheck="false"
       data-testid="setup-token"
+      [attr.maxlength]="tokenMax"
       [value]="tokenValue()"
       (input)="setToken($event)"
     />
@@ -22,6 +23,7 @@
       name="passkey-name"
       autocomplete="off"
       data-testid="passkey-name"
+      [attr.maxlength]="nameMax"
       [value]="name()"
       (input)="setName($event)"
     />

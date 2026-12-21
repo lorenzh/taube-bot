@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
+import { PASSKEY_NAME_MAX_LENGTH } from './input-limits';
 import type { PasskeyView } from './passkey-view';
 
 type RowMode = 'view' | 'rename' | 'remove';
@@ -24,10 +25,15 @@ export class PasskeyRow {
   readonly renamed = output<string>();
   readonly removed = output();
 
+  protected readonly nameMax = PASSKEY_NAME_MAX_LENGTH;
   protected readonly mode = signal<RowMode>('view');
   protected readonly draft = signal('');
   protected readonly canSave = computed(
-    () => !this.busy() && this.draft().trim() !== '' && this.draft().trim() !== this.passkey().name,
+    () =>
+      !this.busy() &&
+      this.draft().trim() !== '' &&
+      this.draft().length <= PASSKEY_NAME_MAX_LENGTH &&
+      this.draft().trim() !== this.passkey().name,
   );
 
   protected startRename(): void {

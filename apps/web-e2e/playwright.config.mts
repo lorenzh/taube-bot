@@ -21,11 +21,14 @@ export default defineConfig({
       // started through nx would outlive Playwright's stop signal, so CI starts it directly.
       // Both keep the server's data in the git-ignored tmp/e2e-data (see the server's start target),
       // and both trust the loopback as the edge, so a test can name its own client address in
-      // `X-Forwarded-For` (apps/web-e2e/src/support/signed-in.ts).
+      // `X-Forwarded-For` (apps/web-e2e/src/support/signed-in.ts). The web server's proxy reaches
+      // the server over 127.0.0.1 (apps/web/proxy.conf.json): through `::1`, which a CI runner
+      // may prefer for `localhost`, the peer would not be in the edge network, every test would
+      // count as one client and the passkey rate limit would fail them.
       command: isCI
         ? 'TAUBE_BOT_DATA=$PWD/tmp/e2e-data EDGE_SUBNET=127.0.0.0/8 bun apps/server/src/main.ts'
         : 'bun nx run server:start',
-      url: 'http://localhost:8080/api/health',
+      url: 'http://127.0.0.1:8080/api/health',
       reuseExistingServer: !isCI,
       cwd: workspaceRoot,
     },

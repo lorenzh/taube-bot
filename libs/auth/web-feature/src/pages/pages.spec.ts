@@ -59,6 +59,16 @@ describe('LoginPage', () => {
     expect(byTestId(element, 'failure')[0]?.textContent).toContain('abgebrochen');
   });
 
+  it('§11.4: the login links to the setup, where a recovery token is entered', async () => {
+    setup({});
+    const { element } = await render(LoginPage);
+
+    const link = byTestId(element, 'setup-link')[0] as HTMLAnchorElement;
+
+    expect(link.textContent).toContain('Setup-Token eingeben');
+    expect(link.getAttribute('href')).toBe('/setup');
+  });
+
   it('§10.4: the page is in English after a switch of the language', async () => {
     setup({});
     const { fixture, element } = await render(LoginPage);

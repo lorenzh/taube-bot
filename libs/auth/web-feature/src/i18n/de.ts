@@ -5,10 +5,11 @@ export const de = {
     heading: 'Anmelden',
     hint: 'Melde dich mit deinem Passkey an. Dein Gerät fragt nach Fingerabdruck, Gesicht oder PIN.',
     submit: 'Mit Passkey anmelden',
+    setupLink: 'Setup-Token eingeben',
   },
   setup: {
     heading: 'Einrichtung',
-    hint: 'Lege den ersten Passkey an. Den Einrichtungs-Token findest du im Server-Log, 30 Minuten lang.',
+    hint: 'Lege einen Passkey an. Den Einrichtungs-Token zeigt der Server im Log, 30 Minuten lang. Nach einem Verlust aller Passkeys erzeugst du einen neuen mit taube-bot-admin setup-token.',
     token: 'Einrichtungs-Token',
     name: 'Name des Passkeys',
     defaultName: 'Mein Gerät',

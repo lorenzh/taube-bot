@@ -7,6 +7,7 @@
       name="new-passkey-name"
       autocomplete="off"
       data-testid="new-passkey-name"
+      [attr.maxlength]="nameMax"
       [value]="name()"
       (input)="setName($event)"
     />

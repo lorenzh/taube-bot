@@ -1,5 +1,6 @@
+import { issueSetupToken } from './support/e2e-owner';
 import { expect, signedOutTest as test } from './support/signed-in';
-import { setUserVerified } from './support/webauthn';
+import { addAuthenticator, removeAuthenticator, setUserVerified } from './support/webauthn';
 
 test('§11.4: a signed-out device is sent to the login, which signs in with the passkey', async ({
   page,
@@ -19,10 +20,40 @@ test('§11.4: a signed-out device is sent to the login, which signs in with the 
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('§11.4: the setup page is closed once a passkey exists', async ({ page }) => {
+test('§11.4: a new setup token registers a passkey on a device that was locked out', async ({
+  page,
+  authenticator,
+}) => {
+  // A device without the owner's passkey, with a token the operator issued on the server.
+  await removeAuthenticator(authenticator);
+  await addAuthenticator(page);
+  await page.goto('/login');
+
+  await page.getByRole('link', { name: 'Setup-Token eingeben' }).click();
+  await expect(page).toHaveURL(/\/setup$/);
+  await page.getByLabel('Einrichtungs-Token').fill(issueSetupToken());
+  await page.getByLabel('Name des Passkeys').fill('Ersatzgerät');
+  await page.getByRole('button', { name: 'Passkey anlegen' }).click();
+
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByTestId('passkey-name')).toHaveText(['Pixel 7', 'Ersatzgerät']);
+  // Leaves the owner with the one passkey the other tests expect. Removing the passkey this
+  // device signed in with ends its session (spec §11.4).
+  await page.getByTestId('passkey').nth(1).getByTestId('remove').click();
+  await page.getByTestId('confirm-remove').click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('§11.4: a setup token that is not valid registers nothing', async ({ page }) => {
   await page.goto('/setup');
 
-  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('Einrichtungs-Token').fill('not-a-token');
+  await page.getByRole('button', { name: 'Passkey anlegen' }).click();
+
+  await expect(page.getByTestId('failure')).toHaveText(
+    'Der Einrichtungs-Token ist ungültig oder abgelaufen.',
+  );
+  await expect(page).toHaveURL(/\/setup$/);
 });
 
 test('§11.4: without PIN or fingerprint the passkey does not sign in', async ({

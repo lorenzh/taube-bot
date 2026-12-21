@@ -82,4 +82,25 @@ describe('DevicesStore', () => {
 
     expect(store.failure()).toBe('auth.device-not-found');
   });
+
+  it('§11.4: a second sign-out while the first is running is ignored', async () => {
+    let finish: (outcome: ReturnType<typeof ok<void>>) => void = () => undefined;
+    const signOutDevice = vi.fn(
+      () => new Promise<ReturnType<typeof ok<void>>>((resolve) => (finish = resolve)),
+    );
+    const signOutAllDevices = vi.fn();
+    const { store } = setup([[THIS_DEVICE, OTHER_DEVICE], [THIS_DEVICE]], {
+      signOutDevice,
+      signOutAllDevices,
+    });
+    await store.load();
+
+    const first = store.signOut('d2');
+    await store.signOutAll();
+    finish(ok(undefined));
+    await first;
+
+    expect(signOutAllDevices).not.toHaveBeenCalled();
+    expect(store.devices()).toEqual([THIS_DEVICE]);
+  });
 });

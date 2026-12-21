@@ -49,4 +49,31 @@ describe('SetupForm', () => {
 
     expect(alert?.textContent).toContain('Einrichtungs-Token');
   });
+
+  it('§11.4: a token or name over the limit is refused, not cut', async () => {
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const submit = element.querySelector<HTMLButtonElement>('[data-testid="setup-submit"]');
+    const token = element.querySelector<HTMLInputElement>('[data-testid="setup-token"]');
+    const name = element.querySelector<HTMLInputElement>('[data-testid="passkey-name"]');
+    if (!token || !name) throw new Error('form fields missing');
+
+    token.value = 't'.repeat(129);
+    token.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    submit?.click();
+    expect(submit?.disabled).toBe(true);
+
+    token.value = 'token-1';
+    token.dispatchEvent(new Event('input'));
+    name.value = 'n'.repeat(65);
+    name.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    submit?.click();
+
+    expect(submit?.disabled).toBe(true);
+    expect(name.getAttribute('maxlength')).toBe('64');
+    expect(fixture.componentInstance.submissions).toEqual([]);
+  });
 });

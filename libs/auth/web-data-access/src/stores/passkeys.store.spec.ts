@@ -113,4 +113,23 @@ describe('PasskeysStore', () => {
     expect(store.failure()).toBe('auth.last-passkey');
     expect(store.passkeys()).toHaveLength(1);
   });
+
+  it('§11.4: a second change while the first is running is ignored', async () => {
+    let finish: (outcome: ReturnType<typeof ok<void>>) => void = () => undefined;
+    const removePasskey = vi.fn(
+      () => new Promise<ReturnType<typeof ok<void>>>((resolve) => (finish = resolve)),
+    );
+    const renamePasskey = vi.fn();
+    const store = setup([[PHONE, LAPTOP], [PHONE]], { removePasskey, renamePasskey });
+    await store.load();
+
+    const removal = store.remove('pk2');
+    await store.rename('pk1', 'Other');
+    finish(ok(undefined));
+    await removal;
+
+    expect(renamePasskey).not.toHaveBeenCalled();
+    expect(store.passkeys()).toEqual([PHONE]);
+    expect(store.busy()).toBe(false);
+  });
 });

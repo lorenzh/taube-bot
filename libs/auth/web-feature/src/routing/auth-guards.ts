@@ -26,12 +26,14 @@ export const loginGuard: CanActivateFn = async () => {
   return session.setupRequired() ? router.parseUrl(SETUP) : true;
 };
 
-/** The setup page exists only while no passkey does; after that registration needs a login (spec §11.4). */
+/**
+ * The setup page serves the first owner and, with a fresh token from `taube-bot-admin setup-token`,
+ * a recovery after the last passkey was lost; the server decides whether a token is valid
+ * (spec §11.4). Only a signed-in device has no use for it.
+ */
 export const setupGuard: CanActivateFn = async () => {
   const session = inject(SessionStore);
   const router = inject(Router);
   if (session.status() !== 'signed-in') await session.check();
-  if (session.status() === 'signed-in') return router.parseUrl(HOME);
-  await session.loadSetupStatus();
-  return session.setupRequired() ? true : router.parseUrl(LOGIN);
+  return session.status() === 'signed-in' ? router.parseUrl(HOME) : true;
 };

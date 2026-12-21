@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
+import { PASSKEY_NAME_MAX_LENGTH } from './input-limits';
 
 /** Adds a passkey from a signed-in session (spec §11.4): a name and a button. Texts: `auth.passkeys.add.*`. */
 @Component({
@@ -14,8 +15,12 @@ export class PasskeyAdd {
   readonly busy = input(false);
   readonly added = output<string>();
 
+  protected readonly nameMax = PASSKEY_NAME_MAX_LENGTH;
   protected readonly name = signal('');
-  protected readonly canAdd = computed(() => !this.busy() && this.name().trim() !== '');
+  protected readonly canAdd = computed(
+    () =>
+      !this.busy() && this.name().trim() !== '' && this.name().length <= PASSKEY_NAME_MAX_LENGTH,
+  );
 
   protected setName(event: Event): void {
     this.name.set((event.target as HTMLInputElement).value);

@@ -7,10 +7,11 @@ export const en: Messages<typeof de> = {
     heading: 'Sign in',
     hint: 'Sign in with your passkey. Your device asks for a fingerprint, your face or a PIN.',
     submit: 'Sign in with passkey',
+    setupLink: 'Enter a setup token',
   },
   setup: {
     heading: 'Setup',
-    hint: 'Create the first passkey. You find the setup token in the server log, for 30 minutes.',
+    hint: 'Create a passkey. The server shows the setup token in its log, for 30 minutes. After losing every passkey, create a new one with taube-bot-admin setup-token.',
     token: 'Setup token',
     name: 'Passkey name',
     defaultName: 'My device',

@@ -39,6 +39,7 @@ export const PasskeysStore = signalStore(
   withMethods((store, api = inject(AuthApi), ceremonies = inject(PasskeyCeremonies)) => {
     /** Runs a change; the list is read again on success, the code kept on failure. */
     const change = async (action: () => Promise<Result<unknown, string>>): Promise<void> => {
+      if (store.busy()) return; // a second change would race the first one's reload
       patchState(store, { busy: true, failure: null });
       const outcome = await action();
       if (outcome.ok) await store.load();

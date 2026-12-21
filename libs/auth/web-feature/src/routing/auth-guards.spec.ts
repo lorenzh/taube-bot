@@ -43,10 +43,10 @@ describe('auth guards', () => {
     expect(await run(setupGuard)).toBe(true);
   });
 
-  it('§11.4: after the first passkey the setup page is closed', async () => {
+  it('§11.4: after the first passkey the setup page stays open for a recovery token', async () => {
     const run = setup({ session: false, setupRequired: false });
 
-    expect(path(await run(setupGuard))).toBe('/login');
+    expect(await run(setupGuard)).toBe(true);
     expect(await run(loginGuard)).toBe(true);
   });
 

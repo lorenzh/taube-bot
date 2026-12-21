@@ -3,6 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
 import { ErrorMessagePipe } from '@taube-bot/shared/i18n';
+import { PASSKEY_NAME_MAX_LENGTH, SETUP_TOKEN_MAX_LENGTH } from './input-limits';
 
 export interface SetupSubmission {
   readonly setupToken: string;
@@ -29,10 +30,17 @@ export class SetupForm {
   private readonly token = signal('');
   private readonly typedName = signal<string | null>(null);
 
+  protected readonly tokenMax = SETUP_TOKEN_MAX_LENGTH;
+  protected readonly nameMax = PASSKEY_NAME_MAX_LENGTH;
   protected readonly tokenValue = this.token.asReadonly();
   protected readonly name = computed(() => this.typedName() ?? this.defaultName());
   protected readonly canSubmit = computed(
-    () => !this.busy() && this.token().trim() !== '' && this.name().trim() !== '',
+    () =>
+      !this.busy() &&
+      this.token().trim() !== '' &&
+      this.token().length <= SETUP_TOKEN_MAX_LENGTH &&
+      this.name().trim() !== '' &&
+      this.name().length <= PASSKEY_NAME_MAX_LENGTH,
   );
 
   protected setToken(event: Event): void {

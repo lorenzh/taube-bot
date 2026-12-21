@@ -70,10 +70,12 @@ export const SessionStore = signalStore(
       patchState(store, { status: 'signed-out' });
     },
     async signIn(): Promise<void> {
+      if (store.busy()) return;
       patchState(store, { busy: true, failure: null });
       finishCeremony(store, await ceremonies.signIn());
     },
     async registerOwner({ setupToken, name }: OwnerSetup): Promise<void> {
+      if (store.busy()) return;
       patchState(store, { busy: true, failure: null });
       const outcome = await ceremonies.register({ name, setupToken, createSession: true });
       finishCeremony(store, outcome, { setupRequired: false });
