@@ -24,6 +24,7 @@
         [min]="idleLimits.min"
         [max]="idleLimits.max"
         [disabled]="readOnly()"
+        [refusals]="store.refusals()"
         (committed)="setIdle($event)"
       />
       <ta-number-row
@@ -32,14 +33,15 @@
         [value]="maxRunning()"
         [min]="1"
         [max]="maxRunningLimit()"
-        [disabled]="readOnly()"
+        [disabled]="containersLocked()"
+        [refusals]="store.refusals()"
         (committed)="setMaxRunning($event)"
       />
       <ta-select-row
         [label]="'settings.server.memory.label' | transloco"
         [options]="memoryOptions()"
         [value]="memoryValue()"
-        [disabled]="readOnly()"
+        [disabled]="containersLocked()"
         (valueChange)="setMemory($event)"
       />
     </div>

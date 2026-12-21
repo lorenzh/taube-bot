@@ -57,6 +57,8 @@ export class ServerSettings implements OnInit, OnDestroy {
   protected readonly idleLimits = IDLE_MINUTES;
   protected readonly readOnly = computed(() => !this.store.editable());
   private readonly hostKnown = computed(() => this.store.memTotalBytes() !== null);
+  /** Containers and memory change only against a known budget; the server refuses them else. */
+  protected readonly containersLocked = computed(() => this.readOnly() || !this.hostKnown());
   protected readonly idleMinutes = computed(() => this.store.settings()?.idleMinutes ?? 0);
   protected readonly maxRunning = computed(() => this.store.settings()?.maxRunning ?? 0);
   protected readonly maxRunningLimit = computed(() =>

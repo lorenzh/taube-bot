@@ -19,6 +19,8 @@ interface ServerSettingsState {
   readonly pending: number;
   /** Error code of the last failed load or save, for `errors.<code>`; cleared by the next success. */
   readonly failure: string | null;
+  /** Counts the changes that were not saved; a field shows the stored value again at each. */
+  readonly refusals: number;
   /** A live connection to the server and a network: the area is editable only then (E73). */
   readonly connected: boolean;
 }
@@ -36,6 +38,7 @@ export const ServerSettingsStore = signalStore(
     loading: false,
     pending: 0,
     failure: null,
+    refusals: 0,
     connected: false,
   }),
   withComputed((store) => {
@@ -83,7 +86,7 @@ export const ServerSettingsStore = signalStore(
     async save(change: ServerSettingsChange): Promise<boolean> {
       const refused = budgetFailure(store.settings(), store.memTotalBytes(), change);
       if (refused !== null) {
-        patchState(store, { failure: refused });
+        patchState(store, { failure: refused, refusals: store.refusals() + 1 });
         return false;
       }
       patchState(store, { pending: store.pending() + 1, failure: null });
@@ -92,7 +95,7 @@ export const ServerSettingsStore = signalStore(
         store,
         answer.ok
           ? { view: mergeView(store.view(), answer.value), pending: store.pending() - 1 }
-          : { failure: answer.code, pending: store.pending() - 1 },
+          : { failure: answer.code, refusals: store.refusals() + 1, pending: store.pending() - 1 },
       );
       return answer.ok;
     },

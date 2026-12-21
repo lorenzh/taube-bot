@@ -31,14 +31,23 @@ export class NumberRow {
   readonly min = input.required<number>();
   readonly max = input.required<number>();
   readonly disabled = input(false);
+  /**
+   * A counter the parent raises when it refused a committed number (e.g. a failed save): the
+   * field then shows the stored value again instead of the refused one.
+   */
+  readonly refusals = input(0);
   /** The number the user entered and that is in range. */
   readonly committed = output<number>();
 
-  /** What the field shows; follows `value` again whenever the value changes from outside. */
-  protected readonly draft = linkedSignal(() => String(this.value()));
+  /** What the field shows; follows `value` again whenever it changes or a refusal is counted. */
+  protected readonly draft = linkedSignal(() => {
+    this.refusals();
+    return String(this.value());
+  });
   private readonly asNumber = computed(() => parseWhole(this.draft()));
   protected readonly invalid = linkedSignal(() => {
     this.value();
+    this.refusals();
     return false;
   });
   protected readonly inputId = `ta-number-${nextId++}`;

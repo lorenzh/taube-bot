@@ -13,6 +13,7 @@ import { NumberRow } from './number-row';
     [min]="5"
     [max]="120"
     [disabled]="disabled()"
+    [refusals]="refusals()"
     (committed)="sent.push($event)"
   />`,
 })
@@ -21,6 +22,7 @@ class Host {
   readonly unit = 'min';
   readonly value = signal(20);
   readonly disabled = signal(false);
+  readonly refusals = signal(0);
   readonly sent: number[] = [];
 }
 
@@ -86,6 +88,18 @@ describe('NumberRow', () => {
 
     expect(input.value).toBe('90');
     expect(element.querySelector('[data-testid="range-hint"]')).toBeNull();
+  });
+
+  it('E72: shows the stored value again when the parent counts a refusal of the entry', async () => {
+    const { fixture, input, enter } = await render();
+    await enter('45');
+    expect(fixture.componentInstance.sent).toEqual([45]);
+    expect(input.value).toBe('45');
+
+    fixture.componentInstance.refusals.set(1);
+    await fixture.whenStable();
+
+    expect(input.value).toBe('20');
   });
 
   it('E73: a disabled row cannot be edited', async () => {

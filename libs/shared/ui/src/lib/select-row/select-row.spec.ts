@@ -32,7 +32,8 @@ const ZONES: readonly SelectOption[] = [
   template: `<ta-select-row
     [label]="label"
     [options]="options()"
-    [(value)]="value"
+    [value]="value()"
+    (valueChange)="choose($event)"
     [disabled]="disabled()"
   />`,
 })
@@ -41,6 +42,14 @@ class Host {
   readonly options = signal<readonly SelectOption[]>(THEMES);
   readonly value = signal('system');
   readonly disabled = signal(false);
+  /** A parent that refuses a choice, e.g. a failed save, leaves the value as it is. */
+  readonly accepting = signal(true);
+  readonly choices: string[] = [];
+
+  choose(value: string): void {
+    this.choices.push(value);
+    if (this.accepting()) this.value.set(value);
+  }
 }
 
 async function render(options: readonly SelectOption[] = THEMES, value = 'system') {
@@ -128,6 +137,20 @@ describe('SelectRow', () => {
     expect(fixture.componentInstance.value()).toBe('dark');
     expect(row.textContent).toContain('Dunkel');
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+  });
+
+  it('E72: a choice the parent refuses leaves the old value on screen', async () => {
+    const { fixture, row } = await render();
+    fixture.componentInstance.accepting.set(false);
+    const sheet = await open(fixture, row);
+
+    optionButtons(sheet)[2]?.click();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.choices).toEqual(['dark']);
+    expect(fixture.componentInstance.value()).toBe('system');
+    expect(row.textContent).toContain('System');
+    expect(row.textContent).not.toContain('Dunkel');
   });
 
   it('E75: a short list has no search field', async () => {

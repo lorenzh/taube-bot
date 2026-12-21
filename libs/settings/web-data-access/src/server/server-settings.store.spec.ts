@@ -89,6 +89,7 @@ describe('ServerSettingsStore', () => {
 
     expect(saves).toHaveLength(0);
     expect(store.failure()).toBe('runtime.memory-over-budget');
+    expect(store.refusals()).toBe(1);
     // 8 GB host: budget 6 GiB; two containers get 3 GiB each at most.
     expect(store.largestMemoryMib()).toBe(3072);
     expect(store.memTotalBytes()).toBeGreaterThan(7 * GIB);
@@ -112,6 +113,7 @@ describe('ServerSettingsStore', () => {
 
     expect(await saving).toBe(false);
     expect(store.failure()).toBe('settings.host-unavailable');
+    expect(store.refusals()).toBe(1);
     expect(store.largestMemoryMib()).toBeNull();
   });
 
