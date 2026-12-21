@@ -52,6 +52,7 @@ export interface ChatService {
    * Runs of a queue entry, oldest first, for the restart reconcile (spec §2.4): each names
    * Taube's request ID, which finds a run whose receipt never arrived.
    */
+  latestChain(agent: AgentId): number | null;
   runsOfEntry(requestId: RequestId): ChatRunRow[];
   /**
    * The restart reconcile of the chat (spec §2.4 step 3): once `containers` settled (the
@@ -179,6 +180,7 @@ export function createChatService(ports: ChatDependencies): ChatService {
     message: (agentId, id) => chatMessage(deps, agentId, id),
     state: (agentId) => withAgent(deps, agentId, (agent) => chatState(deps, turns, agent)),
     onRuntimeEffect: (agentId, effect) => onEffect(control, agentId, effect),
+    latestChain: (agent) => deps.sessions.latestSession(agent)?.id ?? null,
     runsOfEntry: (requestId) => deps.sessions.runsOfEntry(requestId),
     reconcile: (containers) => reconcile(control, containers),
     onAgentDeleted: (agentId) => onAgentDeleted(control, agentId),

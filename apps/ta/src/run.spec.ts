@@ -314,3 +314,10 @@ describe('commands', () => {
     expect(JSON.parse(out).code).toBe('agent-api.forbidden');
   });
 });
+
+it('§9.5: ta subagents filters earlier runs and rejects unknown filters', async () => {
+  const { exit, requests } = await ta(['subagents', '--status', 'finished'], () => json([]));
+  expect(exit).toBe(0);
+  expect(requests[0]?.url.href).toContain('/subagents?status=finished');
+  expect((await ta(['subagents', '--status', 'unknown'])).requests).toHaveLength(0);
+});

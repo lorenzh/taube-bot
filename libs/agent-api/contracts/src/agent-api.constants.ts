@@ -4,6 +4,7 @@ export const AGENT_API_BASE_PATH = '/agent/v1';
 /** Routes below `AGENT_API_BASE_PATH`. `ta` and the server both build their URLs from these. */
 export const AGENT_API_PATH = {
   notify: '/notify',
+  subagents: '/subagents',
   vault: '/vault',
   agents: '/agents',
   chat: '/chat',

@@ -1,0 +1,17 @@
+{
+  "name": "subagents-server-domain",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/subagents/server-domain/src",
+  "tags": ["scope:subagents", "type:server-domain", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/subagents/server-domain" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/subagents/server-domain/tsconfig.lib.json --noEmit && tsc -p libs/subagents/server-domain/tsconfig.json --noEmit"
+    }
+  }
+}
