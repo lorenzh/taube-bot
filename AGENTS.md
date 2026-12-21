@@ -49,7 +49,7 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 | `apps/server`           | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API (port 8081), `src/main.ts` serves both; tests with `bun:test`                                                                                                             |
 | `apps/launcher`         | Launcher start (port 9000, shared secret, Docker socket); the logic lives in `libs/launcher/*`; tests use a fake Docker Engine API, no daemon                                                                                                            |
 | `libs/<domain>/<type>`  | One folder per domain with only the types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util`                                                                                        |
-| `libs/shared/…`         | Domain-free code: `contracts` (branded IDs, `Result`, error catalog type, `parseInput`), `util` (`assertNever`, format functions); planned `ui`, `i18n`                                                                                                  |
+| `libs/shared/…`         | Domain-free code: `contracts` (IDs, `Result`, error catalog, `parseInput`), `util` (`assertNever`, format functions), `ui` (`SelectRow`), `helm` (Spartan); planned `i18n`                                                                               |
 | `libs/platform/…`       | `server-kit` (config from the environment, JSON-line logger, injectable `Clock`, agent API subnet guard), `db` (Drizzle on `bun:sqlite`, migration runner), `launcher-contracts` (launcher API schemas); planned: Taube calls, launcher client, realtime |
 | `tools/workspace-rules` | Tag scheme and import rules for ESLint, the domain-public-api rule, the architecture test                                                                                                                                                                |
 
@@ -75,7 +75,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 
 ## Not Set Up Yet
 
-Spartan ng and Tailwind, NgRx Signals, Transloco, Better Auth with passkeys, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
+NgRx Signals, Transloco, Better Auth with passkeys, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
 
 ## Git
 

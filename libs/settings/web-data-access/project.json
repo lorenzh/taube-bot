@@ -1,0 +1,21 @@
+{
+  "name": "settings-web-data-access",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/settings/web-data-access/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:settings", "type:web-data-access", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/settings/web-data-access/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/settings/web-data-access/tsconfig.lib.json --noEmit && tsc -p libs/settings/web-data-access/tsconfig.spec.json --noEmit"
+    }
+  }
+}

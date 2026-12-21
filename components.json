@@ -1,0 +1,7 @@
+{
+  "componentsPath": "libs/shared/helm",
+  "buildable": false,
+  "generateAs": "entrypoint",
+  "importAlias": "@taube-bot/shared/helm",
+  "style": "vega"
+}

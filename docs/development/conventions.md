@@ -49,7 +49,7 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 
 ### Add a library
 
-1. Copy `libs/shared/contracts` (a TypeScript library without Angular) to `libs/<domain>/<type>`. For an Angular library run `bun nx g @nx/angular:library --directory=libs/<domain>/<type> --name=<domain>-<type> --importPath=@taube-bot/<domain>/<type> --tags=scope:<domain>,type:<type>,platform:web --unitTestRunner=none` (preview with `--dry-run`), remove the sample component and add `typecheck` and `test` targets like `apps/web` (the generator's `vitest-angular` option needs a buildable library).
+1. Copy `libs/shared/contracts` (a TypeScript library without Angular) to `libs/<domain>/<type>`. For an Angular library run `bun nx g @nx/angular:library --directory=libs/<domain>/<type> --name=<domain>-<type> --importPath=@taube-bot/<domain>/<type> --tags=scope:<domain>,type:<type>,platform:web --unitTestRunner=none` (preview with `--dry-run`), remove the sample component and copy `tsconfig*.json`, `eslint.config.mjs` and the `typecheck` and `test` targets from `libs/shared/ui`. Its `test` target runs Vitest through `@angular/build:unit-test` with `buildTarget: web:build:development` and the library's `tsconfig.spec.json`, so the library needs no build of its own (the generator's `vitest-angular` option needs a buildable library).
 2. In `project.json` set `name` to `<domain>-<type>` (`shared-<name>`, `platform-<name>`), fix `sourceRoot` and the paths in the targets, and set the three tags. Every library has the targets `lint` (inferred), `typecheck` and `test`. TypeScript libraries test with `bun test`; Angular libraries with Vitest like `apps/web`.
 3. `tsconfig.lib.json` type-checks the library code with neither DOM nor Bun types, so code for `platform:shared` cannot use either; `tsconfig.json` adds Bun types for the tests and lets Bun resolve the path aliases. A `platform:web` library adds `"dom"` to `lib`; a `platform:server` library may use Bun types in `tsconfig.lib.json` as well (`libs/platform/server-kit` does, for `setTimeout`).
 4. Add the path alias to `tsconfig.base.json`: `"@taube-bot/<domain>/<type>": ["./libs/<domain>/<type>/src/index.ts"]`. Export the public API from `src/index.ts` only.
@@ -85,6 +85,17 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 
 - Mobile first; Chrome on Android (Pixel 7) and desktop.
 - A choice from fixed values is a row or field with the current value and an arrow, for example `System ›`, even for two or three values. Tapping it opens a bottom sheet with the list, a checkmark at the current value and a short explanation per option. The choice applies at once and closes the sheet. Long lists such as time zones have a search field at the top.
+  Use `SelectRow` from `@taube-bot/shared/ui` for it; do not build another one:
+
+  ```html
+  <ta-select-row label="Design" [options]="themeOptions" [(value)]="theme" />
+  ```
+
+  `options` is a list of `SelectOption` (`value`, `label`, `description`); `value` is a `model()`, so bind it two-way or use `[value]` with `(valueChange)`. Lists with more than 12 options get the search field by themselves (`MAX_OPTIONS_WITHOUT_SEARCH`).
+
+- Components use Spartan ng with Tailwind classes. Add a Spartan helm component with `bun nx g @spartan-ng/cli:ui <name>`; `components.json` puts it into `libs/shared/helm` as an entry point `@taube-bot/shared/helm/<name>`. Keep generated helm code as Spartan writes it, apart from formatting. The Nx project keeps the name `ui-helm`, because the Spartan CLI finds the library by it.
+- Colours come from the theme variables in `apps/web/src/styles.css` (`bg-background`, `text-muted-foreground`, …), so dark mode works without `dark:` classes in most places.
+- Dark mode: the class `dark` on `<html>`. The design of this device (`system`, `light`, `dark`) is stored in `localStorage` under `taube-bot.device.v1` as `{ "theme": … }`; an inline script in `apps/web/src/index.html` applies it before Angular starts, and `ThemeStore` in `@taube-bot/settings/web-data-access` keeps it in step afterwards. The production build does not inline critical CSS (`inlineCritical: false` in `apps/web/project.json`), because the inlined part would hold only the light theme at first paint. When the strict CSP arrives (T90), the inline script needs its hash in `script-src`.
 - No dropdowns and no segmented controls.
 - Checkboxes or switches only for on and off.
 - Tabs only to switch between areas of a page, such as the two areas of settings.
