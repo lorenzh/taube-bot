@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { AGENT_API_ERROR } from '@taube-bot/agent-api/contracts';
 import { AGENTS_ERROR } from '@taube-bot/agents/contracts';
 import { AUDIT_ERROR } from '@taube-bot/audit/contracts';
 import { AUTH_ERROR } from '@taube-bot/auth/contracts';
@@ -58,6 +59,8 @@ const HIDDEN_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   // Internal: what goes wrong between the server and the Taube CLI in an agent container; the
   // chat shows its own codes for a failed run.
   'libs/platform/taube/src/error-codes.constants.ts': TAUBE_ERROR,
+  // Internal: the agent API answers `ta` inside an agent container; the app never calls it.
+  'libs/agent-api/contracts/src/error-codes.constants.ts': AGENT_API_ERROR,
 };
 
 async function loadTranslation(language: string): Promise<unknown> {

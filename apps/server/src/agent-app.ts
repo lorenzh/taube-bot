@@ -1,5 +1,6 @@
 import type { MigrationOutcome } from '@taube-bot/platform/db';
 import { restrictToSubnet, type RequestIpSource } from '@taube-bot/platform/server-kit';
+import { AGENT_API_BASE_PATH } from '@taube-bot/agent-api/contracts';
 import { Hono } from 'hono';
 
 export const AGENT_HEALTH_PATH = '/agent/health';
@@ -11,12 +12,15 @@ export interface AgentAppOptions {
   readonly agentSubnet: string | undefined;
   /** Result of the migrations at start; without a database every agent call fails. */
   readonly migration: MigrationOutcome;
+  /** The agent API of `startAgentApi`, mounted at `/agent/v1`. */
+  readonly routes?: Hono;
 }
 
 /** The agent API on its own port, for agent containers only (spec §8.2). */
 export function createAgentApp({
   agentSubnet,
   migration,
+  routes,
 }: AgentAppOptions): Hono<{ Bindings: RequestIpSource }> {
   const app = new Hono<{ Bindings: RequestIpSource }>();
   app.use(restrictToSubnet(agentSubnet));
@@ -26,5 +30,6 @@ export function createAgentApp({
     return app;
   }
   app.get(AGENT_HEALTH_PATH, (c) => c.json({ status: 'ok' }));
+  if (routes !== undefined) app.route(AGENT_API_BASE_PATH, routes);
   return app;
 }

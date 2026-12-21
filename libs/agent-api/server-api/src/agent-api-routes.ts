@@ -1,0 +1,43 @@
+import { AGENT_API_BASE_PATH, AGENT_API_ERROR } from '@taube-bot/agent-api/contracts';
+import type { AgentApiService } from '@taube-bot/agent-api/server-domain';
+import type { Logger } from '@taube-bot/platform/server-kit';
+import { Hono } from 'hono';
+import { errorResponse } from './error-status';
+import { addNotifyRoute } from './notify-route';
+import { requireToken } from './require-token';
+import type { AgentApiEnv } from './route-helpers';
+import { addTaubeRoutes } from './taube-routes';
+import { addVaultRoutes } from './vault-route';
+
+export { AGENT_API_BASE_PATH };
+
+export interface AgentApiRoutesOptions {
+  readonly service: AgentApiService;
+  readonly logger: Logger;
+}
+
+/**
+ * The agent API for `ta` (spec §4, §8.2), mounted at `AGENT_API_BASE_PATH` on the agent
+ * port. Every route needs the container token, has a body cap and validates strictly; the
+ * commands only Taube may use answer `forbidden` to every other agent.
+ */
+export function createAgentApiRoutes({ service, logger }: AgentApiRoutesOptions): Hono {
+  const routes = new Hono<AgentApiEnv>();
+  routes.use(requireToken(service, logger));
+  routes.use(async (c, next) => {
+    await next();
+    c.res.headers.set('Cache-Control', 'no-store');
+  });
+  addNotifyRoute(routes, service);
+  addVaultRoutes(routes, service);
+  addTaubeRoutes(routes, service);
+  // After the token check, so only a caller with a token learns which paths exist.
+  routes.all('*', (c) => errorResponse(c, AGENT_API_ERROR.notFound));
+  routes.onError((error, c) => {
+    // The message of an error may hold a value of the request: log its type only.
+    logger.error('agent api call failed', { path: c.req.path, error: error.name });
+    return errorResponse(c, AGENT_API_ERROR.internal);
+  });
+  // The caller's environment type stays inside; the app that mounts the routes sees a plain Hono.
+  return new Hono().route('/', routes);
+}

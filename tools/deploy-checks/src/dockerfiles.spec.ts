@@ -70,4 +70,11 @@ describe('Dockerfiles', () => {
   it('§10.3: the agent image installs codex-acp 2.15.0', () => {
     expect(argDefault(agent, 'CODEX_ACP_VERSION')).toBe('2.15.0');
   });
+
+  it('§4.1: the agent image ships ta in /usr/local/bin and points it at the server on port 8081', () => {
+    const final = finalStage(agent);
+
+    expect(final).toMatch(/^COPY --from=ta \S+ \/usr\/local\/bin\/ta\s*$/m);
+    expect(final).toMatch(/TAUBE_BOT_API=http:\/\/server:8081/);
+  });
 });

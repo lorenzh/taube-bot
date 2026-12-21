@@ -5,7 +5,7 @@
 
 /**
  * Domains of spec §10.4, plus `runtime` (container state machine and control, spec §2)
- * and `queue` (turn queue, spec §2.3).
+ * `queue` (turn queue, spec §2.3) and `agent-api` (the API of the agent containers, spec §4, §8.2).
  * A domain gets only the libraries it needs.
  */
 export const DOMAINS = [
@@ -24,6 +24,7 @@ export const DOMAINS = [
   'launcher',
   'runtime',
   'queue',
+  'agent-api',
 ];
 
 /**
@@ -39,6 +40,7 @@ export const DOMAIN_DEPENDENCIES = {
   runtime: ['agents', 'queue'],
   settings: ['runtime'],
   search: ['chat', 'subagents'],
+  'agent-api': ['agents', 'audit', 'chat', 'queue', 'runtime', 'vault'],
 };
 
 /** Scopes of libraries that belong to no domain; every domain may use them. */

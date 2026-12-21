@@ -1,0 +1,28 @@
+{
+  "name": "ta",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/ta/src",
+  "tags": ["scope:ta", "type:app", "platform:server"],
+  "targets": {
+    "build": {
+      "command": "bun build apps/ta/src/main.ts --compile --outfile dist/apps/ta/ta",
+      "outputs": ["{workspaceRoot}/dist/apps/ta"],
+      "configurations": {
+        "linux-arm64": {
+          "command": "bun build apps/ta/src/main.ts --compile --target=bun-linux-arm64 --outfile dist/apps/ta/ta-linux-arm64"
+        },
+        "linux-x64": {
+          "command": "bun build apps/ta/src/main.ts --compile --target=bun-linux-x64 --outfile dist/apps/ta/ta-linux-x64"
+        }
+      }
+    },
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "apps/ta" }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/ta/tsconfig.app.json --noEmit"
+    }
+  }
+}
