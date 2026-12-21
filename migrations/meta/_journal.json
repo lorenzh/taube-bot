@@ -78,6 +78,13 @@
       "when": 1797865885231,
       "tag": "0010_subagents",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797873311644,
+      "tag": "0011_message_search",
+      "breakpoints": true
     }
   ]
 }
