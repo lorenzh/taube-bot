@@ -76,6 +76,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 ## Docs
 
 - Name every new library in the repository map of `docs/development/architecture.md`, and every new dependency between domains in its dependency table, in the same change.
+- A new library ships with its `README.md` (headings Purpose, Public API, Tests; template in `docs/development/lib-readme-template.md`), and a change to its public API updates it. `bun nx test workspace-rules` fails without it.
 - Keep `docs/` in step with the code: when a planned part becomes real, change its status there.
 
 ## Not Set Up Yet
