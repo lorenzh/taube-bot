@@ -51,6 +51,14 @@ export const en: Messages<typeof de> = {
     shared: {
       'invalid-input': 'The input is invalid.',
     },
+    agents: {
+      'not-found': 'This agent does not exist.',
+      'invalid-name': 'The name needs at least one letter or digit.',
+      'reserved-id': 'This name belongs to the built-in agent Taube.',
+      'taube-undeletable': 'The built-in agent Taube cannot be deleted.',
+      'turn-running': 'The backend cannot change while the agent is working.',
+      'delete-failed': 'The agent could not be deleted. Please try again.',
+    },
     db: {
       'migration-failed': 'The database could not be updated.',
       'backup-failed': 'The backup before the database update failed.',

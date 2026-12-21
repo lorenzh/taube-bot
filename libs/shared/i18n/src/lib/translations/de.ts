@@ -51,6 +51,14 @@ export const de = {
     shared: {
       'invalid-input': 'Die Eingabe ist ungültig.',
     },
+    agents: {
+      'not-found': 'Diesen Agent gibt es nicht.',
+      'invalid-name': 'Der Name braucht mindestens einen Buchstaben oder eine Ziffer.',
+      'reserved-id': 'Dieser Name gehört zum eingebauten Agent Taube.',
+      'taube-undeletable': 'Der eingebaute Agent Taube lässt sich nicht löschen.',
+      'turn-running': 'Das Backend lässt sich nicht ändern, solange der Agent arbeitet.',
+      'delete-failed': 'Der Agent konnte nicht gelöscht werden. Bitte erneut versuchen.',
+    },
     db: {
       'migration-failed': 'Die Datenbank konnte nicht aktualisiert werden.',
       'backup-failed': 'Die Sicherung vor dem Aktualisieren der Datenbank ist fehlgeschlagen.',
