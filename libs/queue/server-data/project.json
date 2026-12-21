@@ -6,8 +6,9 @@
   "tags": ["scope:queue", "type:server-data", "platform:server"],
   "targets": {
     "test": {
-      "command": "bun test --pass-with-no-tests",
-      "options": { "cwd": "libs/queue/server-data" }
+      "command": "bun test",
+      "options": { "cwd": "libs/queue/server-data" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
     },
     "typecheck": {
       "command": "tsc -p libs/queue/server-data/tsconfig.lib.json --noEmit && tsc -p libs/queue/server-data/tsconfig.json --noEmit"

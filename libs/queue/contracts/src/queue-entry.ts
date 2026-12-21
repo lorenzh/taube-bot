@@ -1,6 +1,6 @@
 import { AgentId, RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import { z } from 'zod';
-import { QUEUE_KINDS, QUEUE_STATUSES } from './queue.constants';
+import { FEEDBACK_SESSION_MAX_LENGTH, QUEUE_KINDS, QUEUE_STATUSES } from './queue.constants';
 
 export const QueueKind = z.enum(QUEUE_KINDS);
 export type QueueKind = z.infer<typeof QueueKind>;
@@ -9,7 +9,7 @@ export const QueueStatus = z.enum(QUEUE_STATUSES);
 export type QueueStatus = z.infer<typeof QueueStatus>;
 
 /** Chat chain or routine session that a `subagent` entry reports to (spec §2.3, §9.4). */
-export const FeedbackSession = z.string().min(1);
+export const FeedbackSession = z.string().min(1).max(FEEDBACK_SESSION_MAX_LENGTH);
 
 const UtcTime = z.iso.datetime();
 

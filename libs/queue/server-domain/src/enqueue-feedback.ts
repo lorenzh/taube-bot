@@ -1,11 +1,18 @@
-import { QUEUE_ERROR, SUBAGENT_FEEDBACK, type QueueEntry } from '@taube-bot/queue/contracts';
+import {
+  FeedbackSession,
+  QUEUE_ERROR,
+  SUBAGENT_FEEDBACK,
+  type QueueEntry,
+} from '@taube-bot/queue/contracts';
 import type { QueueRow } from '@taube-bot/queue/server-data';
 import { err, ok, type AgentId, type Result } from '@taube-bot/shared/contracts';
 import { insertEntry } from './insert-entry';
+import { fitsQueue, joinFeedback } from './queue-content';
 import type { QueueDependencies } from './queue-dependencies';
 import { toEntry } from './to-entry';
 
 export interface FeedbackInput {
+  /** The caller checks that the agent exists (no foreign key between domains). */
   readonly agentId: AgentId;
   /** Chat chain or routine session the sub-agent belongs to (spec §2.3, §9.4). */
   readonly feedbackSession: string;
@@ -13,15 +20,15 @@ export interface FeedbackInput {
   readonly content: string;
 }
 
-export type FeedbackRefusal =
+export type FeedbackError =
+  | typeof QUEUE_ERROR.invalidFeedbackSession
+  | typeof QUEUE_ERROR.contentTooLarge
   | typeof QUEUE_ERROR.turnRunning
   | typeof QUEUE_ERROR.entryWaiting
   | typeof QUEUE_ERROR.feedbackLimit;
 
-/** Separates the reports of several sub-agents bundled into one entry. */
-const BUNDLE_SEPARATOR = '\n\n';
-
-function refusal(deps: QueueDependencies, agentId: AgentId): FeedbackRefusal | undefined {
+/** Why no new entry is made: the end goes into the next prompt's header (spec §2.3). */
+function refusal(deps: QueueDependencies, agentId: AgentId): FeedbackError | undefined {
   if (deps.repository.listOfAgent(agentId, 'sent').length > 0) return QUEUE_ERROR.turnRunning;
   const waiting = deps.repository.listOfAgent(agentId, 'waiting');
   return waiting.some(({ kind }) => kind !== 'subagent') ? QUEUE_ERROR.entryWaiting : undefined;
@@ -37,8 +44,8 @@ function pendingEntry(deps: QueueDependencies, input: FeedbackInput, now: string
     );
 }
 
-function join(deps: QueueDependencies, row: QueueRow, content: string, now: string): QueueEntry {
-  const changes = { content: `${row.content}${BUNDLE_SEPARATOR}${content}`, updatedAt: now };
+function join(deps: QueueDependencies, row: QueueRow, report: string, now: string): QueueEntry {
+  const changes = { content: joinFeedback(row.content, report), updatedAt: now };
   // Read as waiting just before, in the same synchronous call: the update applies.
   deps.repository.update(row.requestId, 'waiting', changes);
   return toEntry({ ...row, ...changes });
@@ -50,26 +57,30 @@ function limitReached(deps: QueueDependencies, agentId: AgentId, now: Date): boo
   return entries >= SUBAGENT_FEEDBACK.maxPerWindow;
 }
 
+function newEntryError(deps: QueueDependencies, input: FeedbackInput, now: Date) {
+  const refused = refusal(deps, input.agentId);
+  if (refused !== undefined) return refused;
+  if (!fitsQueue(input.content)) return QUEUE_ERROR.contentTooLarge;
+  return limitReached(deps, input.agentId, now) ? QUEUE_ERROR.feedbackLimit : undefined;
+}
+
 /**
- * A sub-agent ended regularly while the container runs (spec §2.3, §9.5, E48). Makes or
- * joins the `subagent` entry of its session, or tells why none is made: then the end goes
- * into the header of the next prompt or shows only in the app.
+ * A sub-agent ended regularly while the container runs (spec §2.3, §9.5, E48). An end
+ * within the 30 s of its session's pending entry always joins it; otherwise a new entry
+ * is made, or the result tells why none is: then the end goes into the header of the
+ * next prompt or shows only in the app.
  */
 export function enqueueFeedback(
   deps: QueueDependencies,
   input: FeedbackInput,
-): Result<QueueEntry, FeedbackRefusal> {
-  const refused = refusal(deps, input.agentId);
-  if (refused !== undefined) return err(refused);
+): Result<QueueEntry, FeedbackError> {
+  if (!FeedbackSession.safeParse(input.feedbackSession).success) {
+    return err(QUEUE_ERROR.invalidFeedbackSession);
+  }
   const now = deps.clock.now();
   const pending = pendingEntry(deps, input, now.toISOString());
   if (pending !== undefined) return ok(join(deps, pending, input.content, now.toISOString()));
-  if (limitReached(deps, input.agentId, now)) return err(QUEUE_ERROR.feedbackLimit);
-  return ok(
-    insertEntry(deps, {
-      ...input,
-      kind: 'subagent',
-      delayMs: SUBAGENT_FEEDBACK.delayMs,
-    }),
-  );
+  const refused = newEntryError(deps, input, now);
+  if (refused !== undefined) return err(refused);
+  return ok(insertEntry(deps, { ...input, kind: 'subagent', delayMs: SUBAGENT_FEEDBACK.delayMs }));
 }

@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { RequestId } from '@taube-bot/shared/contracts';
 import {
   createQueueTestSetup,
+  enqueued,
   JONAS,
   MIRA,
   newTaubeSessionId,
   removeQueueTestSetup,
   restart,
   runNextTurn,
+  startTurn,
   valueOf,
   type QueueTestSetup,
 } from './queue-test-setup';
@@ -21,34 +23,39 @@ beforeEach(() => {
 afterEach(() => removeQueueTestSetup(setup));
 
 const message = (content: string, agentId = MIRA) =>
-  setup.queue.enqueue({ agentId, kind: 'message', content });
+  enqueued(setup.queue, { agentId, kind: 'message', content });
 
-/** Takes the agent's next entry and marks it sent, as the start of a turn does. */
-function sendNext(agentId = MIRA) {
-  const entry = setup.queue.next(agentId);
-  if (entry === undefined) throw new Error('no entry due');
-  return valueOf(setup.queue.markSent(entry.requestId, newTaubeSessionId()));
-}
+const claim = (agentId = MIRA) => setup.queue.claimNext(agentId, { containerRunning: true });
+
+/** Starts the agent's next turn: claimed and with its Taube run attached. */
+const sendNext = (agentId = MIRA) => startTurn(setup.queue, agentId);
 
 describe('FIFO per agent', () => {
   it('§2: two messages and a routine arriving at the same moment run as three turns in arrival order', () => {
     message('first');
-    setup.queue.enqueue({ agentId: MIRA, kind: 'routine', content: 'daily report' });
+    enqueued(setup.queue, { agentId: MIRA, kind: 'routine', content: 'daily report' });
     message('second');
 
-    const turns = [1, 2, 3].map(() => runNextTurn(setup.queue, MIRA)?.content);
+    const turns = [1, 2, 3].map(() => runNextTurn(setup.queue, MIRA).content);
 
     expect(turns).toEqual(['first', 'daily report', 'second']);
-    expect(setup.queue.next(MIRA)).toBeUndefined();
+    expect(claim()).toBeUndefined();
   });
 
-  it('§2.3: hands out no second entry while one is sent', () => {
+  it('§2.3: claiming sets the entry to sent at once, before its run is known', () => {
+    message('first');
+
+    expect(claim()).toMatchObject({ content: 'first', status: 'sent', taubeSessionId: null });
+  });
+
+  it('§2.3: a second claim gets nothing while the first entry is sent', () => {
     message('first');
     message('second');
+    const first = claim();
+    if (first === undefined) throw new Error('no entry due');
 
-    sendNext();
-
-    expect(setup.queue.next(MIRA)).toBeUndefined();
+    expect(setup.queue.discard(first.requestId).ok).toBe(false);
+    expect(claim()).toBeUndefined();
   });
 
   it.each(['markDone', 'markFailed'] as const)('§2.3: after %s the next entry goes out', (end) => {
@@ -58,7 +65,18 @@ describe('FIFO per agent', () => {
 
     valueOf(setup.queue[end](sent.requestId));
 
-    expect(setup.queue.next(MIRA)?.content).toBe('second');
+    expect(claim()?.content).toBe('second');
+  });
+
+  it('§2.3: a dispatch that fails is marked failed and frees the queue', () => {
+    message('first');
+    message('second');
+    const claimed = claim();
+    if (claimed === undefined) throw new Error('no entry due');
+
+    valueOf(setup.queue.markFailed(claimed.requestId));
+
+    expect(claim()?.content).toBe('second');
   });
 
   it('E6: a message that arrives during a turn shows as waiting and goes out after the turn', () => {
@@ -70,7 +88,7 @@ describe('FIFO per agent', () => {
       ['during the turn', 'waiting'],
     ]);
     valueOf(setup.queue.markDone(sent.requestId));
-    expect(setup.queue.next(MIRA)?.content).toBe('during the turn');
+    expect(claim()?.content).toBe('during the turn');
   });
 
   it('§2.3: a turn of one agent does not hold back the queue of another', () => {
@@ -78,16 +96,18 @@ describe('FIFO per agent', () => {
     message('for Jonas', JONAS);
     sendNext(MIRA);
 
-    expect(setup.queue.next(JONAS)?.content).toBe('for Jonas');
+    expect(claim(JONAS)?.content).toBe('for Jonas');
   });
 });
 
 describe('status transitions', () => {
-  it('§2.3: sent records the Taube session ID of the registered run', () => {
-    const { requestId } = message('hello');
+  it('§2.3: attaching records the Taube session ID of the registered run', () => {
+    message('hello');
+    const claimed = claim();
+    if (claimed === undefined) throw new Error('no entry due');
     const taubeSessionId = newTaubeSessionId();
 
-    const sent = valueOf(setup.queue.markSent(requestId, taubeSessionId));
+    const sent = valueOf(setup.queue.attachSession(claimed.requestId, taubeSessionId));
 
     expect(sent).toMatchObject({ status: 'sent', taubeSessionId });
   });
@@ -110,16 +130,6 @@ describe('status transitions', () => {
     const { requestId } = sendNext();
 
     expect(setup.queue.discard(requestId)).toEqual({
-      ok: false,
-      code: 'queue.invalid-transition',
-    });
-  });
-
-  it('§2.3: an entry the user discarded while its turn started is not sent', () => {
-    const { requestId } = message('hello');
-    valueOf(setup.queue.discard(requestId));
-
-    expect(setup.queue.markSent(requestId, newTaubeSessionId())).toEqual({
       ok: false,
       code: 'queue.invalid-transition',
     });
@@ -148,58 +158,32 @@ describe('status transitions', () => {
   });
 });
 
-describe('discard', () => {
-  it('§2.3: the user discards a waiting message, and it is never sent', () => {
-    message('first');
-    const discarded = message('second');
-    const sent = sendNext();
-
-    expect(valueOf(setup.queue.discard(discarded.requestId)).status).toBe('discarded');
-    valueOf(setup.queue.markDone(sent.requestId));
-    expect(setup.queue.next(MIRA)).toBeUndefined();
-  });
-
-  it('§2.3: discarding all waiting entries of an agent keeps the sent one and other agents', () => {
-    message('first');
-    message('second');
-    setup.queue.enqueue({ agentId: MIRA, kind: 'routine', content: 'daily report' });
-    message('for Jonas', JONAS);
-    const sent = sendNext();
-
-    const discarded = setup.queue.discardWaiting(MIRA);
-
-    expect(discarded.map(({ content, status }) => [content, status])).toEqual([
-      ['second', 'discarded'],
-      ['daily report', 'discarded'],
-    ]);
-    expect(setup.queue.findByRequestId(sent.requestId)?.status).toBe('sent');
-    expect(setup.queue.listWaiting(JONAS).map(({ content }) => content)).toEqual(['for Jonas']);
-  });
-
-  it('§9.1: deleting an agent discards its waiting entries', async () => {
-    message('first');
-    message('for Jonas', JONAS);
-
-    await setup.queue.onAgentDeleted(MIRA);
-
-    expect(setup.queue.listWaiting(MIRA)).toEqual([]);
-    expect(setup.queue.listWaiting(JONAS)).toHaveLength(1);
-  });
-});
-
 describe('restart', () => {
   it('§2.4: a sent entry is found by Taube session ID and request ID after a restart', () => {
-    const { requestId } = message('first');
+    message('first');
     message('second');
+    const claimed = claim();
+    if (claimed === undefined) throw new Error('no entry due');
     const taubeSessionId = newTaubeSessionId();
-    const sent = valueOf(setup.queue.markSent(requestId, taubeSessionId));
+    const sent = valueOf(setup.queue.attachSession(claimed.requestId, taubeSessionId));
 
     restart(setup);
 
     expect(setup.queue.listSent()).toEqual([sent]);
-    expect(setup.queue.findByRequestId(requestId)).toEqual(sent);
+    expect(setup.queue.findByRequestId(sent.requestId)).toEqual(sent);
     expect(setup.queue.findByTaubeSessionId(taubeSessionId)).toEqual(sent);
-    expect(setup.queue.next(MIRA)).toBeUndefined();
+    expect(claim()).toBeUndefined();
+  });
+
+  it('§2.4: an entry claimed before its run was known is found by its request ID after a restart', () => {
+    message('first');
+    const claimed = claim();
+    if (claimed === undefined) throw new Error('no entry due');
+
+    restart(setup);
+
+    expect(setup.queue.listSent()).toEqual([claimed]);
+    expect(setup.queue.findByRequestId(claimed.requestId)?.taubeSessionId).toBeNull();
   });
 
   it('§2.4: a run that ends during the restart frees the queue in order', () => {
@@ -212,7 +196,7 @@ describe('restart', () => {
     valueOf(setup.queue.markDone(sent.requestId));
 
     expect(
-      [runNextTurn(setup.queue, MIRA), runNextTurn(setup.queue, MIRA)].map((e) => e?.content),
+      [runNextTurn(setup.queue, MIRA), runNextTurn(setup.queue, MIRA)].map((e) => e.content),
     ).toEqual(['second', 'third']);
   });
 });

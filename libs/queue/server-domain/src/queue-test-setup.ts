@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openQueue } from './open-queue';
+import type { EnqueueInput } from './enqueue';
 import type { QueueService } from './queue-service';
 
 const MIGRATIONS = join(import.meta.dir, '../../../../migrations');
@@ -64,10 +65,19 @@ export function newTaubeSessionId(): TaubeSessionId {
   return TaubeSessionId.parse(`run-${runs}`);
 }
 
-/** Sends the agent's next entry and ends its turn as done; returns the entry. */
-export function runNextTurn(queue: QueueService, agentId: AgentId): QueueEntry | undefined {
-  const entry = queue.next(agentId);
-  if (entry === undefined) return undefined;
-  valueOf(queue.markSent(entry.requestId, newTaubeSessionId()));
-  return valueOf(queue.markDone(entry.requestId));
+/** Claims the agent's next entry while the container runs and attaches its Taube run. */
+export function startTurn(queue: QueueService, agentId: AgentId): QueueEntry {
+  const entry = queue.claimNext(agentId, { containerRunning: true });
+  if (entry === undefined) throw new Error('no entry due');
+  return valueOf(queue.attachSession(entry.requestId, newTaubeSessionId()));
+}
+
+/** Starts the agent's next turn and ends it as done; returns the entry. */
+export function runNextTurn(queue: QueueService, agentId: AgentId): QueueEntry {
+  return valueOf(queue.markDone(startTurn(queue, agentId).requestId));
+}
+
+/** Adds an entry that must be accepted. */
+export function enqueued(queue: QueueService, input: EnqueueInput): QueueEntry {
+  return valueOf(queue.enqueue(input));
 }

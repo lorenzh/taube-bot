@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "a61a30d4-c1cb-4b5a-894d-aadc07f22d6b",
+  "id": "18495807-e6b8-44d2-bd09-641d96e114c8",
   "prevId": "eef47f96-1c61-4613-ac14-fd74bdd0cd8b",
   "tables": {
     "agents": {
@@ -197,6 +197,30 @@
           ],
           "isUnique": false
         },
+        "queue_one_sent_per_agent_idx": {
+          "name": "queue_one_sent_per_agent_idx",
+          "columns": [
+            "agent_id"
+          ],
+          "isUnique": true,
+          "where": "\"queue\".\"status\" = 'sent'"
+        },
+        "queue_agent_kind_created_idx": {
+          "name": "queue_agent_kind_created_idx",
+          "columns": [
+            "agent_id",
+            "kind",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "queue_status_idx": {
+          "name": "queue_status_idx",
+          "columns": [
+            "status"
+          ],
+          "isUnique": false
+        },
         "queue_taube_session_idx": {
           "name": "queue_taube_session_idx",
           "columns": [
@@ -208,7 +232,20 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {}
+      "checkConstraints": {
+        "queue_kind_check": {
+          "name": "queue_kind_check",
+          "value": "\"queue\".\"kind\" IN ('message', 'routine', 'subagent')"
+        },
+        "queue_status_check": {
+          "name": "queue_status_check",
+          "value": "\"queue\".\"status\" IN ('waiting', 'sent', 'done', 'failed', 'discarded')"
+        },
+        "queue_feedback_session_check": {
+          "name": "queue_feedback_session_check",
+          "value": "\"queue\".\"feedback_session\" IS NULL OR \"queue\".\"kind\" = 'subagent'"
+        }
+      }
     }
   },
   "views": {},

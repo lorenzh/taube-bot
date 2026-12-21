@@ -30,3 +30,9 @@ export const SUBAGENT_FEEDBACK = {
   maxPerWindow: 10,
   windowMs: 60 * 60_000,
 } as const;
+
+/** Largest content of an entry in UTF-8 bytes: a message, a routine prompt or bundled feedback. */
+export const QUEUE_CONTENT_MAX_BYTES = 64 * 1024;
+
+/** Longest ID of the chat chain or routine session a `subagent` entry reports to. */
+export const FEEDBACK_SESSION_MAX_LENGTH = 200;

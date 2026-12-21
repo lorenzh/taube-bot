@@ -21,9 +21,20 @@ export interface QueueRepository {
   update(requestId: RequestId, from: QueueStatus, changes: QueueChanges): QueueRow | undefined;
   /** Number of the agent's entries of the kind created after `since` (UTC ISO string). */
   countCreatedAfter(agentId: AgentId, kind: QueueKind, since: string): number;
+  /** Deletes every entry of the agent. */
+  removeAgent(agentId: AgentId): void;
 }
 
 const dueOrder = [asc(queue.dueAt), asc(queue.seq)];
+
+function countCreatedAfter(db: Database, agentId: AgentId, kind: QueueKind, since: string) {
+  const row = db
+    .select({ entries: count() })
+    .from(queue)
+    .where(and(eq(queue.agentId, agentId), eq(queue.kind, kind), gt(queue.createdAt, since)))
+    .get();
+  return row?.entries ?? 0;
+}
 
 export function createQueueRepository(db: Database): QueueRepository {
   return {
@@ -53,13 +64,9 @@ export function createQueueRepository(db: Database): QueueRepository {
         .where(and(eq(queue.requestId, requestId), eq(queue.status, from)))
         .returning()
         .get(),
-    countCreatedAfter(agentId, kind, since) {
-      const row = db
-        .select({ entries: count() })
-        .from(queue)
-        .where(and(eq(queue.agentId, agentId), eq(queue.kind, kind), gt(queue.createdAt, since)))
-        .get();
-      return row?.entries ?? 0;
+    countCreatedAfter: (agentId, kind, since) => countCreatedAfter(db, agentId, kind, since),
+    removeAgent(agentId) {
+      db.delete(queue).where(eq(queue.agentId, agentId)).run();
     },
   };
 }
