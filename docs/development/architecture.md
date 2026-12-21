@@ -225,15 +225,24 @@ The server can write below `DATA`, so a compromised server could replace `worksp
 
 An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It reads which sub-agents run and shows them in two lists, running and finished, each with a title and the last event. Details open a read-only chat.
 
-## Vault (planned)
+## Vault
+
+The vault (`libs/vault/*`) keeps secrets for agents (spec §5). It has no proxy that injects secrets into requests.
 
 1. An agent sees and uses only entries assigned to it. Entries it creates are assigned to it.
-2. Only the user sets secret fields, in the app. No agent can set them.
-3. Nobody can read a secret field back, not even the user. Setting a new value always works.
-4. A value reaches only the process that `vault run` starts, as an environment variable or on stdin. The server checks and starts the command.
-5. The audit log records creation, changes and every use, including the full command.
+2. Only the user sets secret fields, in the app (`PUT /api/vault/:id/values`). No agent request carries a value.
+3. Nobody can read a secret field back, not even the user: no route and no view has a field for a value, only whether it is set.
+4. A value reaches only the process that `vault run` starts, as an environment variable or on stdin. `release()` of `@taube-bot/vault/server-domain` decrypts values for `vault run` (T72) only, as `ReleasedValue`s that show `[vault value]` in strings, JSON and logs.
+5. The audit records creation, changes, rules, assignments, value sets (field name only), rejections and deletions, each in the same transaction as the change; a refused event rolls the change back. `ta vault list/get` go through the query bundler instead: they are kept in memory and written as one "queried" event when the turn ends, so a restart loses the open ones. Refused agent requests (`get` of an existing entry that is not assigned, and every refused `create` or `update`) go through the same bundler: identical refusals of a turn (same agent, command, name, entry and reason) collapse into one item with a count, and the turn's refusals are written as "refused" events when it ends, so many refused calls cannot flood the audit. Deleting an agent writes its open turns before its assignments are withdrawn.
 
-There is no proxy that injects secrets into requests.
+- **Storage:** each secret field is sealed on its own with AES-256-GCM (random 12-byte IV, 16-byte tag); its additional data is the entry ID and field name, so a value moved to another entry or field does not decrypt. The key is `vault.key` (64 hex digits) in the secrets folder, outside `DATA` and the backup; the server reads it once at start.
+- **Key loss:** a value cannot be recovered without the key that sealed it. Each value stores the key ID (an HMAC of a fixed label under the key). With a new key, values under another key ID count as unset and mark their entry `keyLost`; the app lists those entries and the user sets their values again. Without a readable `vault.key` the vault routes answer `vault.key-missing` (503); deleting an agent still withdraws its assignments.
+- **States:** `requested` until every secret field holds a value under the current key, then `set`; the user may reject a `requested` entry (`rejected`). Setting values always works and makes a rejected entry `set`.
+- **Rules:** type, host, programs and open fields change by the agent only while no value is sealed; after that only the user changes them (E17). The app sends the entry's `rulesHash` (SHA-256 of description, type, host, programs and open fields) with `PUT …/values`; a change since the app read the entry is `vault.rules-changed` and seals nothing, so no value is sealed under rules the user did not see. Entry names are unique across all agents. Programs are base names. Shells and interpreters (`sh`, `bash`, `zsh`, `dash`, `env`, `python`, `node`, `bun`, `perl`, also with a version suffix such as `python3`) are refused for agents; the user adds them only with `confirmInterpreters`.
+- **Limits:** 50 entries per agent, however assigned; 10 new entries per agent within 24 hours; 16 secret and 16 open fields, 32 programs, values up to 64 KiB.
+- **Agent deletion:** assignments are withdrawn ("revoked" events) and entries the agent created are marked orphaned. The vault's hook runs last, and the agent commands refuse an agent that no longer exists (`vault.agent-not-found`).
+- **`release()` contract for `vault run`:** call it immediately before `exec`; it checks assignment, state and key at that moment.
+- Known limit (spec §5.4, L5): root in the agent container can read `/proc/<pid>/environ` of a `vault run` process; the vault does not protect against an agent with an allowed shell.
 
 ## Auth
 
@@ -258,7 +267,7 @@ The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the serv
 - Reading is tolerant: a stored row that no current schema reads, such as one written in an older shape, is listed as type `unknown` with its stored type and columns, so one old row never breaks `GET /api/audit`.
 - At server start, after the migrations, `markInterruptedRuns()` gives every "run-started" without "run-finished" a "run-interrupted" event (spec §2.4 step 6); a second call adds nothing.
 - `pruneExpired()` deletes events older than one year; the nightly job that calls it is not built yet.
-- `createQueryBundler()` collects `ta vault list/get` calls per agent, Taube session and turn and writes one "queried" event when the turn ends (one per 256 calls, so none is cut).
+- `createQueryBundler()` collects `ta vault list/get` calls per agent, Taube session and turn and writes one "queried" event when the turn ends. It also collects refused `ta vault get/create/update` calls, counts identical ones and writes them as one "refused" event at the same time. Memory is bounded: 256 queries and 256 distinct refusals per turn, with an `overflow` count for the rest; 64 open turns, the least recently used flushed when another opens; turns idle for 2 hours flushed at the next call; an agent's turns flushed when it is deleted. A write the audit refuses is logged without its payload and returned. The server derives the turn id; the agent never names it.
 - `createAuditRoutes({ audit, guard })` serves `GET /api/audit` (filters `agentId`, `type`, `vaultEntryId`, `from`, `to`; `cursor`, `limit`; newest first). `apps/server/src/server-app.ts` mounts it at `AUDIT_API_PATH` with `requireSession` as `guard` and marks interrupted runs there before the app takes requests.
 
 ## Realtime
@@ -305,9 +314,10 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/queue/*`             | exists  | Turn queue per agent                                                                                       |
 | `libs/runtime/*`           | exists  | Container state machine and container control                                                              |
 | `libs/settings/*`          | exists  | Settings of this device (design, language)                                                                 |
+| `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                             |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls |
-| `libs/<domain>/*`          | planned | Domains not built yet: `chat`, `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`      |
+| `libs/<domain>/*`          | planned | Domains not built yet: `chat`, `subagents`, `routines`, `search`, `push`, `backup`, `logins`               |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n                                  |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                      |
 | `images/server`            | folder  | Dockerfile of the server                                                                                   |
