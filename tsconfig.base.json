@@ -52,6 +52,7 @@
       "@taube-bot/launcher/server-api": ["./libs/launcher/server-api/src/index.ts"],
       "@taube-bot/launcher/server-data": ["./libs/launcher/server-data/src/index.ts"],
       "@taube-bot/launcher/server-domain": ["./libs/launcher/server-domain/src/index.ts"],
+      "@taube-bot/platform/taube": ["./libs/platform/taube/src/index.ts"],
       "@taube-bot/platform/server-kit": ["./libs/platform/server-kit/src/index.ts"],
       "@taube-bot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
       "@taube-bot/settings/web-data-access": ["./libs/settings/web-data-access/src/index.ts"],

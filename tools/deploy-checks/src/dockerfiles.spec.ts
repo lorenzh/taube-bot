@@ -1,9 +1,20 @@
+import { TESTED_TAUBE_VERSIONS } from '@taube-bot/platform/taube';
 import { describe, expect, it } from 'bun:test';
-import { argDefault, finalStage, fromLines, IMAGES, readDockerfile } from './deploy-files';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  argDefault,
+  finalStage,
+  fromLines,
+  IMAGES,
+  readDockerfile,
+  WORKSPACE_ROOT,
+} from './deploy-files';
 
 /** `name:version@sha256:<digest>`: a version tag and the digest of its multi-arch index. */
 const PINNED_IMAGE = /^[a-z0-9./-]+:\d[\w.-]*@sha256:[a-f0-9]{64}$/;
-const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
+/** A release, or a prerelease such as `0.8.1-next.270`. */
+const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 /** Build arguments of the agent image (spec §10.3). */
 const AGENT_VERSIONS = [
@@ -44,6 +55,16 @@ describe('Dockerfiles', () => {
 
   it.each(AGENT_VERSIONS)('§10.3: the agent image pins %s as a build argument', (name) => {
     expect(argDefault(agent, name)).toMatch(EXACT_VERSION);
+  });
+
+  it('§10.3: the agent image installs the Taube version of @losoft/taube/contract, and it is a tested one', () => {
+    const manifest = JSON.parse(readFileSync(join(WORKSPACE_ROOT, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    const version = argDefault(agent, 'TAUBE_VERSION');
+
+    expect(manifest.dependencies['@losoft/taube']).toBe(version);
+    expect(TESTED_TAUBE_VERSIONS).toContain(version as (typeof TESTED_TAUBE_VERSIONS)[number]);
   });
 
   it('§10.3: the agent image installs codex-acp 2.15.0', () => {
