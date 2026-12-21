@@ -3,7 +3,7 @@
 # Base images are pinned by version and by the digest of their multi-arch index
 # (linux/amd64 and linux/arm64); update both together.
 
-FROM oven/bun:1.4.4-debian@sha256:93d5032fe06d163427822dc1598f420363759bb18155c9cc90eb1be05a64a19e AS build
+FROM oven/bun:1.5.0-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709 AS build
 WORKDIR /src
 ENV NX_DAEMON=false NX_NO_CLOUD=true NX_TUI=false CI=true
 COPY package.json bun.lock bunfig.toml ./
@@ -13,7 +13,7 @@ RUN bun nx build web --skip-nx-cache \
  && bun build apps/server/src/main.ts --target=bun --outfile /out/server.js \
  && bun build apps/server/src/admin.ts --target=bun --outfile /out/admin.js
 
-FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4
+FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
 RUN groupadd --system --gid 10001 taube-bot \
  && useradd --system --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent taube-bot
 WORKDIR /app
