@@ -1,3 +1,4 @@
+import { BackupStatus } from './backup-status';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +46,7 @@ const GIB_DIGITS = { maximumFractionDigits: 1 } as const;
  */
 @Component({
   selector: 'ta-server-settings',
-  imports: [NumberRow, SelectRow, TranslocoPipe, ErrorMessagePipe],
+  imports: [BackupStatus, NumberRow, SelectRow, TranslocoPipe, ErrorMessagePipe],
   providers: [provideSettingsTexts(), ServerSettingsLive],
   templateUrl: './server-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

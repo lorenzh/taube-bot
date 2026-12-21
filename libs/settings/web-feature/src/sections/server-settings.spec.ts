@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { err, ok } from '@taube-bot/shared/contracts';
 import { ServerSettings } from './server-settings';
@@ -21,10 +23,14 @@ async function render({ view = serverView(), save }: Setup = {}) {
   const sockets: FakeSocket[] = [];
   const saveFn = save ?? vi.fn<Save>().mockResolvedValue(ok(view));
   TestBed.configureTestingModule({
-    providers: serverProviders({
-      sockets,
-      api: { load: () => Promise.resolve(ok(view)), save: saveFn },
-    }),
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      ...serverProviders({
+        sockets,
+        api: { load: () => Promise.resolve(ok(view)), save: saveFn },
+      }),
+    ],
   });
   const fixture = TestBed.createComponent(ServerSettings);
   await untilTextsLoaded(fixture);
