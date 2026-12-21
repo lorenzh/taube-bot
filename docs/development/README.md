@@ -139,3 +139,9 @@ There is no Node.js setup step. Nx caches `build`, `test` and `typecheck` locall
 | Nx reports a database or `FOREIGN KEY` error after killed processes    | `bun nx reset`                                                   |
 | `nx format:check` fails without a `main` branch                        | Run it inside the git checkout; Nx compares against `main`       |
 | Port 8080 or 4200 is busy                                              | Stop the old dev server; locally Playwright reuses a running one |
+
+### Browser checks with the test adapter
+
+Run `CI=true ADAPTER_COMPOSE=1 bun nx e2e web-e2e` on Linux with Docker Compose and Chromium. The adapter scenario uses a fresh Compose project for each viewport. A loopback port serves the built app and a separate migrated database under a temporary directory. The simulated launcher acknowledges bootstrap operations and routes Taube calls to the pinned CLI and its test adapter. It has no Docker socket or provider login. The test verifies an actual live answer and its saved version after reload. The same scenario runs directly on Linux without `ADAPTER_COMPOSE`.
+
+Other browser scenarios share the development server and use dedicated fixtures for lifecycle states, approvals and push permission. Real engine and provider checks remain separate host acceptance steps (§13).
