@@ -1,9 +1,13 @@
 <section class="space-y-4 px-4 py-5">
   @if(conversation(); as chat){
-  <button type="button" hlmBtn variant="outline" class="h-11" (click)="conversation.set(null)">
-    {{'search.back'|transloco}}
+  <button
+    type="button"
+    class="inline-flex items-center min-h-11 text-sm text-muted-foreground hover:text-foreground rounded-md focus-visible:ring-2 focus-visible:ring-ring"
+    (click)="conversation.set(null)"
+  >
+    <span aria-hidden="true" class="me-1">‹</span>{{'search.back'|transloco}}
   </button>
-  <ta-search-history [value]="chat" />
+  <ta-search-history [value]="chat" [query]="query()" />
   } @else {
   <h2 class="text-xl font-semibold tracking-tight">{{'search.title'|transloco}}</h2>
   <form role="search" class="flex gap-2" (submit)="$event.preventDefault();find()">
@@ -29,6 +33,7 @@
   } @if(results();as rows){
   <ta-search-results
     [rows]="rows"
+    [query]="query()"
     [offset]="offset()"
     (pick)="select($event)"
     (find)="find($event)"

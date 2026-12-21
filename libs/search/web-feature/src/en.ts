@@ -12,6 +12,7 @@ export const en: Record<keyof typeof de, string> = {
   next: 'More results',
   previous: 'Previous',
   busy: 'Loading…',
+  match: 'Match',
   child: 'Sub-agent result',
   user: 'You',
 };

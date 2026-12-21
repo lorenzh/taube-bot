@@ -1,21 +1,29 @@
 @let chat = value();
-<h2 class="text-xl font-semibold tracking-tight wrap-anywhere">{{chat.target.name}}</h2>
-@if(chat.target.id<0){
-<aside data-match class="border-primary bg-muted rounded-md border-s-2 p-3">
-  <h3 class="font-semibold">{{'search.child'|transloco}}</h3>
-  <p class="whitespace-pre-wrap leading-relaxed break-words">{{chat.target.excerpt}}</p>
-</aside>
-} @for(message of chat.messages;track message.id){
-<article
-  [attr.data-match]="message.id===chat.target.id ? true : null"
-  class="rounded-lg border-s-2 border-transparent p-3 wrap-anywhere data-[match]:border-primary"
-  [class.bg-muted]="message.id===chat.target.id"
->
-  <header class="text-muted-foreground mb-1 text-sm tabular-nums">
-    {{message.role==='user'?('search.user'|transloco):chat.target.name}} · {{date(message.at)}}
-  </header>
-  <p class="whitespace-pre-wrap leading-relaxed">{{message.body}}</p>
-</article>
-} @if(!chat.target.archived){
+<h2 class="text-xl font-semibold tracking-tight wrap-anywhere">{{ chat.target.name }}</h2>
+<div class="divide-y border-y">
+  @for (line of lines(); track line.id) {
+  <article [attr.data-match]="line.selected ? true : null" class="space-y-1.5 py-4 wrap-anywhere">
+    <header class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <strong class="min-w-0 text-sm font-semibold"
+        >{{ line.label ? (line.label | transloco) : chat.target.name }}</strong
+      >
+      @if (line.selected) {
+      <span class="bg-primary text-primary-foreground rounded-md px-2 py-0.5 text-xs font-medium"
+        >{{ 'search.match' | transloco }}</span
+      >
+      }
+      <time [attr.datetime]="line.at" class="text-muted-foreground ms-auto text-xs tabular-nums"
+        >{{ date(line.at) }}</time
+      >
+    </header>
+    <p
+      class="whitespace-pre-wrap text-[15px] leading-[23px] [&_mark]:rounded-xs [&_mark]:bg-primary/15 dark:[&_mark]:bg-primary/20"
+    >
+      <ta-search-text [parts]="line.parts" />
+    </p>
+  </article>
+  }
+</div>
+@if (!chat.target.archived) {
 <a hlmBtn class="h-11" [routerLink]="['/agents',chat.target.agent]">{{'search.open'|transloco}}</a>
 }
