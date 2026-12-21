@@ -32,7 +32,7 @@ function statusOf(turn: ActiveTurn, { record }: RunEnd): Status {
 
 /** The final answer of Taube's record, else the text received live (spec §9.4 step 5). */
 function textOf({ record, answer }: RunEnd): string | undefined {
-  const final = record?.result ?? undefined;
+  const final = record?.result?.text;
   if (final !== undefined) return final.length > CHAT_TEXT_MAX_CHARS ? undefined : final;
   return answer.tooLarge ? undefined : answer.text;
 }

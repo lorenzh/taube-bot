@@ -47,10 +47,13 @@ async function previousRunEnded(deps: ChatDependencies, turn: ActiveTurn, plan: 
   return record !== undefined;
 }
 
-/** The adapter could not load the native session of the follow-up (spec §9.4). */
+/**
+ * The adapter could not load the native session of the follow-up (spec §9.4): Taube fails
+ * the run with `load_unsupported`, or without a turn (`turnNumber` null).
+ */
 const continuationFailed = ({ record }: RunEnd) =>
   record?.status === 'failed' &&
-  (record.failure?.code === LOAD_UNSUPPORTED || record.turnNumber === undefined);
+  (record.failure?.code === LOAD_UNSUPPORTED || (record.turnNumber ?? null) === null);
 
 /** Dispatches the run and follows it to its end; `undefined` when the dispatch failed. */
 async function dispatchAndFollow(deps: ChatDependencies, input: AttemptInput) {

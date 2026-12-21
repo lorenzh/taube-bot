@@ -12,6 +12,8 @@ export interface CommandFailure {
   readonly exitCode: number;
   /** The end of stderr, where Taube prints why (`taube: caller_conflict: …`). */
   readonly stderr: string;
+  /** `failure.code` of the JSON on stdout, such as `request_id_conflict`, when Taube printed one. */
+  readonly failureCode?: string;
 }
 
 /** Every way a Taube call fails besides a non-zero exit: the launcher's codes and bad output. */
@@ -31,9 +33,14 @@ export interface Failure {
 
 export type TaubeResult<Value> = Ok<Value> | Failure | CommandFailure;
 
-export const commandFailure = (exitCode: number, stderr: string): CommandFailure => ({
+export const commandFailure = (
+  exitCode: number,
+  stderr: string,
+  failureCode?: string,
+): CommandFailure => ({
   ok: false,
   code: TAUBE_ERROR.commandFailed,
   exitCode,
   stderr,
+  ...(failureCode === undefined ? {} : { failureCode }),
 });
