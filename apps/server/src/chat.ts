@@ -116,7 +116,7 @@ function chatService(
     grokSessionMode: logins.service.grokMode,
     modeMissing: logins.service.modeMissing,
     onAnswer(id, kind) {
-      logins.answer(id, kind);
+      logins.answer(id, kind === 'routineFinished' ? 'finished' : kind);
       if (kind === 'finished') agentNotifications(agents, notify)(id, kind);
     },
     containersAvailable: () => launcher !== undefined,

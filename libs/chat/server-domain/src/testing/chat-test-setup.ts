@@ -29,7 +29,10 @@ function migratedDatabase(dataDir: string): Database {
 
 export interface ChatTestOptions {
   readonly modeMissing?: boolean;
-  readonly onAnswer?: (id: typeof AGENT, kind: 'finished' | 'loginExpired') => void;
+  readonly onAnswer?: (
+    id: typeof AGENT,
+    kind: 'finished' | 'routineFinished' | 'loginExpired',
+  ) => void;
   readonly taube?: FakeTaubeOptions;
   readonly status?: ContainerStatus;
   readonly agent?: Partial<ChatAgent>;
