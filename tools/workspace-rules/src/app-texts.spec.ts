@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { AGENTS_ERROR } from '@taube-bot/agents/contracts';
 import { AUDIT_ERROR } from '@taube-bot/audit/contracts';
 import { AUTH_ERROR } from '@taube-bot/auth/contracts';
+import { CHAT_ERROR } from '@taube-bot/chat/contracts';
 import { DB_ERROR } from '@taube-bot/platform/db';
 import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
 import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
@@ -31,6 +32,8 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   // The audit view shows why an event was refused.
   'libs/audit/contracts/src/error-codes.constants.ts': AUDIT_ERROR,
   'libs/queue/contracts/src/error-codes.constants.ts': QUEUE_ERROR,
+  // Answers of the chat API and the codes of failed turns and notices on chat messages.
+  'libs/chat/contracts/src/error-codes.constants.ts': CHAT_ERROR,
   // The vault pages show why a change was refused (spec §5.2).
   'libs/vault/contracts/src/error-codes.constants.ts': VAULT_ERROR,
   // Memory settings of the runtime are checked while the user edits them.

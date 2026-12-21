@@ -1,0 +1,83 @@
+import type { AgentsService } from '@taube-bot/agents/server-domain';
+import { CHAT_API_PATH, createChatRoutes } from '@taube-bot/chat/server-api';
+import { openChat, type ChatPublish, type ChatService } from '@taube-bot/chat/server-domain';
+import type { Database } from '@taube-bot/platform/db';
+import type { LauncherClient } from '@taube-bot/platform/launcher-client';
+import type { Clock, Logger } from '@taube-bot/platform/server-kit';
+import { createTaubeClient } from '@taube-bot/platform/taube';
+import type { QueueService } from '@taube-bot/queue/server-domain';
+import { resolveIdleMinutes } from '@taube-bot/runtime/server-domain';
+import type { Hono, MiddlewareHandler } from 'hono';
+import { RUNTIME_SETTINGS, startRuntime, type ServerRuntime } from './runtime';
+
+export const CHAT_PATH = CHAT_API_PATH;
+
+export interface ChatStart {
+  readonly db: Database;
+  readonly dataDir: string;
+  readonly launcher: LauncherClient | undefined;
+  readonly agents: AgentsService;
+  readonly queue: QueueService;
+  readonly clock: Clock;
+  readonly logger: Logger;
+  readonly guard: MiddlewareHandler;
+  /** Sends chat events over the WebSocket hub. */
+  readonly publish: ChatPublish;
+}
+
+export interface StartedChat {
+  readonly service: ChatService;
+  readonly runtime: ServerRuntime;
+  readonly routes: Hono;
+}
+
+/** A launcher that refuses every call; the stopped runtime never lets a turn reach it. */
+const noLauncher = {
+  exec: () => {
+    throw new Error('launcher secret missing');
+  },
+};
+
+/**
+ * Wires the chat and the container control. They need each other: the chat sends turn
+ * events to the control, the control's effects `runNextTurn` and `abortRunningTurn` run
+ * turns of the chat (spec §2.1, §9.4).
+ */
+export function startChat({ launcher, agents, guard, publish, ...rest }: ChatStart): StartedChat {
+  const { db, queue, clock, logger } = rest;
+  // Set right after the chat exists; the chat calls it only once a message comes.
+  const late: { runtime?: ServerRuntime } = {};
+  const service = openChat({
+    db,
+    queue,
+    clock,
+    logger,
+    publish,
+    taube: createTaubeClient(launcher ?? noLauncher),
+    runtime: {
+      status: (agentId) => late.runtime?.status(agentId) ?? { state: 'stopped' },
+      dispatch: (agentId, event) => late.runtime?.dispatch(agentId, event),
+    },
+    findAgent: (agentId) => {
+      const agent = agents.get(agentId);
+      return agent.ok ? agent.value : undefined;
+    },
+    idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, RUNTIME_SETTINGS.idleMinutes),
+    grokSessionMode: () => undefined,
+    containersAvailable: () => launcher !== undefined,
+  });
+  const runtime = startRuntime({
+    ...rest,
+    launcher,
+    agents,
+    onEffect: (agentId, effect) => {
+      if (effect.type === 'runNextTurn' || effect.type === 'abortRunningTurn') {
+        service.onRuntimeEffect(agentId, effect);
+      } else {
+        logger.info('runtime effect without a handler', { agentId, effect: effect.type });
+      }
+    },
+  });
+  late.runtime = runtime;
+  return { service, runtime, routes: createChatRoutes({ service, guard }) };
+}

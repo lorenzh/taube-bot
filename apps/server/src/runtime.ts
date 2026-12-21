@@ -1,0 +1,77 @@
+import type { AgentsService } from '@taube-bot/agents/server-domain';
+import type { ChatRuntime } from '@taube-bot/chat/server-domain';
+import type { Database } from '@taube-bot/platform/db';
+import type { LauncherClient } from '@taube-bot/platform/launcher-client';
+import type { Clock, Logger } from '@taube-bot/platform/server-kit';
+import type { QueueService } from '@taube-bot/queue/server-domain';
+import { RuntimeSettings } from '@taube-bot/runtime/contracts';
+import {
+  DEFAULT_MAX_SESSIONS,
+  openContainerControl,
+  type ContainerControl,
+  type ForwardedEffect,
+  type StartConfig,
+} from '@taube-bot/runtime/server-domain';
+import type { AgentId } from '@taube-bot/shared/contracts';
+import { getSystemTimeZone } from '@taube-bot/shared/util';
+
+/** The container control as the server uses it; a stub stands in without a launcher. */
+export type ServerRuntime = ChatRuntime &
+  Pick<ContainerControl, 'isTurnRunning' | 'onAgentDeleted' | 'close'>;
+
+export interface RuntimeStart {
+  readonly db: Database;
+  readonly dataDir: string;
+  /** `undefined` without the launcher secret (dev mode, e2e): no container starts. */
+  readonly launcher: LauncherClient | undefined;
+  readonly agents: AgentsService;
+  readonly queue: QueueService;
+  readonly clock: Clock;
+  readonly logger: Logger;
+  /** Turn effects go to the chat (spec §2.1). */
+  onEffect(agentId: AgentId, effect: ForwardedEffect): void;
+}
+
+/** Defaults until the settings domain stores them (spec §8.4). */
+export const RUNTIME_SETTINGS = RuntimeSettings.parse({});
+
+function startConfig(): StartConfig {
+  return {
+    maxSessions: DEFAULT_MAX_SESSIONS,
+    grokSessionMode: undefined,
+    timeZone: getSystemTimeZone(),
+    claudeToken: undefined,
+    globalInstructions: { globalInstruction: '', targets: [], profiles: [] },
+    globalSetupScript: '',
+  };
+}
+
+/** Without a launcher every container stays stopped and queued turns wait. */
+const stoppedRuntime: ServerRuntime = {
+  status: () => ({ state: 'stopped' }),
+  dispatch: () => undefined,
+  isTurnRunning: () => false,
+  onAgentDeleted: async () => undefined,
+  close: () => undefined,
+};
+
+/** Starts the container control and listens to the launcher's events (spec §2.1). */
+export function startRuntime({ launcher, agents, ...rest }: RuntimeStart): ServerRuntime {
+  const { logger } = rest;
+  // `main.ts` logged why there is no launcher; the chat state shows it to the user.
+  if (launcher === undefined) return stoppedRuntime;
+  const control = openContainerControl({
+    ...rest,
+    launcher,
+    findAgent: (agentId) => {
+      const agent = agents.get(agentId);
+      return agent.ok ? agent.value : undefined;
+    },
+    settings: () => RUNTIME_SETTINGS,
+    startConfig,
+    onInitReport: (agentId, report) =>
+      logger.info('container init report', { agentId, taubeVersion: report.taubeVersion }),
+  });
+  control.listen();
+  return control;
+}

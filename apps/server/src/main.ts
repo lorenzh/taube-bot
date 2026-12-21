@@ -1,3 +1,8 @@
+import {
+  createLauncherClient,
+  LAUNCHER_CLIENT_ERROR,
+  loadLauncherSecret,
+} from '@taube-bot/platform/launcher-client';
 import { realtimeWebSocketHandler } from '@taube-bot/platform/realtime/server';
 import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/server-kit';
 import { createAgentApp } from './agent-app';
@@ -23,9 +28,23 @@ if (migration.ok) {
   logger.error('database migration failed', { code, migration: failed, cause, backupFile });
 }
 
+// Without the secret (dev mode, e2e) the server runs, but no agent container starts; the chat
+// state says so. A secret file that exists but cannot be used is a broken installation.
+const secret = await loadLauncherSecret(value.secretsDir);
+if (!secret.ok && secret.code === LAUNCHER_CLIENT_ERROR.secretMissing) {
+  logger.warn('launcher secret missing: agent containers do not start', { code: secret.code });
+} else if (!secret.ok) {
+  logger.error('launcher secret unreadable or invalid: agent containers do not start', {
+    code: secret.code,
+  });
+}
+const launcher = secret.ok
+  ? createLauncherClient({ baseUrl: value.launcherUrl, secret: secret.value, clock })
+  : undefined;
+
 function buildApp() {
   if (!migration.ok) return createUnavailableApp(migration);
-  return startServerApp({ db, config: value, clock, logger });
+  return startServerApp({ db, config: value, clock, logger, ...(launcher && { launcher }) });
 }
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).

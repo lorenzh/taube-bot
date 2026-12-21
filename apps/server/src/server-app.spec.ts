@@ -123,6 +123,55 @@ describe('startServerApp', () => {
     expect(await response.json()).toEqual({ events: [], nextCursor: null });
   });
 
+  it('§11.4: the chat routes refuse a request without a session', async () => {
+    const { app } = startServer();
+
+    const response = await createBrowser(app, { origin: PUBLIC_ORIGIN }).get('/api/chat/taube');
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ code: 'auth.unauthenticated' });
+  });
+
+  it('§9.4: a sent message waits without a launcher and reaches the WebSocket', async () => {
+    const started = startServer();
+    const { browser, cookie } = await signedInBrowser(started);
+    const client = openSocket(listen(started.app), cookie);
+    await until(() => client.messages.length === 1);
+
+    const sent = await browser.post('/api/chat/taube/messages', { content: 'Hallo' });
+    const state = await (await browser.get('/api/chat/taube')).json();
+
+    expect(sent.status).toBe(201);
+    expect(state).toMatchObject({
+      runningRequestId: null,
+      waiting: [{ content: 'Hallo' }],
+      containersAvailable: false,
+    });
+    await until(() => client.messages.length === 2);
+    expect(client.messages[1]).toMatchObject({
+      type: 'chat.entry',
+      payload: { agentId: 'taube', status: 'waiting' },
+    });
+  });
+
+  it('§9.1: a new agent never inherits the chat of a deleted agent with the same name', async () => {
+    const started = startServer();
+    const { browser } = await signedInBrowser(started);
+    await browser.post('/api/agents', { name: 'Mira', backend: 'codex' });
+    await browser.post('/api/chat/mira/messages', { content: 'Secret plan' });
+    await browser.delete('/api/agents/mira');
+
+    const created = await (
+      await browser.post('/api/agents', { name: 'Mira', backend: 'codex' })
+    ).json();
+    const fresh = await (await browser.get('/api/chat/mira-2/messages')).json();
+    const archived = await browser.get('/api/chat/mira/messages');
+
+    expect(created).toMatchObject({ id: 'mira-2' });
+    expect(fresh).toEqual({ messages: [], nextBefore: null });
+    expect(archived.status).toBe(200);
+  });
+
   it('§1.1: the vault routes refuse a request without a session', async () => {
     const { app } = startServer({ vaultKey: true });
 
@@ -186,13 +235,18 @@ describe('startServerApp', () => {
 });
 
 describe('agent deletion hooks', () => {
-  it('§9.1: runs the vault hook last, after the queue hook', () => {
-    const queue = { onAgentDeleted: () => undefined };
-    const vault = { onAgentDeleted: () => undefined };
+  it('§9.1: runs the chat first, then container and queue, and the vault hook last', () => {
+    const hook = () => ({ onAgentDeleted: () => undefined });
+    const [chat, runtime, queue, vault] = [hook(), hook(), hook(), hook()];
 
-    const hooks = agentDeletionHooks({ queue, vault });
+    const hooks = agentDeletionHooks({ queue, vault, runtime, chat });
 
-    expect(hooks).toEqual([queue.onAgentDeleted, vault.onAgentDeleted]);
+    expect(hooks).toEqual([
+      chat.onAgentDeleted,
+      runtime.onAgentDeleted,
+      queue.onAgentDeleted,
+      vault.onAgentDeleted,
+    ]);
     expect(hooks.at(-1)).toBe(vault.onAgentDeleted);
   });
 });

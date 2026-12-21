@@ -43,9 +43,9 @@ export function createAgent(
   deps: AgentsDependencies,
   input: CreateAgentInput,
 ): Result<Agent, AgentIdError> {
-  const id = chooseAgentId(
-    input.name,
-    (candidate) => deps.repository.find(AgentId.parse(candidate)) !== undefined,
+  // An ID of a deleted agent counts as taken: its chat and the audit still use it.
+  const id = chooseAgentId(input.name, (candidate) =>
+    deps.repository.isIdTaken(AgentId.parse(candidate)),
   );
   if (!id.ok) return id;
   return ok(

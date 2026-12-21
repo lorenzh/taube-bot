@@ -32,6 +32,8 @@ export interface QueueService {
   attachSession(requestId: RequestId, taubeSessionId: TaubeSessionId): StatusResult;
   /** Waiting entries of the agent in queue order, due or not, for the chat. */
   listWaiting(agentId: AgentId): QueueEntry[];
+  /** The first `limit` waiting entries in queue order and the number of all waiting ones. */
+  waitingPage(agentId: AgentId, limit: number): { entries: QueueEntry[]; total: number };
   /** Entries `sent` of all agents, to find their runs again after a restart (spec §2.4). */
   listSent(): QueueEntry[];
   /** Also finds a claimed entry without a Taube session ID: the request ID names its run. */
@@ -76,6 +78,10 @@ export function createQueueService(deps: QueueDependencies): QueueService {
     attachSession: (requestId, taubeSessionId) =>
       updateFrom(deps, requestId, 'sent', { taubeSessionId }),
     listWaiting: waiting,
+    waitingPage: (agentId, limit) => ({
+      entries: repository.listOfAgent(agentId, 'waiting', limit).map(toEntry),
+      total: repository.countOfAgent(agentId, 'waiting'),
+    }),
     listSent: () => repository.listByStatus('sent').map(toEntry),
     findByRequestId: (requestId) => entryOf(repository.findByRequestId(requestId)),
     findByTaubeSessionId: (taubeSessionId) =>
