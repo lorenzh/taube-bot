@@ -42,20 +42,24 @@ const launcher = secret.ok
   ? createLauncherClient({ baseUrl: value.launcherUrl, secret: secret.value, clock })
   : undefined;
 
-function buildApp() {
-  if (!migration.ok) return createUnavailableApp(migration);
-  return startServerApp({ db, config: value, clock, logger, ...(launcher && { launcher }) });
-}
+// Without a migrated database only the health check and a 503 on every agent call answer.
+const started = migration.ok
+  ? startServerApp({ db, config: value, clock, logger, ...(launcher && { launcher }) })
+  : { app: createUnavailableApp(migration), agentApi: undefined };
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).
 const appServer = Bun.serve({
   port: value.port,
-  fetch: buildApp().fetch,
+  fetch: started.app.fetch,
   websocket: realtimeWebSocketHandler,
 });
 const agentServer = Bun.serve({
   port: value.agentPort,
-  fetch: createAgentApp({ agentSubnet: value.agentSubnet, migration }).fetch,
+  fetch: createAgentApp({
+    agentSubnet: value.agentSubnet,
+    migration,
+    ...(started.agentApi && { routes: started.agentApi }),
+  }).fetch,
 });
 
 logger.info('taube-bot server listening', {

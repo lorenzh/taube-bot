@@ -43,6 +43,7 @@ const stderr = (data: string) => ({ stream: 'stderr' as const, data });
 const AGENT = AgentId.parse('research');
 const REQUEST = RequestId.parse(REQUEST_IDS.a);
 const SESSION = TaubeSessionId.parse(SESSION_IDS.a);
+const DONE = { turnNumber: 1, source: 'final', text: 'Done\n' };
 
 describe('Taube client through the launcher', () => {
   const startFake = useFakeLauncher();
@@ -289,7 +290,7 @@ describe('Taube client through the launcher', () => {
 
   it('§10.2: waits for a sub-agent and returns its answer', async () => {
     const { taube } = setup(() =>
-      execAnswer([stdout(json({ sessions: [sessionRecord({ result: 'Done\n' })] }))]),
+      execAnswer([stdout(json({ sessions: [sessionRecord({ result: DONE })] }))]),
     );
 
     const result = await taube.waitForSession({
@@ -298,7 +299,7 @@ describe('Taube client through the launcher', () => {
       scope: { kind: 'all' },
     });
 
-    expect(result.ok && result.value[0]?.result).toBe('Done\n');
+    expect(result.ok && result.value[0]?.result).toEqual(DONE);
   });
 });
 

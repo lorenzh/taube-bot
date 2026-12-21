@@ -5,16 +5,28 @@ import { contractSchema } from './contract-schema';
 import { parseWith, type ParseResult } from './json';
 import { SessionRecordSchema } from './session-record';
 
+/**
+ * The answer `--include-result` adds: the final assistant message (`final`) or the streamed
+ * response of the latest completed turn (`transcript`) (Taube's parallel jobs guide).
+ */
+const WaitResultSchema = z.looseObject({
+  text: z.string(),
+  source: z.string(),
+  turnNumber: z.number().int(),
+});
+export type WaitResult = z.infer<typeof WaitResultSchema>;
+
 /** A session of `sessions wait --include-result`: the record and the last answer. */
 export type WaitedSession = SessionRecord & {
-  /** The answer of the waited turn; null when the turn failed or was interrupted. */
-  readonly result?: string | null;
-  readonly turnNumber?: number;
+  /** Null when the session failed or was interrupted, or the turn did not finish. */
+  readonly result?: WaitResult | null;
+  /** The run-local number of the latest recorded turn; null before the first turn. */
+  readonly turnNumber?: number | null;
 };
 
 const WaitedSessionSchema = contractSchema<WaitedSession>(
   SessionRecordSchema.and(
-    z.looseObject({ result: z.string().nullish(), turnNumber: z.number().int().optional() }),
+    z.looseObject({ result: WaitResultSchema.nullish(), turnNumber: z.number().int().nullish() }),
   ),
 );
 

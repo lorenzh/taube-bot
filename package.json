@@ -7,6 +7,7 @@
     "dev": "nx run-many -t serve -p server web",
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",
+    "integration": "nx run-many -t integration",
     "e2e": "nx e2e web-e2e",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
@@ -88,5 +89,5 @@
     "typescript-eslint": "^8.58.0",
     "vitest": "^4.0.8"
   },
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.5.0"
 }

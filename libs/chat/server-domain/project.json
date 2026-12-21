@@ -6,9 +6,26 @@
   "tags": ["scope:chat", "type:server-domain", "platform:server"],
   "targets": {
     "test": {
-      "command": "bun test",
-      "options": { "cwd": "libs/chat/server-domain" },
+      "command": "bun test --path-ignore-patterns='**/*.integration.spec.ts'",
+      "options": {
+        "cwd": "libs/chat/server-domain"
+      },
       "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "integration": {
+      "command": "bun test --timeout 60000 integration.spec",
+      "options": {
+        "cwd": "libs/chat/server-domain"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/migrations/**/*",
+        {
+          "externalDependencies": ["@losoft/taube"]
+        }
+      ]
     },
     "typecheck": {
       "command": "tsc -p libs/chat/server-domain/tsconfig.lib.json --noEmit && tsc -p libs/chat/server-domain/tsconfig.json --noEmit"

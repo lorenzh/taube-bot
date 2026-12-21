@@ -74,6 +74,7 @@ Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
 | Lint, typecheck and format check | `bun run check`                                                                |
 | Format all files                 | `bun run format`                                                               |
 | All unit tests                   | `bun run test`                                                                 |
+| Integration tests (real Taube)   | `bun run integration`                                                          |
 | Server unit tests                | `bun nx test server`                                                           |
 | Tests of one library             | `bun nx test shared-contracts`                                                 |
 | Migration after a schema change  | `bun run db:generate`                                                          |
@@ -113,7 +114,7 @@ Login uses passkeys only, through Better Auth with its passkey plugin (`libs/aut
 ## Before you propose a change
 
 1. Write the test first (see [Testing](testing.md)).
-2. Run `bun run check`, `bun run test` and `bun run e2e`.
+2. Run `bun run check`, `bun run test`, `bun run integration` and `bun run e2e`.
 3. Use a Conventional Commits title: `type(scope)!: description` with `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci` or `chore`. `!` only for breaking changes.
 
 ## CI
@@ -125,7 +126,8 @@ Login uses passkeys only, through Better Auth with its passkey plugin (`libs/aut
 3. `bun nx format:check`
 4. `bun run db:generate`; fails when it writes a new migration
 5. `bun nx run-many -t lint typecheck test build`
-6. `bun nx e2e web-e2e` with `CI=true`
+6. `bun nx run-many -t integration`: the chat against the real Taube CLI and its test adapter (spec §13); Nx caches the target like `test`, so an unchanged lib is not run again
+7. `bun nx e2e web-e2e` with `CI=true`
 
 There is no Node.js setup step. Nx caches `build`, `test` and `typecheck` locally.
 

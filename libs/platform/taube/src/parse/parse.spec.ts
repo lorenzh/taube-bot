@@ -104,11 +104,30 @@ describe('session records', () => {
   });
 
   it('§10.2: wait returns the answer of a finished sub-agent', () => {
-    const stdout = json({ sessions: [sessionRecord({ result: 'All done\n', turnNumber: 1 })] });
+    const result = { turnNumber: 1, source: 'final', text: 'All done\n' };
+    const stdout = json({ sessions: [sessionRecord({ result, turnNumber: 1 })] });
 
     const parsed = parseWaitedSessions(stdout);
 
-    expect(parsed.ok && parsed.value[0]).toMatchObject({ result: 'All done\n', turnNumber: 1 });
+    expect(parsed.ok && parsed.value[0]).toMatchObject({ result, turnNumber: 1 });
+  });
+
+  it('§9.4: wait reads a run without a turn, like a follow-up whose session did not load', () => {
+    const stdout = json({
+      sessions: [
+        sessionRecord({
+          status: 'failed',
+          exitCode: 1,
+          failure: { code: 'load_unsupported' },
+          turnNumber: null,
+          result: null,
+        }),
+      ],
+    });
+
+    const parsed = parseWaitedSessions(stdout);
+
+    expect(parsed.ok && parsed.value[0]).toMatchObject({ turnNumber: null, result: null });
   });
 
   it('§10.2: wait gives no answer for an interrupted sub-agent', () => {

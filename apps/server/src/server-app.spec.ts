@@ -43,11 +43,11 @@ function startServer({ vaultKey = false } = {}) {
   const logLines: string[] = [];
   const logger = createLogger({ level: 'info', clock, write: (line) => logLines.push(line) });
   const { db } = startDatabase({ ...config.value, clock });
-  const app = startServerApp({ db, config: config.value, clock, logger });
+  const { app, agentApi } = startServerApp({ db, config: config.value, clock, logger });
   const setupToken = logLines
     .map((line) => JSON.parse(line) as { setupToken?: string })
     .find((entry) => entry.setupToken !== undefined)?.setupToken;
-  return { app, clock, setupToken };
+  return { app, agentApi, clock, setupToken };
 }
 
 /** The app on a real port, because a WebSocket upgrade needs Bun's server. */
@@ -81,6 +81,27 @@ const until = async (check: () => boolean) => {
 };
 
 describe('startServerApp', () => {
+  it('§8.2: without a launcher no container token exists, so the agent API refuses every token', async () => {
+    const { agentApi } = startServer();
+
+    const response = await agentApi.request('/agent/v1/vault', {
+      headers: { authorization: 'Bearer T0ken-that-was-never-issued' },
+    });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ code: 'agent-api.unauthorized' });
+  });
+
+  it('§8.2: the app port does not serve the agent API', async () => {
+    const { app } = startServer();
+
+    const response = await app.request('/agent/v1/vault', {
+      headers: { authorization: 'Bearer T0ken-that-was-never-issued' },
+    });
+
+    expect(response.status).toBe(404);
+  });
+
   it('§11.4: the agents routes refuse a request without a session', async () => {
     const { app } = startServer();
 

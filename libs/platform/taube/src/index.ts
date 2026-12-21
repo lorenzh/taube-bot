@@ -37,7 +37,7 @@ export { parseDeltaLine, type DeltaLine } from './parse/deltas';
 export type { EffectiveConfig } from './parse/effective-config';
 export type { DispatchReceipt, StopReceipt } from './parse/receipts';
 export { parseSessionEventLine } from './parse/session-events';
-export type { WaitedSession } from './parse/sessions';
+export type { WaitedSession, WaitResult } from './parse/sessions';
 export type { BackendSurface } from './parse/surfaces';
 export type { CommandFailure, Failure, TaubeErrorCode, TaubeResult } from './result';
 export type { Launcher } from './run/execute';
