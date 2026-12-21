@@ -5,7 +5,14 @@ import { createManualClock } from '@taube-bot/platform/server-kit';
 import { err } from '@taube-bot/shared/contracts';
 import { createVaultCipher } from './crypto/vault-cipher';
 import { openVault } from './open-vault';
-import { CANARY, githubEntry, migratedDatabase, TEST_KEY, TEST_START } from './testing';
+import {
+  CANARY,
+  githubEntry,
+  migratedDatabase,
+  setValuesAsApp,
+  TEST_KEY,
+  TEST_START,
+} from './testing';
 
 describe('openVault', () => {
   it('§6: a change whose audit event is refused is rolled back', () => {
@@ -28,7 +35,7 @@ describe('openVault', () => {
     const entry = vault.user.create(githubEntry());
     if (!entry.ok) throw new Error(entry.code);
 
-    expect(() => vault.user.setValues(entry.value.id, { values: { pat: CANARY } })).toThrow(
+    expect(() => setValuesAsApp(vault, entry.value.id, { pat: CANARY })).toThrow(
       'audit refused a vault event: audit.invalid-event',
     );
     expect(vault.user.get(entry.value.id)).toMatchObject({

@@ -90,7 +90,10 @@ export function clashesWithSecretField(
   id: VaultEntryId,
   openFields: OpenFields | undefined,
 ): boolean {
-  return openFields !== undefined && secretFieldNames(deps, id).some((name) => name in openFields);
+  return (
+    openFields !== undefined &&
+    secretFieldNames(deps, id).some((name) => Object.hasOwn(openFields, name))
+  );
 }
 
 /**

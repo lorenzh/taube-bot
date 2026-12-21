@@ -4,7 +4,8 @@ import {
   type OpenFields,
   type VaultRules,
 } from '@taube-bot/vault/contracts';
-import type { VaultEntryRow } from '@taube-bot/vault/server-data';
+import type { VaultEntryRow, VaultSecretFieldRow } from '@taube-bot/vault/server-data';
+import { createHash } from 'node:crypto';
 
 /** Host, type and programs of an entry (spec §5.2). */
 export function rulesOf({ type, host, programs }: VaultEntryRow): VaultRules {
@@ -42,8 +43,25 @@ export function changesProposedFields(input: ProposedFields): boolean {
   );
 }
 
-export function agentMayChangeRules(row: VaultEntryRow): boolean {
-  return row.state !== VAULT_ENTRY_STATE.set;
+/**
+ * Whether the agent may still change the proposed fields: not once the entry is `set`, and
+ * not once any value is sealed, so a value is never used under rules the user did not see.
+ */
+export function agentMayChangeRules(
+  row: VaultEntryRow,
+  secretFields: readonly Pick<VaultSecretFieldRow, 'sealed'>[],
+): boolean {
+  return row.state !== VAULT_ENTRY_STATE.set && secretFields.every(({ sealed }) => sealed === null);
+}
+
+/**
+ * SHA-256 of type, host, programs and open fields (keys sorted). The app sends it back when
+ * it sets values; a mismatch means the agent changed them after the user looked (spec §5.2).
+ */
+export function rulesHashOf({ type, host, programs, openFields }: VaultEntryRow): string {
+  const fields = Object.entries(openFields).sort(([left], [right]) => (left < right ? -1 : 1));
+  const canonical = JSON.stringify([type, host, programs, fields]);
+  return createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
 /** Shells and interpreters in `after` that `before` did not have (spec §5.2). */

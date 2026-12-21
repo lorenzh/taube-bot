@@ -2,6 +2,7 @@ import { AuditActor } from '@taube-bot/audit/contracts';
 import type { AgentId, VaultEntryId } from '@taube-bot/shared/contracts';
 import type { AgentVaultEntry, SecretFieldStatus, VaultEntry } from '@taube-bot/vault/contracts';
 import type { VaultEntryRow, VaultSecretFieldRow } from '@taube-bot/vault/server-data';
+import { rulesHashOf } from './rules';
 import type { VaultDependencies } from './vault-dependencies';
 
 type ViewDependencies = Pick<VaultDependencies, 'repository' | 'cipher'>;
@@ -46,6 +47,7 @@ function toView(
     createdBy: AuditActor.parse(row.createdBy),
     orphaned: row.orphaned,
     keyLost: fields.some(({ keyLost }) => keyLost),
+    rulesHash: rulesHashOf(row),
     assignedTo: [...assignedTo],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

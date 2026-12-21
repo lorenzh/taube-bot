@@ -105,6 +105,8 @@ export const de = {
         'Dieser Wert wurde mit einem verlorenen Vault-Schlüssel gespeichert. Bitte neu setzen.',
       'key-missing': 'Der Vault-Schlüssel fehlt auf dem Server. Der Vault ist nicht verfügbar.',
       'decrypt-failed': 'Ein gespeicherter Wert ließ sich nicht entschlüsseln. Bitte neu setzen.',
+      'rules-changed':
+        'Der Agent hat Typ, Host, Programme oder offene Felder geändert. Bitte prüfe sie und setze den Wert erneut.',
       'rules-locked': 'Host, Typ und Programme änderst nach dem Setzen nur du.',
       'interpreter-not-allowed': 'Nur du kannst eine Shell oder einen Interpreter erlauben.',
       'interpreter-needs-confirmation':

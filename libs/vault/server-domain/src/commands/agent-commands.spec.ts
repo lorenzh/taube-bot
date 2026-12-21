@@ -15,6 +15,7 @@ import {
   RESEARCH,
   turnOf,
   type TestVault,
+  setValuesAsApp,
 } from '../testing';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -93,7 +94,7 @@ describe('agent commands', () => {
 
   it('§5: an agent cannot change the host of an entry whose value is set', () => {
     const entry = requested();
-    t.vault.user.setValues(entry.id, { values: { pat: CANARY } });
+    setValuesAsApp(t.vault, entry.id, { pat: CANARY });
 
     expect(t.vault.agent.update(research, 'github', { host: 'attacker.example' })).toEqual(
       err(VAULT_ERROR.rulesLocked),
@@ -134,7 +135,7 @@ describe('agent commands', () => {
 
   it('§5.2: an agent sees whether a value is set, never the value', () => {
     const entry = requested();
-    t.vault.user.setValues(entry.id, { values: { pat: CANARY } });
+    setValuesAsApp(t.vault, entry.id, { pat: CANARY });
 
     const seen = [t.vault.agent.list(research), t.vault.agent.get(research, 'github')];
 
@@ -186,10 +187,63 @@ describe('agent commands', () => {
     expect(t.vault.user.assign(extra.value.id, RESEARCH)).toEqual(err(VAULT_ERROR.entryLimit));
   });
 
-  it('§5.2: a taken name is refused and leaves no audit event', () => {
-    t.vault.user.create(githubEntry());
+  it('§5.2: names are unique across all agents; a taken name is refused and audited', () => {
+    const taken = t.vault.user.create(githubEntry());
+    if (!taken.ok) throw new Error(taken.code);
 
     expect(t.vault.agent.create(research, request())).toEqual(err(VAULT_ERROR.nameTaken));
-    expect(events().map(({ type }) => type)).toEqual(['created']);
+    expect(events().at(-1)).toMatchObject({
+      type: 'refused',
+      actor: RESEARCH,
+      vaultEntryId: taken.value.id,
+      payload: { command: 'create', name: 'github', reason: 'vault.name-taken' },
+    });
+  });
+
+  it('§5.2: once one of two values is sealed, the agent cannot change the rules', () => {
+    const entry = requested({ secretFields: ['pat', 'otp'] });
+    setValuesAsApp(t.vault, entry.id, { pat: CANARY });
+
+    expect(t.vault.agent.update(research, 'github', { host: 'evil.example' })).toEqual(
+      err(VAULT_ERROR.rulesLocked),
+    );
+    expect(t.vault.user.get(entry.id)).toMatchObject({ value: { state: 'requested' } });
+  });
+
+  it('§6: refused agent requests leave a refused event with the reason', () => {
+    const entry = requested();
+    setValuesAsApp(t.vault, entry.id, { pat: CANARY });
+
+    t.vault.agent.get(mail, 'github');
+    t.vault.agent.update(research, 'github', { programs: ['curl'] });
+    t.vault.agent.create(research, request({ name: 'shell', programs: ['bash'] }));
+    t.vault.agent.get(mail, 'no-such-entry');
+
+    expect(events().filter(({ type }) => type === 'refused')).toMatchObject([
+      {
+        actor: MAIL,
+        vaultEntryId: entry.id,
+        payload: { command: 'get', reason: 'vault.not-found' },
+      },
+      { actor: RESEARCH, payload: { command: 'update', reason: 'vault.rules-locked' } },
+      {
+        actor: RESEARCH,
+        vaultEntryId: null,
+        payload: { command: 'create', name: 'shell', reason: 'vault.interpreter-not-allowed' },
+      },
+    ]);
+  });
+
+  it('§9.1: an agent deleted while its call comes in gets no entry and no assignment', () => {
+    requested();
+    t.vault.onAgentDeleted(RESEARCH);
+    t.agents.delete(RESEARCH);
+
+    expect(t.vault.agent.create(research, request({ name: 'late' }))).toEqual(
+      err(VAULT_ERROR.agentNotFound),
+    );
+    expect(t.vault.agent.get(research, 'github')).toEqual(err(VAULT_ERROR.agentNotFound));
+    expect(t.vault.agent.list(research)).toEqual([]);
+    expect(t.vault.user.list().flatMap(({ assignedTo }) => assignedTo)).toEqual([]);
   });
 });

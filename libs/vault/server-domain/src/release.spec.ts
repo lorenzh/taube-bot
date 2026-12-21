@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { err, type VaultEntryId } from '@taube-bot/shared/contracts';
 import { VAULT_ERROR } from '@taube-bot/vault/contracts';
-import { CANARY, createTestVault, githubEntry, MAIL, RESEARCH, type TestVault } from './testing';
+import {
+  CANARY,
+  createTestVault,
+  githubEntry,
+  MAIL,
+  RESEARCH,
+  setValuesAsApp,
+  type TestVault,
+} from './testing';
 
 const GH_PAT = [{ entry: 'github', field: 'pat' }];
 
@@ -17,7 +25,7 @@ beforeEach(() => {
 });
 
 const setBoth = (vault = t.vault) =>
-  vault.user.setValues(id, { values: { pat: CANARY, otp: 'synthetic-otp' } });
+  setValuesAsApp(vault, id, { pat: CANARY, otp: 'synthetic-otp' });
 
 describe('release', () => {
   it('§5.3: gives vault run the value with the program list and output mode', () => {
@@ -33,7 +41,7 @@ describe('release', () => {
   });
 
   it('§5: a requested entry answers value-missing', () => {
-    t.vault.user.setValues(id, { values: { pat: CANARY } });
+    setValuesAsApp(t.vault, id, { pat: CANARY });
 
     expect(t.vault.release(RESEARCH, GH_PAT)).toEqual(err(VAULT_ERROR.valueMissing));
   });

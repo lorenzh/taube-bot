@@ -29,9 +29,13 @@ function send(method: string, path: string, body?: unknown, guard = allowAll) {
   return createVaultRoutes({ vault: t.vault.user, guard }).request(path, init);
 }
 
-async function createdId(): Promise<string> {
+async function created(): Promise<VaultEntry> {
   const response = await send('POST', '/', githubEntry());
-  return VaultEntry.parse(await response.json()).id;
+  return VaultEntry.parse(await response.json());
+}
+
+async function createdId(): Promise<string> {
+  return (await created()).id;
 }
 
 describe('/api/vault', () => {
@@ -49,9 +53,9 @@ describe('/api/vault', () => {
   });
 
   it('§5.1 rule 4: values can be set but no answer ever carries one', async () => {
-    const id = await createdId();
+    const { id, rulesHash } = await created();
 
-    const set = await send('PUT', `/${id}/values`, { values: { pat: CANARY } });
+    const set = await send('PUT', `/${id}/values`, { rulesHash, values: { pat: CANARY } });
     const answers = [
       await set.text(),
       await (await send('GET', '/')).text(),
@@ -78,6 +82,16 @@ describe('/api/vault', () => {
     });
     expect((await send('DELETE', `/${id}`)).status).toBe(204);
     expect(await (await send('GET', `/${id}`)).json()).toEqual({ code: 'vault.not-found' });
+  });
+
+  it('§5.2: setting a value under rules that changed since the app read them is a conflict', async () => {
+    const { id, rulesHash } = await created();
+    await send('PATCH', `/${id}`, { host: 'api.github.com' });
+
+    const response = await send('PUT', `/${id}/values`, { rulesHash, values: { pat: CANARY } });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'vault.rules-changed' });
   });
 
   it('answers a refused change with its code', async () => {

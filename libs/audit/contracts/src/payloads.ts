@@ -65,6 +65,16 @@ const VaultQuery = z.discriminatedUnion('command', [
 ]);
 export type VaultQuery = z.infer<typeof VaultQuery>;
 
+/**
+ * A refused `ta vault` request of an agent (spec §6): the command, the entry name the agent
+ * gave and the vault's error code. Agent requests never carry a secret value.
+ */
+export const RefusedPayload = z.strictObject({
+  command: z.enum(['get', 'create', 'update']),
+  name: Name,
+  reason: Name,
+});
+
 export const QueriedPayload = z.strictObject({
   turnId: Name,
   queries: z.array(VaultQuery).min(1).max(AUDIT_LIMITS.listItems),

@@ -11,6 +11,7 @@ Schemas, limits and error codes of the audit (spec §6): append-only events with
 - `AUDIT_EVENT_TYPE`, `AuditEventType`, `USER_ACTOR`: event types and the only actor that is not an agent.
 - `AuditListQuery`, `AuditPage`, `AUDIT_PAGE_SIZE`: query and page of `GET /api/audit`.
 - `AuditedVaultRules`, `VaultRunId`, `VaultQuery`: payload parts that the vault domain fills.
+- Event type `refused`: a `ta vault get/create/update` of an agent that the vault refused, with command, entry name and reason.
 - `AUDIT_LIMITS`, `COMMAND_TOO_LONG`: size caps; an event over a cap is refused whole.
 - `AUDIT_ERROR`, `AuditErrorCode`: error catalog.
 

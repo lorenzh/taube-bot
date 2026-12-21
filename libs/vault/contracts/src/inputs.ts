@@ -7,6 +7,7 @@ import {
   OpenFields,
   OutputMode,
   Programs,
+  RulesHash,
   SecretFieldNames,
   SecretValue,
   VaultEntryType,
@@ -19,7 +20,7 @@ const hasDistinctFieldNames = ({
 }: {
   openFields: OpenFields;
   secretFields: readonly string[];
-}) => secretFields.every((name) => !(name in openFields));
+}) => secretFields.every((name) => !Object.hasOwn(openFields, name));
 
 const DISTINCT_FIELDS = {
   message: 'open and secret fields need distinct names',
@@ -90,6 +91,11 @@ export type UserUpdateEntryInput = z.infer<typeof UserUpdateEntryInput>;
 
 /** `PUT /api/vault/:id/values`: the user sets or replaces secret values (spec §5.1 rule 3, 4). */
 export const SetValuesInput = z.strictObject({
+  /**
+   * `rulesHash` of the entry as the app showed it. A value is sealed only under the type,
+   * host, programs and open fields the user saw; any change since then is `vault.rules-changed`.
+   */
+  rulesHash: RulesHash,
   values: z
     .record(FieldName, SecretValue)
     .refine((values) => hasChange(values), 'no value')

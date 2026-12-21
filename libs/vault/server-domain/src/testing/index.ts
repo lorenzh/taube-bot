@@ -9,7 +9,7 @@ import {
 } from '@taube-bot/audit/server-domain';
 import { openMemoryDatabase, type Database } from '@taube-bot/platform/db';
 import { createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
-import { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
+import { AgentId, TaubeSessionId, type VaultEntryId } from '@taube-bot/shared/contracts';
 import type { UserCreateEntryInput } from '@taube-bot/vault/contracts';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { join } from 'node:path';
@@ -92,4 +92,14 @@ export function databaseContains(db: Database, text: string): boolean {
 function cellContains(value: unknown, needle: Buffer): boolean {
   if (value instanceof Uint8Array) return Buffer.from(value).includes(needle);
   return typeof value === 'string' && value.includes(needle.toString('utf8'));
+}
+
+/** Sets values as the app does: with the `rulesHash` of the entry it just read. */
+export function setValuesAsApp(
+  vault: VaultService,
+  id: VaultEntryId,
+  values: Record<string, string>,
+): ReturnType<VaultService['user']['setValues']> {
+  const entry = vault.user.get(id);
+  return entry.ok ? vault.user.setValues(id, { rulesHash: entry.value.rulesHash, values }) : entry;
 }

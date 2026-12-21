@@ -64,10 +64,14 @@ export const SecretFieldNames = z
   .max(VAULT_LIMITS.secretFields)
   .refine(isUnique, 'secret fields must be unique');
 
-/** A secret value as the user types it in the app; never empty. */
+/** A UTF-16 surrogate without its pair; `u` mode matches only unpaired ones. */
+const LONE_SURROGATE = /\p{Cs}/u;
+
+/** A secret value as the user types it in the app; never empty, always well-formed Unicode. */
 export const SecretValue = z
   .string()
   .min(1)
+  .refine((value) => !LONE_SURROGATE.test(value), 'value is not well-formed Unicode')
   .refine((value) => utf8Length(value) <= VAULT_LIMITS.secretValueBytes, 'value too large');
 
 /** Host, type and programs (spec §5.2): what `vault run` checks. */
@@ -77,6 +81,9 @@ export const VaultRules = z.strictObject({
   programs: Programs,
 });
 export type VaultRules = z.infer<typeof VaultRules>;
+
+/** SHA-256 (hex) of type, host, programs and open fields of an entry. */
+export const RulesHash = z.string().regex(/^[0-9a-f]{64}$/);
 
 /** A secret field as anybody sees it: whether it holds a value, never the value (spec §5.1). */
 export const SecretFieldStatus = z.strictObject({
@@ -104,6 +111,8 @@ export const VaultEntry = z.strictObject({
   orphaned: z.boolean(),
   /** At least one value was sealed with a lost vault key; the app lists such entries (§5.4). */
   keyLost: z.boolean(),
+  /** Sent back with `PUT …/values`, so a value is sealed only under the rules the user saw. */
+  rulesHash: RulesHash,
   assignedTo: z.array(AgentId),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -114,6 +123,7 @@ export type VaultEntry = z.infer<typeof VaultEntry>;
 export const AgentVaultEntry = VaultEntry.omit({
   createdBy: true,
   orphaned: true,
+  rulesHash: true,
   assignedTo: true,
   createdAt: true,
   updatedAt: true,

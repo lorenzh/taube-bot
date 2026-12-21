@@ -8,6 +8,7 @@ export {
   OutputMode,
   ProgramName,
   Programs,
+  RulesHash,
   SecretFieldNames,
   SecretFieldStatus,
   SecretValue,

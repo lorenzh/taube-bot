@@ -47,6 +47,12 @@ describe('AgentCreateEntryInput', () => {
     expect(AgentCreateEntryInput.safeParse(request).success).toBe(false);
   });
 
+  it('§5.2: a secret field may be called constructor when no open field is', () => {
+    expect(
+      AgentCreateEntryInput.safeParse({ ...REQUEST, secretFields: ['constructor'] }).success,
+    ).toBe(true);
+  });
+
   it('§6: an open and a secret field cannot share a name', () => {
     const request = { ...REQUEST, openFields: { pat: 'visible' } };
 
@@ -61,10 +67,26 @@ describe('UserUpdateEntryInput', () => {
 });
 
 describe('SetValuesInput', () => {
+  const rulesHash = 'a'.repeat(64);
+
+  it('§5.2: needs the rules hash the app showed', () => {
+    expect(SetValuesInput.safeParse({ values: { pat: 'synthetic' } }).success).toBe(false);
+    expect(SetValuesInput.safeParse({ rulesHash, values: { pat: 'synthetic' } }).success).toBe(
+      true,
+    );
+  });
+
+  it('§5.2: refuses a value with a lone surrogate instead of replacing it', () => {
+    expect(SetValuesInput.safeParse({ rulesHash, values: { pat: 'token\uD800' } }).success).toBe(
+      false,
+    );
+    expect(SetValuesInput.safeParse({ rulesHash, values: { pat: 'token-🔑' } }).success).toBe(true);
+  });
+
   it('§5.2: refuses a value over 64 KiB whole', () => {
     const values = { pat: 'x'.repeat(VAULT_LIMITS.secretValueBytes + 1) };
 
-    expect(SetValuesInput.safeParse({ values }).success).toBe(false);
+    expect(SetValuesInput.safeParse({ rulesHash, values }).success).toBe(false);
   });
 });
 

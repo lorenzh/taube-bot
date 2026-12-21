@@ -17,6 +17,11 @@ export const VAULT_ERROR = {
   keyMissing: 'vault.key-missing',
   /** A stored value does not decrypt: it was changed or belongs to another entry or field. */
   decryptFailed: 'vault.decrypt-failed',
+  /**
+   * The rules or open fields changed after the app showed them; the user reviews them again
+   * before a value is sealed under them.
+   */
+  rulesChanged: 'vault.rules-changed',
   /** After a value was set, only the user changes host, type, programs and open fields (E17). */
   rulesLocked: 'vault.rules-locked',
   /** Only the user adds a shell or interpreter to the program list (spec §5.2). */

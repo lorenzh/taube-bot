@@ -41,7 +41,10 @@ export interface VaultUserCommands {
 /** What the agent API calls for `ta vault …` (spec §4.2); every call names the agent's turn. */
 export interface VaultAgentCommands {
   list(turn: TurnKey): AgentVaultEntry[];
-  get(turn: TurnKey, name: string): Result<AgentVaultEntry, NotFound>;
+  get(
+    turn: TurnKey,
+    name: string,
+  ): Result<AgentVaultEntry, NotFound | typeof VAULT_ERROR.agentNotFound>;
   create(turn: TurnKey, input: AgentCreateEntryInput): Result<AgentVaultEntry, VaultErrorCode>;
   update(
     turn: TurnKey,
@@ -53,7 +56,10 @@ export interface VaultAgentCommands {
 export interface VaultService {
   readonly user: VaultUserCommands;
   readonly agent: VaultAgentCommands;
-  /** For `vault run` (T72) only: decrypts the named values of an assigned, set entry. */
+  /**
+   * For `vault run` (T72) only: decrypts the named values of an assigned, set entry. Call it
+   * immediately before `exec`, so the assignment is checked at that moment.
+   */
   release(agentId: AgentId, refs: readonly SecretRef[]): Result<ReleasedSecret[], ReleaseError>;
   /** Register with the agents domain's `onDelete` (spec §9.1). */
   onAgentDeleted(agentId: AgentId): void;

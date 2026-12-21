@@ -133,3 +133,26 @@ export function deletedEvent(row: VaultEntryRow): EventOf<'deleted'> {
     payload: { name: row.name },
   };
 }
+
+/** What an agent asked for and why the vault refused it. */
+export interface Refusal {
+  readonly command: 'get' | 'create' | 'update';
+  /** The entry name the agent gave. */
+  readonly name: string;
+  /** The entry the name belongs to, if any. */
+  readonly entryId: VaultEntryRow['id'] | null;
+  readonly reason: string;
+}
+
+export function refusedEvent(by: VaultActor, refusal: Refusal): EventOf<'refused'> {
+  const { command, name, entryId, reason } = refusal;
+  return {
+    actor: by.actor,
+    agentId: actingAgent(by),
+    vaultEntryId: entryId,
+    taubeSessionId: by.taubeSessionId,
+    link: null,
+    type: AUDIT_EVENT_TYPE.refused,
+    payload: { command, name, reason },
+  };
+}

@@ -35,6 +35,8 @@ export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
   const queue = openQueue({ db, clock });
   const audit = openAuditLog({ db, clock });
   const vault = startVault({ db, clock, logger, audit, secretsDir, guard });
+  // The vault's hook runs last: after it nothing is awaited before the agent's record goes,
+  // so no agent request can slip in and get a new assignment (spec §9.1).
   const deletionHooks = [queue.onAgentDeleted, vault.onAgentDeleted];
   const realtime = startRealtime({ engine: auth.engine, clock, logger, publicOrigin });
   const routes = {

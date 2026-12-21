@@ -22,6 +22,7 @@ const STATUS = {
   [VAULT_ERROR.keyLost]: CONFLICT,
   [VAULT_ERROR.keyMissing]: UNAVAILABLE,
   [VAULT_ERROR.decryptFailed]: INTERNAL_ERROR,
+  [VAULT_ERROR.rulesChanged]: CONFLICT,
   [VAULT_ERROR.rulesLocked]: FORBIDDEN,
   [VAULT_ERROR.interpreterNotAllowed]: FORBIDDEN,
   [VAULT_ERROR.interpreterNeedsConfirmation]: BAD_REQUEST,

@@ -103,6 +103,8 @@ export const en: Messages<typeof de> = {
       'key-lost': 'This value was saved with a vault key that is gone. Please set it again.',
       'key-missing': 'The vault key is missing on the server. The vault is unavailable.',
       'decrypt-failed': 'A stored value could not be decrypted. Please set it again.',
+      'rules-changed':
+        'The agent changed type, host, programs or open fields. Please review them and set the value again.',
       'rules-locked': 'Only you can change host, type and programs once a value is set.',
       'interpreter-not-allowed': 'Only you can allow a shell or interpreter.',
       'interpreter-needs-confirmation':

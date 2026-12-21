@@ -61,6 +61,11 @@ function releaseOne(
  * key. The first failing reference fails the whole call. Program list, blocklist, audit and
  * the launcher's `exec` belong to `vault run` (T72); the values must go nowhere but into the
  * started process's environment or stdin (spec §5.1 rule 5).
+ *
+ * Contract for the caller: call `release` immediately before the launcher's `exec`, after
+ * every other check and with nothing awaited in between, and drop the values right after.
+ * A value released earlier can outlive a revoke, a rejection or a new value. The assignment
+ * is checked here, at release time, so a revoke takes effect for the next run.
  */
 export function releaseSecrets(
   deps: VaultDependencies,

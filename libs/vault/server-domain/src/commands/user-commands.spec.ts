@@ -2,7 +2,16 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import type { AuditEvent } from '@taube-bot/audit/contracts';
 import { err, type VaultEntryId } from '@taube-bot/shared/contracts';
 import { VAULT_ERROR, type VaultEntry } from '@taube-bot/vault/contracts';
-import { CANARY, createTestVault, databaseContains, githubEntry, type TestVault } from '../testing';
+import {
+  CANARY,
+  createTestVault,
+  databaseContains,
+  githubEntry,
+  RESEARCH,
+  setValuesAsApp,
+  turnOf,
+  type TestVault,
+} from '../testing';
 
 let t: TestVault;
 
@@ -26,7 +35,7 @@ function events(): AuditEvent[] {
 const types = () => events().map(({ type }) => type);
 
 function setPat(id: VaultEntryId, value = CANARY) {
-  return t.vault.user.setValues(id, { values: { pat: value } });
+  return setValuesAsApp(t.vault, id, { pat: value });
 }
 
 describe('user commands', () => {
@@ -50,10 +59,10 @@ describe('user commands', () => {
   it('§5.2: setting every secret value makes the entry set', () => {
     const entry = created({ secretFields: ['pat', 'otp'] });
 
-    expect(t.vault.user.setValues(entry.id, { values: { pat: CANARY } })).toMatchObject({
+    expect(setValuesAsApp(t.vault, entry.id, { pat: CANARY })).toMatchObject({
       value: { state: 'requested' },
     });
-    expect(t.vault.user.setValues(entry.id, { values: { otp: 'synthetic-otp' } })).toMatchObject({
+    expect(setValuesAsApp(t.vault, entry.id, { otp: 'synthetic-otp' })).toMatchObject({
       value: { state: 'set', secretFields: [{ isSet: true }, { isSet: true }] },
     });
   });
@@ -82,7 +91,7 @@ describe('user commands', () => {
   it('§5.1 rule 3: a value for a field that is not secret is refused, and nothing is stored', () => {
     const entry = created();
 
-    const result = t.vault.user.setValues(entry.id, { values: { pat: CANARY, user: CANARY } });
+    const result = setValuesAsApp(t.vault, entry.id, { pat: CANARY, user: CANARY });
 
     expect(result).toEqual(err(VAULT_ERROR.fieldNotFound));
     expect(databaseContains(t.db, CANARY)).toBe(false);
@@ -188,5 +197,35 @@ describe('user commands', () => {
     expect(t.vault.user.get(entry.id)).toEqual(err(VAULT_ERROR.notFound));
     expect(sealedRows()).toEqual([]);
     expect(types()).toEqual(['created', 'value-set', 'deleted']);
+  });
+
+  it('§5.2: no value is sealed under rules the agent changed after the app showed them', () => {
+    const turn = turnOf(RESEARCH);
+    const { outputMode: _mode, confirmInterpreters: _confirm, ...request } = githubEntry();
+    const requested = t.vault.agent.create(turn, request);
+    if (!requested.ok) throw new Error(requested.code);
+    const shown = t.vault.user.get(requested.value.id);
+    if (!shown.ok) throw new Error(shown.code);
+
+    t.vault.agent.update(turn, 'github', { host: 'evil.example', programs: ['curl'] });
+    const result = t.vault.user.setValues(shown.value.id, {
+      rulesHash: shown.value.rulesHash,
+      values: { pat: CANARY },
+    });
+
+    expect(result).toEqual(err(VAULT_ERROR.rulesChanged));
+    expect(t.vault.user.get(shown.value.id)).toMatchObject({
+      value: { state: 'requested', secretFields: [{ isSet: false }] },
+    });
+  });
+
+  it('§5.2: a secret field may be called constructor', () => {
+    const entry = created({ secretFields: ['constructor'], openFields: {} });
+
+    expect(t.vault.user.update(entry.id, { openFields: { user: 'synthetic-user' } })).toMatchObject(
+      {
+        ok: true,
+      },
+    );
   });
 });
