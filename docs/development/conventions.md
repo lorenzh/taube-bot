@@ -29,6 +29,10 @@ These rules apply to the app, the server and every library. `bun run check` enfo
 - Helpers go into `util` libraries or helper files next to the code that uses them.
 - Comments only for what the code cannot say: a reason, a constraint, a link to the design.
 
+## Robustness
+
+- Before you propose a change, and when you review one, work through the [robustness checklist](robustness.md). Write a test for each point that applies and state why in the PR for each that does not; reviewers probe every point.
+
 ## Structure
 
 - New code goes into a library under `libs/<domain>/…`, `libs/platform/…` or `libs/shared/…`, not into an app. Apps only wire routes, layout and startup.
@@ -54,9 +58,9 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 2. In `project.json` set `name` to `<domain>-<type>` (`shared-<name>`, `platform-<name>`), fix `sourceRoot` and the paths in the targets, and set the three tags. Every library has the targets `lint` (inferred), `typecheck` and `test`. TypeScript libraries test with `bun test`; Angular libraries with Vitest like `apps/web`.
 3. `tsconfig.lib.json` type-checks the library code with neither DOM nor Bun types, so code for `platform:shared` cannot use either; `tsconfig.json` adds Bun types for the tests and lets Bun resolve the path aliases. A `platform:web` library adds `"dom"` to `lib`; a `platform:server` library may use Bun types in `tsconfig.lib.json` as well (`libs/platform/server-kit` does, for `setTimeout`).
 4. Add the path alias to `tsconfig.base.json`: `"@taube-bot/<domain>/<type>": ["./libs/<domain>/<type>/src/index.ts"]`. Export the public API from `src/index.ts` only.
-5. Add a row to the repository map in [Architecture](architecture.md#repository-map) with path, status `exists`, tags and content. A new dependency between domains also needs a row in its dependency table and in `DOMAIN_DEPENDENCIES` of `tag-scheme.mjs`.
+5. The repository map in [Architecture](architecture.md#repository-map) has one row per domain or group (`libs/runtime/*`), so a library inside a listed group needs no edit there. A new domain adds one row; a new dependency between domains also needs a row in its dependency table and in `DOMAIN_DEPENDENCIES` of `tag-scheme.mjs`.
 6. Add a `README.md` to the library folder with the headings Purpose, Public API and Tests, as [the template](lib-readme-template.md) shows. A new lib ships with its README; `bun nx test workspace-rules` fails for a lib without one.
-7. Run `bun run check` and `bun run test`; `bun nx test workspace-rules` names any project that breaks the scheme or is missing from the map or lacks its README.
+7. Run `bun run check` and `bun run test`; `bun nx test workspace-rules` names any project that breaks the scheme, matches no row of the map or lacks its README.
 
 ### Results and errors
 

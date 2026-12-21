@@ -31,15 +31,16 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 
 ## External References
 
-| Need                                                              | File                               |
-| ----------------------------------------------------------------- | ---------------------------------- |
-| Development guide, commands, CI                                   | `docs/development/README.md`       |
-| Services, rights, container lifecycle, repo map, dependency rules | `docs/development/architecture.md` |
-| Tools and libraries, installed and planned                        | `docs/development/tech-stack.md`   |
-| Code, Angular, server, UI, time and format rules                  | `docs/development/conventions.md`  |
-| Test levels, which tests to write, E2E                            | `docs/development/testing.md`      |
-| Contributing, PR rules                                            | `CONTRIBUTING.md`                  |
-| Security policy                                                   | `SECURITY.md`                      |
+| Need                                                                                | File                               |
+| ----------------------------------------------------------------------------------- | ---------------------------------- |
+| Development guide, commands, CI                                                     | `docs/development/README.md`       |
+| Services, rights, container lifecycle, repo map, dependency rules                   | `docs/development/architecture.md` |
+| Tools and libraries, installed and planned                                          | `docs/development/tech-stack.md`   |
+| Code, Angular, server, UI, time and format rules                                    | `docs/development/conventions.md`  |
+| Test levels, which tests to write, E2E                                              | `docs/development/testing.md`      |
+| Robustness checklist (limits, abort, races, failures, fakes, secrets, docs, README) | `docs/development/robustness.md`   |
+| Contributing, PR rules                                                              | `CONTRIBUTING.md`                  |
+| Security policy                                                                     | `SECURITY.md`                      |
 
 ## Structure
 
@@ -57,7 +58,7 @@ E2E starts the server and the app itself. On a machine with a preinstalled Chrom
 | `tools/deploy-checks`            | Static checks of `docker-compose.yml` and the Dockerfiles (rights, networks, pinned images)                                                                                                                                                                                                                                                                                                   |
 | `images/{server,launcher,agent}` | Dockerfiles; `docker-compose.yml` runs server and launcher and builds the agent image; host setup in `docs/host-setup.md`                                                                                                                                                                                                                                                                     |
 
-Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app's scope), `type:` (library type, `app`, `e2e`, `tool`) and `platform:` (`web`, `server`, `shared`). `@nx/enforce-module-boundaries` builds its rules from `tools/workspace-rules/src/tag-scheme.mjs`: web and server never import each other, a domain imports another only through its `contracts` or `server-domain` and only along the table in `docs/development/architecture.md`. Add a library as `docs/development/conventions.md` ("Add a library") says: tags, path alias `@taube-bot/<path below libs>`, and a row in the repository map; `bun nx test workspace-rules` fails otherwise.
+Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app's scope), `type:` (library type, `app`, `e2e`, `tool`) and `platform:` (`web`, `server`, `shared`). `@nx/enforce-module-boundaries` builds its rules from `tools/workspace-rules/src/tag-scheme.mjs`: web and server never import each other, a domain imports another only through its `contracts` or `server-domain` and only along the table in `docs/development/architecture.md`. Add a library as `docs/development/conventions.md` ("Add a library") says: tags, path alias `@taube-bot/<path below libs>`, and a README; a new domain also gets a row in the repository map; `bun nx test workspace-rules` fails otherwise.
 
 ## Key Conventions
 
@@ -69,15 +70,16 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 - Server: routes stay thin (validate, call, answer); logic lives in domain code without HTTP or SQL.
 - Times are UTC in the API and DB; format dates and numbers only through the format functions of `@taube-bot/shared/util` (`formatDate`, `formatTime`, `formatDateTime`, `formatNumber`, `formatRelative`); lint forbids direct calls elsewhere.
 - UI: a choice from fixed values is a row with the current value and an arrow (e.g. `System ›`) that opens a bottom sheet. No dropdowns, no segmented controls. Checkboxes or switches only for on/off.
+- Implementation and reviews: work through `docs/development/robustness.md`. For each point that applies, write a test; for each that does not, say why in the PR. Reviewers probe every point.
 - Tests: write the test first. Test only scenarios that can happen; no tests for impossible inputs and no defensive code for them. Coverage is reported, never a gate.
 - Chrome only: E2E runs desktop Chrome and a Pixel 7 viewport. No Firefox or Safari projects.
 - Use synthetic data in tests, fixtures and screenshots.
 
 ## Docs
 
-- Name every new library in the repository map of `docs/development/architecture.md`, and every new dependency between domains in its dependency table, in the same change.
+- A new domain, app or tool gets one row in the repository map of `docs/development/architecture.md`, and every new dependency between domains one in its dependency table, in the same change; a new library inside a listed group needs no edit there.
 - A new library ships with its `README.md` (headings Purpose, Public API, Tests; template in `docs/development/lib-readme-template.md`), and a change to its public API updates it. `bun nx test workspace-rules` fails without it.
-- Keep `docs/` in step with the code: when a planned part becomes real, change its status there.
+- Keep `docs/` in step with the code: when a planned part becomes real, remove its `(planned)` mark or change its map row there.
 
 ## Not Set Up Yet
 

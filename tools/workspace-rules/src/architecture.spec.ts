@@ -6,6 +6,7 @@ import {
   missingProjects,
   readDomainDependencies,
   readRepositoryMap,
+  unmappedProjects,
 } from './architecture-doc';
 import { expectedAlias, tagProblem } from './tag-check';
 import { DOMAIN_DEPENDENCIES } from './tag-scheme.mjs';
@@ -16,35 +17,42 @@ const doc = readArchitectureDoc();
 const libraries = projects.filter(({ root }) => root.startsWith('libs/'));
 
 describe('§10.4: every Nx project is in the architecture map', () => {
-  it('names each project with its path, status exists and its tags', () => {
-    const rows = readRepositoryMap(doc);
-    const mismatches = projects.filter(
-      ({ root, tags }) =>
-        !rows.some(
-          (row) =>
-            row.path === root &&
-            row.status === 'exists' &&
-            [...row.tags].sort().join() === [...tags].sort().join(),
-        ),
-    );
+  it('covers each project with a row of status exists, by its path or its group', () => {
+    const rows = readRepositoryMap(doc).filter(({ status }) => status === 'exists');
 
-    expect(mismatches).toEqual([]);
+    expect(
+      unmappedProjects(
+        rows,
+        projects.map(({ root }) => root),
+      ),
+    ).toEqual([]);
   });
 
-  it('lists no path with status exists that is not an Nx project', () => {
+  it('lists no row with status exists that matches no Nx project', () => {
     const roots = projects.map(({ root }) => root);
 
     expect(missingProjects(readRepositoryMap(doc), roots)).toEqual([]);
   });
 
+  it('matches a group row only one level below its folder', () => {
+    const rows = [{ path: 'libs/chat/*', status: 'exists' }];
+
+    expect(
+      unmappedProjects(rows, ['libs/chat/contracts', 'libs/chat/a/b', 'libs/other/x']),
+    ).toEqual(['libs/chat/a/b', 'libs/other/x']);
+  });
+
   it('reports a map row with status exists that is not an Nx project', () => {
     const rows = [
-      { path: 'libs/chat/contracts', status: 'exists', tags: [] },
-      { path: 'libs/chat/util', status: 'planned', tags: [] },
-      { path: 'libs/chat/web-ui', status: 'exists', tags: [] },
+      { path: 'libs/chat/contracts', status: 'exists' },
+      { path: 'libs/chat/util', status: 'planned' },
+      { path: 'libs/chat/web-ui', status: 'exists' },
+      { path: 'libs/auth/*', status: 'exists' },
+      { path: 'libs/vault/*', status: 'exists' },
     ];
+    const roots = ['libs/chat/contracts', 'libs/auth/contracts'];
 
-    expect(missingProjects(rows, ['libs/chat/contracts'])).toEqual(['libs/chat/web-ui']);
+    expect(missingProjects(rows, roots)).toEqual(['libs/chat/web-ui', 'libs/vault/*']);
   });
 
   it('lists only folders with status folder that exist in the repository', () => {
@@ -55,9 +63,9 @@ describe('§10.4: every Nx project is in the architecture map', () => {
 
   it('reports a map row with status folder whose path does not exist', () => {
     const rows = [
-      { path: 'migrations/', status: 'folder', tags: [] },
-      { path: 'images/agent', status: 'folder', tags: [] },
-      { path: 'images/server', status: 'planned', tags: [] },
+      { path: 'migrations/', status: 'folder' },
+      { path: 'images/agent', status: 'folder' },
+      { path: 'images/server', status: 'planned' },
     ];
 
     expect(missingFolders(rows, (path) => path === 'migrations/')).toEqual(['images/agent']);

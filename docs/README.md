@@ -2,7 +2,7 @@
 
 Taube Bot is a self-hosted AI assistant for one user. It runs on a Linux host with Docker and drives coding agents through the [Taube](https://github.com/lorenzh/taube) CLI.
 
-Most of the system is still a design. Each document marks what exists in the repository today and what is planned.
+Most of the system is still a design. Sections and map rows of planned parts are marked `(planned)`; everything else exists in the repository.
 
 ## Development
 
@@ -13,6 +13,7 @@ Most of the system is still a design. Each document marks what exists in the rep
 | [Tech stack](development/tech-stack.md)     | Tools and libraries, why each one, what is installed and planned |
 | [Conventions](development/conventions.md)   | TypeScript, code structure, Angular, server, UI, time and format |
 | [Testing](development/testing.md)           | Test levels, which tests to write, E2E on Chrome                 |
+| [Robustness](development/robustness.md)     | Checklist of the defects that reviews found most often           |
 
 ## Operation
 

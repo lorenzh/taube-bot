@@ -1,9 +1,9 @@
 // Reads the tables of docs/development/architecture.md that the architecture test compares with the workspace.
 
 export interface MapRow {
+  /** An exact path, or `<folder>/*` for every project directly below the folder. */
   readonly path: string;
   readonly status: string;
-  readonly tags: readonly string[];
 }
 
 const CODE_SPAN = /`([^`]+)`/g;
@@ -28,13 +28,19 @@ function tableAfter(markdown: string, heading: string): string[][] {
 const codeSpans = (cell: string): string[] =>
   [...cell.matchAll(CODE_SPAN)].map((match) => match[1] ?? '');
 
-/** Repository map: one row per app, library or tool with path, status and tags. */
+/** Repository map: one row per app, tool, folder or group of libraries, with path and status. */
 export function readRepositoryMap(markdown: string): MapRow[] {
-  return tableAfter(markdown, '## Repository map').map(([path = '', status = '', tags = '']) => ({
+  return tableAfter(markdown, '## Repository map').map(([path = '', status = '']) => ({
     path: codeSpans(path)[0] ?? '',
     status,
-    tags: codeSpans(tags),
   }));
+}
+
+/** Whether a row names the project root, exactly or as `<folder>/*` one level below the folder. */
+export function rowCovers(rowPath: string, root: string): boolean {
+  if (!rowPath.endsWith('/*')) return rowPath === root;
+  const folder = rowPath.slice(0, -1);
+  return root.startsWith(folder) && !root.slice(folder.length).includes('/');
 }
 
 /** Dependency table: domain → domains it may depend on. */
@@ -47,10 +53,17 @@ export function readDomainDependencies(markdown: string): Record<string, string[
   );
 }
 
-/** Paths of rows with status `exists` that no Nx project has as its root. */
+/** Roots of Nx projects that no map row covers. */
+export function unmappedProjects(rows: readonly MapRow[], roots: readonly string[]): string[] {
+  return roots.filter((root) => !rows.some(({ path }) => rowCovers(path, root)));
+}
+
+/** Paths of rows with status `exists` that no Nx project root matches. */
 export function missingProjects(rows: readonly MapRow[], roots: readonly string[]): string[] {
   return rows
-    .filter(({ status, path }) => status === 'exists' && !roots.includes(path))
+    .filter(
+      ({ status, path }) => status === 'exists' && !roots.some((root) => rowCovers(path, root)),
+    )
     .map(({ path }) => path);
 }
 
