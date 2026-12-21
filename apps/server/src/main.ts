@@ -1,3 +1,5 @@
+import { createAuditRepository } from '@taube-bot/audit/server-data';
+import { createAuditLog } from '@taube-bot/audit/server-domain';
 import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/server-kit';
 import { createAgentApp } from './agent-app';
 import { createApp } from './app';
@@ -12,9 +14,12 @@ const { value } = config;
 const logger = createLogger({ level: value.logLevel, clock: systemClock, write: console.log });
 
 // Migrate before either listener takes a request (spec §10.4).
-const { migration } = startDatabase({ ...value, clock: systemClock });
+const { db, migration } = startDatabase({ ...value, clock: systemClock });
 if (migration.ok) {
   logger.info('database migrated', { ...migration.value });
+  // Spec §2.4 step 6: vault runs that the last stop cut off.
+  const audit = createAuditLog({ repository: createAuditRepository(db), clock: systemClock });
+  logger.info('audit runs marked interrupted', { count: audit.markInterruptedRuns().length });
 } else {
   const { code, migration: failed, cause, backupFile } = migration;
   logger.error('database migration failed', { code, migration: failed, cause, backupFile });

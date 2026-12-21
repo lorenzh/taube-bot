@@ -1,0 +1,17 @@
+{
+  "name": "audit-server-data",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/audit/server-data/src",
+  "tags": ["scope:audit", "type:server-data", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test --pass-with-no-tests",
+      "options": { "cwd": "libs/audit/server-data" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/audit/server-data/tsconfig.lib.json --noEmit && tsc -p libs/audit/server-data/tsconfig.json --noEmit"
+    }
+  }
+}

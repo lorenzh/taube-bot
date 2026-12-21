@@ -1,0 +1,16 @@
+{
+  "name": "audit-server-domain",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/audit/server-domain/src",
+  "tags": ["scope:audit", "type:server-domain", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/audit/server-domain" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/audit/server-domain/tsconfig.lib.json --noEmit && tsc -p libs/audit/server-domain/tsconfig.json --noEmit"
+    }
+  }
+}
