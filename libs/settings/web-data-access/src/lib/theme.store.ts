@@ -26,7 +26,11 @@ export class ThemeStore {
     inject(DestroyRef).onDestroy(() =>
       this.colorScheme.removeEventListener('change', onSchemeChange),
     );
-    effect(() => this.document.documentElement.classList.toggle(DARK_CLASS, this.dark()));
+    const themeColor = this.document.querySelector('meta[name="theme-color"]');
+    effect(() => {
+      this.document.documentElement.classList.toggle(DARK_CLASS, this.dark());
+      themeColor?.setAttribute('content', this.dark() ? '#0a0a0a' : '#ffffff');
+    });
   }
 
   setTheme(theme: Theme): void {

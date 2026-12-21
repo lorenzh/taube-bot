@@ -2,6 +2,7 @@ import { PushSettingsSection } from './push-settings';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
+  AppInstallStore,
   DeviceSettingsStore,
   LanguageStore,
   type Theme,
@@ -21,6 +22,7 @@ import {
   TIME_FORMATS,
   type TimeFormat,
 } from '@taube-bot/shared/contracts';
+import { HlmButton } from '@taube-bot/shared/helm/button';
 import { translateOptions } from '@taube-bot/shared/i18n';
 import { SelectRow } from '@taube-bot/shared/ui';
 import { formatDateTime, formatNumber, listTimeZones } from '@taube-bot/shared/util';
@@ -33,12 +35,12 @@ const EXAMPLE_NUMBER = 1234.5;
 // `translateOptions` takes keys relative to the scope `settings`, unlike the `transloco` pipe.
 
 /**
- * "This device" (spec §11.3): design, language and formats, and the chat options. Everything
- * here is stored in `localStorage` of this device only. Its texts are the scope `settings`.
+ * "This device" (spec §11.3): design, language and formats, and the chat options. Preferences
+ * are stored in `localStorage` of this device only. Its texts are the scope `settings`.
  */
 @Component({
   selector: 'ta-this-device-settings',
-  imports: [PushSettingsSection, SelectRow, SwitchRow, TranslocoPipe],
+  imports: [HlmButton, PushSettingsSection, SelectRow, SwitchRow, TranslocoPipe],
   providers: [provideSettingsTexts()],
   templateUrl: './this-device-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +52,7 @@ export class ThisDeviceSettings {
   private readonly formats = inject(FormatSettingsStore);
   private readonly now = new Date();
 
+  protected readonly appInstall = inject(AppInstallStore);
   protected readonly settings = this.device.settings;
   protected readonly themeOptions = translateOptions('theme', THEMES);
   protected readonly languageOptions = translateOptions('language', LANGUAGES);

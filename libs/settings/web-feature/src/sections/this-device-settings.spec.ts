@@ -46,6 +46,48 @@ describe('ThisDeviceSettings', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.remove());
   });
 
+  it('only prompts on a click and needs a fresh offer after dismissal', async () => {
+    const { fixture, row } = await render();
+    expect(row('App installieren')).toBeUndefined();
+
+    const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed', platform: '' });
+    const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt });
+    window.dispatchEvent(offer);
+    await fixture.whenStable();
+    expect(offer.defaultPrevented).toBe(true);
+    expect(prompt).not.toHaveBeenCalled();
+
+    const button = row('App installieren');
+    button?.click();
+    button?.click();
+    await fixture.whenStable();
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(row('App installieren')).toBeUndefined();
+
+    window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+    await fixture.whenStable();
+    expect(row('App installieren')).toBeDefined();
+    window.dispatchEvent(new Event('appinstalled'));
+    await fixture.whenStable();
+    expect(row('App installieren')).toBeUndefined();
+  });
+
+  it('reports a rejected prompt and clears the error on a fresh offer', async () => {
+    const { fixture, element, row } = await render();
+    const prompt = vi.fn().mockRejectedValue(new DOMException('Unavailable', 'NotAllowedError'));
+    window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+    await fixture.whenStable();
+    row('App installieren')?.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Installation konnte nicht gestartet werden.');
+    });
+    window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+    await fixture.whenStable();
+    expect(element.textContent).not.toContain('Installation konnte nicht gestartet werden.');
+    expect(row('App installieren')).toBeDefined();
+  });
+
   it('E75, §11.3: shows the settings of this device with their defaults, in German at first', async () => {
     const { element, row, toggle } = await render();
 

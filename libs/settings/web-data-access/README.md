@@ -6,6 +6,7 @@ Settings of this device in `localStorage` (spec §11.3): design, language, displ
 
 ## Public API
 
+- `AppInstallStore`: captures Chromium’s single-use installation offer at bootstrap. The device settings read `available` and `failed` and call `install()` on a click.
 - `DeviceSettingsStore`: signal `settings` (`DeviceSettings`, every field valid) and `update(change)`; a read API for other features, e.g. the chat reads `enterSends` and `toolCallsCollapsed` here.
 - `ThemeStore`, `LanguageStore`, `THEMES`, `Theme`: design and language, kept in step with `<html>`.
 - `DEVICE_SETTINGS_KEY` (`taube-bot.device.v1`): the storage key, versioned; change it together with `theme-init.js`.

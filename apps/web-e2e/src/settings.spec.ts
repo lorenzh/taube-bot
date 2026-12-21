@@ -38,12 +38,14 @@ test.describe('cold load', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByRole('button', { name: /^Design/ })).toContainText('Dunkel');
     await expect(html).toHaveClass(/\bdark\b/);
+    await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#0a0a0a');
 
     // Hold back the app bundle: what the page shows now comes from index.html alone.
     await page.route(APP_BUNDLE, (route) => route.abort());
     await page.reload();
 
     await expect(html).toHaveClass(/\bdark\b/);
+    await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#0a0a0a');
     await expect(page.locator('body')).toHaveCSS('background-color', DARK_BACKGROUND);
     await expect(page.locator('ta-root')).toBeEmpty();
 

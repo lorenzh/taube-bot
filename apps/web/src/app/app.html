@@ -6,9 +6,11 @@
       <h1 class="min-w-0 flex-1 text-lg font-semibold tracking-tight">
         <a
           routerLink="/"
-          class="focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-md outline-none focus-visible:ring-3"
-          >{{ 'app.title' | transloco }}</a
+          class="focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-2 rounded-md outline-none focus-visible:ring-3"
         >
+          <img src="/icons/taube-bot-192.png" alt="" width="32" height="32" class="rounded-lg" />
+          {{ 'app.title' | transloco }}
+        </a>
       </h1>
       @if (signedIn()) { @for (item of links; track item.path) {
       <a

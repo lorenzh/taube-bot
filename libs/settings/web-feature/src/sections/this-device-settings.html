@@ -5,6 +5,15 @@
     </h3>
     <p class="text-muted-foreground px-4 text-sm">{{ 'settings.device.hint' | transloco }}</p>
   </div>
+  @if (appInstall.available()) {
+  <button type="button" hlmBtn variant="outline" class="mx-4 h-11" (click)="appInstall.install()">
+    {{ 'settings.device.install' | transloco }}
+  </button>
+  } @else if (appInstall.failed()) {
+  <p role="alert" class="text-destructive px-4 text-sm">
+    {{ 'settings.device.installError' | transloco }}
+  </p>
+  }
   <div class="space-y-2">
     <h4 class="px-4 text-sm font-semibold">{{ 'settings.device.appearance' | transloco }}</h4>
     <div

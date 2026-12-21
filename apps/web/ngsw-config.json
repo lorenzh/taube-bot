@@ -4,7 +4,17 @@
     {
       "name": "shell",
       "installMode": "prefetch",
-      "resources": { "files": ["/index.html", "/favicon.ico", "/*.css", "/*.js", "/media/**"] }
+      "resources": {
+        "files": [
+          "/index.html",
+          "/favicon.ico",
+          "/manifest.webmanifest",
+          "/icons/**",
+          "/*.css",
+          "/*.js",
+          "/media/**"
+        ]
+      }
     }
   ],
   "navigationUrls": ["/**", "!/**/*.*", "!/api", "!/api/**", "!/ws", "!/ws/**"]

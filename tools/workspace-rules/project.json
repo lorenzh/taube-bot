@@ -22,6 +22,9 @@
         "{workspaceRoot}/apps/**/src/**/*.html",
         "{workspaceRoot}/apps/web/src/index.html",
         "{workspaceRoot}/apps/web/public/theme-init.js",
+        "{workspaceRoot}/apps/web/public/manifest.webmanifest",
+        "{workspaceRoot}/apps/web/public/icons/**",
+        "{workspaceRoot}/apps/web/ngsw-config.json",
         "{workspaceRoot}/docs/host-setup.md",
         {
           "externalDependencies": ["eslint", "nx", "@nx/eslint-plugin"]
