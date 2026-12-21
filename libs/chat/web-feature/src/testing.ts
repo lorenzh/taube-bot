@@ -1,3 +1,5 @@
+import { SubagentApi } from '@taube-bot/chat/web-data-access';
+import { of } from 'rxjs';
 // Helpers of the specs in this library; not exported from the index.
 import type { EnvironmentProviders, Provider } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -126,6 +128,7 @@ export function pageProviders(server: FakeServer) {
   const providers: (Provider | EnvironmentProviders)[] = [
     provideI18n(),
     provideRouter([]),
+    { provide: SubagentApi, useValue: { list: () => of([]) } },
     { provide: ChatApi, useValue: fakeApi(server) },
     { provide: ChatRealtime, useValue: { events$: stream.asObservable() } },
   ];

@@ -13,3 +13,4 @@ export { ChatStore } from './stores/chat.store';
 export type { ChatPhase, ChatStoreState, StreamedAnswer } from './stores/chat-store.state';
 export type { RetryTarget } from './stores/retry-target';
 export { ProposalApi } from './api/proposals';
+export { SubagentApi } from './api/subagents';

@@ -14,6 +14,9 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 ## Public API
 
 The Taube chat shows pending proposals as text. `GlobalEditor` lets the owner edit global instructions and setup directly in server settings.
+
+The chat menu opens the agent's sub-agent list with `?subagents=1`. A detail link uses `?subagent=<session-id>`. The main draft survives switching views.
+
 The app can provide `VAULT_REQUESTS` to show another feature's request cards in the thread. Their `agent` input names the open chat. The query parameter `request` locates and highlights the corresponding turn from an audit link.
 
 `chatRoutes`: `''` (agent list) and `agents/:id` (chat), both lazy `loadComponent`.

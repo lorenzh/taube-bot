@@ -17,6 +17,8 @@ No components, no texts.
 
 `ProposalApi` refreshes pending changes, sends explicit decisions and loads or saves global files.
 
+`SubagentApi` reads paginated lists, refreshes the visible detail, and requests a scoped stop. Unsubscribing cancels refreshes.
+
 `ChatApi`, `ChatRealtime`, `CHAT_SESSION` (the token the app fills with its session),
 `CHAT_SOCKET_FACTORY` (the token specs replace), `ChatStore`, `AgentListStore`, `CHAT_CLIENT_ERROR`
 and the types of rows, phases, streamed answers and retry targets.
