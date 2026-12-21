@@ -2,6 +2,8 @@
 // read `settings.heading`. Error texts live in the root translations.
 export const de = {
   heading: 'Einstellungen',
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Bereich',
     device: 'Dieses Gerät',

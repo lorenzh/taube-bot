@@ -1,6 +1,6 @@
 import { GlobalEditor } from '@taube-bot/chat/web-feature';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco';
 import { DeviceSettings, PasskeySettings } from '@taube-bot/auth/web-feature/settings';
 import { AreaTabs, type SettingsArea } from '@taube-bot/settings/web-ui';
@@ -25,6 +25,7 @@ const AREA_IDS: readonly AreaId[] = ['device', 'server'];
   imports: [
     AreaTabs,
     GlobalEditor,
+    RouterLink,
     DeviceSettings,
     PasskeySettings,
     ServerSettings,

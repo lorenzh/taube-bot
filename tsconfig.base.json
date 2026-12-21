@@ -29,6 +29,7 @@
       "@taube-bot/audit/server-data/testing": ["./libs/audit/server-data/src/testing/index.ts"],
       "@taube-bot/audit/server-domain": ["./libs/audit/server-domain/src/index.ts"],
       "@taube-bot/vault/contracts": ["./libs/vault/contracts/src/index.ts"],
+      "@taube-bot/vault/web-feature": ["./libs/vault/web-feature/src/index.ts"],
       "@taube-bot/vault/server-api": ["./libs/vault/server-api/src/index.ts"],
       "@taube-bot/vault/server-data": ["./libs/vault/server-data/src/index.ts"],
       "@taube-bot/vault/server-domain": ["./libs/vault/server-domain/src/index.ts"],

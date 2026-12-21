@@ -1,6 +1,16 @@
+import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { nxE2EPreset } from '@nx/playwright/preset';
 import { workspaceRoot } from '@nx/devkit';
+
+// A synthetic key only for Playwright. Never mount host credentials into the test server.
+const secrets = join(workspaceRoot, 'tmp/e2e-secrets');
+mkdirSync(secrets, { recursive: true, mode: 0o700 });
+const key = join(secrets, 'vault.key');
+if (!existsSync(key))
+  writeFileSync(key, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
 
 const isCI = !!process.env['CI'];
 const baseURL = process.env['BASE_URL'] ?? 'http://localhost:4200';
@@ -25,6 +35,7 @@ export default defineConfig({
       // the server over 127.0.0.1 (apps/web/proxy.conf.json): through `::1`, which a CI runner
       // may prefer for `localhost`, the peer would not be in the edge network, every test would
       // count as one client and the passkey rate limit would fail them.
+      env: { TAUBE_BOT_SECRETS: secrets },
       command: isCI
         ? 'TAUBE_BOT_DATA=$PWD/tmp/e2e-data EDGE_SUBNET=127.0.0.0/8 bun apps/server/src/main.ts'
         : 'bun nx run server:start',
