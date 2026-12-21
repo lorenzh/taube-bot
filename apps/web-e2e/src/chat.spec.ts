@@ -281,3 +281,22 @@ test('§11.1: a streamed answer grows while the turn runs, "Stopp" calls the sto
   await expect(page.getByTestId('aborted')).toHaveText('abgebrochen');
   await expect(page.getByTestId('stop')).toHaveCount(0);
 });
+
+test('§7: replying to a routine quotes its stored result in the chat', async ({ page }) => {
+  const agent = await newAgent(page, 'Morning');
+  const now = new Date().toISOString();
+  seedChat(agent.id, [
+    {
+      startedAt: now,
+      closed: true,
+      messages: [{ role: 'agent', kind: 'routine', createdAt: now, text: 'Daily report' }],
+    },
+  ]);
+  await openChat(page, agent);
+  await page.getByRole('button', { name: 'Antworten', exact: true }).click();
+  await expect(page.getByRole('blockquote')).toHaveText('Daily report');
+  await page.getByTestId('message-input').fill('Details');
+  await page.getByTestId('send').click();
+  await expect(page.getByTestId('waiting')).toContainText('> Daily report');
+  await expect(page.getByTestId('waiting')).toContainText('Details');
+});

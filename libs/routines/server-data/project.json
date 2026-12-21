@@ -1,0 +1,17 @@
+{
+  "name": "routines-server-data",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/routines/server-data/src",
+  "tags": ["scope:routines", "type:server-data", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/routines/server-data" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/routines/server-data/tsconfig.lib.json --noEmit && tsc -p libs/routines/server-data/tsconfig.json --noEmit"
+    }
+  }
+}

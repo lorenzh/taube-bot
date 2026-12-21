@@ -30,6 +30,7 @@ export class ChatTimeline {
   readonly loadingOlder = input(false);
   readonly loadOlder = output();
   readonly retry = output();
+  readonly reply = output<ChatMessage>();
 
   protected readonly items = computed(() => timelineOf(this.messages(), this.format()));
 }

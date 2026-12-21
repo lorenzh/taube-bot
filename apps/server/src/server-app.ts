@@ -1,3 +1,4 @@
+import { startRoutines } from './routines';
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import type { AuditLog } from '@taube-bot/audit/server-domain';
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
@@ -81,7 +82,19 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
+  const routines = startRoutines({
+    logger,
+    db,
+    clock,
+    guard,
+    agents: agents.service,
+    chat: chat.service,
+    runtime: chat.runtime,
+    turns,
+  });
+  void chat.ready.then(routines.start);
   const agentApi = startAgentApi({
+    routines: routines.command,
     agents: agents.service,
     chat: chat.service,
     subagents: chat.subagents.summary,
@@ -94,7 +107,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
     clock,
     logger,
   });
-  return { agents, chat, agentApi };
+  return { agents, chat, agentApi, routines };
 }
 
 /**
@@ -119,7 +132,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
   const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi } = startAgentsAndChat({
+  const { agents, chat, agentApi, routines } = startAgentsAndChat({
     ...shared,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
@@ -128,6 +141,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
     [CHAT_PATH]: chat.routes,
+    '/api/routines': routines.routes,
     '/api/subagents': routesFor(chat.subagents, guard),
     [SETTINGS_API_PATH]: settings.routes,
     [VAULT_API_PATH]: vault.routes,

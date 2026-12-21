@@ -170,3 +170,5 @@ Everything here is manual on the host; the repository cannot run Docker.
 | Manual on the host: tini runs in agent containers and reaps detached Taube workers (U10)                                              | `docker exec agent-<id> ps -ef` shows no zombies after a detached dispatch ends                                          |
 | Manual on the host: `taube-bot-start` writes `init-done` to `/run/taube-bot/phases.jsonl`                                             | `docker exec agent-<id> cat /run/taube-bot/phases.jsonl`                                                                 |
 | Manual on the host: the server reads and deletes the 0600 files that root in agent containers creates in workspaces, homes and `cred` | log in a backend, run a backup, delete an agent and empty the trash                                                      |
+
+The server container uses Europe/Berlin by default. Set `TZ` in the Compose environment to another IANA zone before starting it to change the wall time for routine schedules. On a time zone change the server replans future occurrences.

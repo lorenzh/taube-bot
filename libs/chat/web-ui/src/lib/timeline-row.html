@@ -12,7 +12,14 @@
     class="bg-border h-px flex-1"
   ></span>
 </div>
-} @case ('message') {
+} @case ('message') { @if(row.message.role==='agent'&&row.message.kind==='routine'){
+<div class="flex items-center justify-between text-sm font-medium">
+  <span>{{'chat.kind.routine'|transloco}}</span>
+  <button type="button" class="min-h-11 px-3 underline" (click)="reply.emit(row.message)">
+    {{'chat.reply'|transloco}}
+  </button>
+</div>
+}
 <ta-chat-message
   [message]="row.message"
   [time]="row.time"

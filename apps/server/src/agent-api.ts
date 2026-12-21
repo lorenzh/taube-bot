@@ -14,6 +14,7 @@ import type { TurnEnds } from './turn-ends';
 import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
+  routines?: Parameters<typeof createAgentApiRoutes>[0]['routines'];
   subagents?: Subagents['summary'];
   readonly agents: AgentsService;
   readonly chat: Pick<ChatService, 'page'>;
@@ -80,5 +81,10 @@ export function startAgentApi(start: AgentApiStart): Hono {
   });
   turns.onEnded(service.onTurnEnded);
   agents.onDelete(service.onAgentDeleted);
-  return createAgentApiRoutes({ service, logger, subagents: start.subagents });
+  return createAgentApiRoutes({
+    service,
+    logger,
+    subagents: start.subagents,
+    routines: start.routines,
+  });
 }

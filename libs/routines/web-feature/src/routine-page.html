@@ -1,0 +1,46 @@
+<article class="space-y-4 p-4">
+  <a
+    routerLink="/settings"
+    [queryParams]="serverArea"
+    class="inline-flex items-center min-h-11 text-sm"
+    >‹ {{ 'routines.settings' | transloco }}</a
+  >
+  <h2 class="text-xl font-semibold">{{ 'routines.title' | transloco }}</h2>
+  <ta-select-row
+    [label]="'routines.agent' | transloco"
+    [options]="agents()"
+    [value]="api.selected()"
+    [disabled]="locked() || draft() !== undefined"
+    (valueChange)="load($event)"
+  />
+  <p class="text-muted-foreground text-sm" role="status">
+    {{ (!api.online() ? 'routines.offline' : 'routines.zone') | transloco }} {{ api.data()?.timezone
+    }}
+  </p>
+  <fieldset class="min-w-0 space-y-4" [disabled]="locked()">
+    @if (draft() !== undefined) {
+    <ta-routine-form [row]="draft() ?? null" (cancelled)="close()" (submitCommand)="run($event)" />
+    } @else {
+    <button hlmBtn class="h-11" type="button" [disabled]="!api.data()" (click)="draft.set(null)">
+      {{ 'routines.add' | transloco }}
+    </button>
+    <button hlmBtn class="h-11" type="button" variant="ghost" (click)="load()">
+      {{ 'routines.refresh' | transloco }}
+    </button>
+    @for (row of api.data()?.routines; track row.id) {
+    <ta-routine-card
+      [row]="row"
+      [showHistory]="history()===row.id"
+      (edit)="draft.set(row)"
+      (run)="run($event)"
+    />
+    } @empty {
+    <p class="text-muted-foreground">
+      {{ (api.busy() ? 'routines.loading' : 'routines.empty') | transloco }}
+    </p>
+    } }
+  </fieldset>
+  @if (api.error()) {
+  <p role="alert" class="text-destructive">{{ api.error() | transloco }}</p>
+  }
+</article>
