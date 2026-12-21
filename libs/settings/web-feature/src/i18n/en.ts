@@ -5,6 +5,8 @@ import type { de } from './de';
 // language fails the type check.
 export const en: Messages<typeof de> = {
   heading: 'Settings',
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Area',
     device: 'This device',

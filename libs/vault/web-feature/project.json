@@ -1,0 +1,21 @@
+{
+  "name": "vault-web-feature",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/vault/web-feature/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:vault", "type:web-feature", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/vault/web-feature/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/vault/web-feature/tsconfig.lib.json --noEmit && tsc -p libs/vault/web-feature/tsconfig.spec.json --noEmit"
+    }
+  }
+}

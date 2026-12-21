@@ -6,7 +6,8 @@ The read-only route of the audit (spec §6). It has no route that changes or del
 
 ## Public API
 
-- `createAuditRoutes({ audit, guard })` returns a Hono app; `guard` must let only the logged-in user through (`requireSession`).
+- The optional `hasSubagent(agent, id)` lookup selects a sub-agent link only when that agent owns the reported session. Otherwise the turn link is kept.
+- `createAuditRoutes({ audit, guard, hasSubagent })` returns a Hono app; `guard` must let only the logged-in user through (`requireSession`).
 - `AUDIT_API_PATH` (`/api/audit`): where the app API mounts it.
 
 | Method and path  | Auth    | Answer                                                                              |

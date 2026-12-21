@@ -46,6 +46,7 @@ export function openSubagents(options: Setup) {
     observer.close(interrupt);
   }
   return {
+    has: (agent: AgentId, id: TaubeSessionId) => records.get(agent, id) !== undefined,
     connect,
     disconnect,
     list(agent: AgentId, offset = 0) {

@@ -1,0 +1,69 @@
+@let item=entry();
+<div class="space-y-5 wrap-anywhere">
+  <div class="rounded-xl border p-4 space-y-2 text-sm">
+    <p class="text-muted-foreground">{{stateLabel()|transloco}} · {{item.createdBy}}</p>
+    <p class="whitespace-pre-wrap">{{item.description}}</p>
+    <p>{{'vault.type'|transloco}} · {{typeLabel()|transloco}}</p>
+    <p>{{'vault.host'|transloco}} · {{item.host||'—'}}</p>
+    <p>{{'vault.allowed'|transloco}} · {{item.programs.join(', ')||'—'}}</p>
+    <p>{{'vault.mode'|transloco}} · {{modeLabel()|transloco}}</p>
+    @for(field of fields();track field[0]){
+    <p class="whitespace-pre-wrap">{{field[0]}} · {{field[1]}}</p>
+    }
+    <button hlmBtn type="button" class="h-11" variant="outline" (click)="edit.emit()">
+      {{'vault.edit'|transloco}}
+    </button>
+    @if(item.state==='requested'){<button
+      type="button"
+      hlmBtn
+      variant="ghost"
+      class="h-11"
+      (click)="change('POST','reject')"
+    >
+      {{'vault.reject'|transloco}}</button
+    >}
+  </div>
+  <ta-vault-values [entry]="item" (saved)="saved.emit($event)" />
+  <section>
+    <h3 class="font-semibold">{{'vault.agents'|transloco}}</h3>
+    @for(agent of choices();track agent.id){
+    <div class="flex items-center justify-between gap-2 border-b py-1">
+      <span>{{agent.name}}</span>
+      <button
+        type="button"
+        hlmBtn
+        variant="outline"
+        class="h-11"
+        (click)="assign(agent.id,agent.assigned)"
+      >
+        {{(agent.assigned?'vault.revoke':'vault.assign')|transloco}}
+      </button>
+    </div>
+    }
+  </section>
+  <a
+    class="flex min-h-11 items-center font-medium"
+    routerLink="/audit"
+    [queryParams]="{entry:item.id}"
+    >{{'vault.history'|transloco}} ›</a
+  >
+  @if(deleting()){
+  <p>{{'vault.confirmDelete'|transloco}}</p>
+  <button hlmBtn variant="destructive" class="h-11" type="button" (click)="remove()">
+    {{'vault.delete'|transloco}}
+  </button>
+  <button hlmBtn variant="ghost" class="h-11" type="button" (click)="deleting.set(false)">
+    {{'vault.cancel'|transloco}}
+  </button>
+  }@else{
+  <button
+    hlmBtn
+    variant="ghost"
+    class="h-11 text-destructive"
+    type="button"
+    (click)="deleting.set(true)"
+  >
+    {{'vault.delete'|transloco}}
+  </button>
+  }
+</div>
