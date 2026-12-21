@@ -126,7 +126,7 @@ Login uses passkeys only, through Better Auth with its passkey plugin (`libs/aut
 3. `bun nx format:check`
 4. `bun run db:generate`; fails when it writes a new migration
 5. `bun nx run-many -t lint typecheck test build`
-6. `bun nx run-many -t integration`: the chat against the real Taube CLI and its test adapter (spec §13)
+6. `bun nx run-many -t integration`: the chat against the real Taube CLI and its test adapter (spec §13); Nx caches the target like `test`, so an unchanged lib is not run again
 7. `bun nx e2e web-e2e` with `CI=true`
 
 There is no Node.js setup step. Nx caches `build`, `test` and `typecheck` locally.

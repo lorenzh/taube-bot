@@ -4,6 +4,7 @@ import type { WaitedSession } from '@taube-bot/platform/taube';
 import { startLocalTaube, type LocalTaube } from '@taube-bot/platform/taube-testing';
 import type { RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import { fakeDriver, newRequestId, realDriver, type Driver } from './parity-drivers';
+import { eventually } from '../testing/real-chat-setup';
 import { SLOW_SCENARIOS } from './real-helpers';
 
 // Spec §13: the fake Taube of the chat's unit tests answers like the real Taube CLI
@@ -88,16 +89,28 @@ async function listed(driver: Driver, requestIds: readonly RequestId[], status?:
   return ours.map((run) => ({ requestId: run.requestId, ...recordView(run) }));
 }
 
-/** The types of a delta stream's items; `exit` with its code and stderr. */
-async function streamOf(driver: Driver, sessionId: TaubeSessionId) {
-  const watched = await driver.taube.watchDeltas({ agentId: driver.agentId, sessionId });
-  if (!watched.ok) return outcome(watched);
-  const items: unknown[] = [];
+type Watched = Awaited<ReturnType<Driver['taube']['watchDeltas']>> & { ok: true };
+
+/** Reads the stream into `items`: the item types, `exit` with its code and stderr. */
+async function collect(watched: Watched, items: unknown[]) {
   for await (const item of watched.value.items) {
     if (item.type === 'value') items.push(item.value.type);
     else items.push(item.type === 'exit' ? { exit: item.exitCode, stderr: item.stderr } : item);
   }
   return items;
+}
+
+/** The delta stream of a session; `during` runs once its first item arrived. */
+async function streamOf(driver: Driver, sessionId: TaubeSessionId, during?: () => Promise<void>) {
+  const watched = await driver.taube.watchDeltas({ agentId: driver.agentId, sessionId });
+  if (!watched.ok) return outcome(watched);
+  const items: unknown[] = [];
+  const read = collect(watched, items);
+  if (during !== undefined) {
+    await eventually(() => items.length > 0);
+    await during();
+  }
+  return read;
 }
 
 describe('the fake Taube answers like the real one', () => {
@@ -172,6 +185,26 @@ describe('the fake Taube answers like the real one', () => {
       resumedFromSessionId: '<source>',
       wait: { status: 'failed', failure: 'load_unsupported', turnNumber: null, result: null },
     });
+  });
+
+  it('§10.2: a follow-up sent again with its request ID replays the receipt', async () => {
+    const both = await onBoth(async (driver, names) => {
+      const source = remember(names, await driver.completed(newRequestId(), 'Hello'), '<source>');
+      const call = {
+        agentId: driver.agentId,
+        sessionId: source as TaubeSessionId,
+        requestId: newRequestId(),
+        prompt: 'More',
+      };
+      const first = await driver.taube.dispatchFollowUp(call);
+      if (!first.ok) return outcome(first);
+      remember(names, first.value.sessionId, '<follow-up>');
+      const again = await driver.taube.dispatchFollowUp(call);
+      return again.ok ? { sessionId: again.value.sessionId } : outcome(again);
+    });
+
+    expect(both.fake).toEqual(both.real);
+    expect(both.real).toEqual({ sessionId: '<follow-up>' });
   });
 
   it('§11: stop interrupts a running run; a second stop and a stop of an ended run are refused', async () => {
@@ -257,5 +290,18 @@ describe('the fake Taube answers like the real one', () => {
 
     expect(both.fake).toEqual(both.real);
     expect(both.real).toEqual(['snapshot', 'session', { exit: 0, stderr: '' }]);
+  });
+
+  it('§11: the delta stream of a live run ends with its status when the run is stopped', async () => {
+    const both = await onBoth(async (driver) => {
+      const sessionId = await driver.running(newRequestId());
+      const items = await streamOf(driver, sessionId, async () => {
+        await driver.taube.stopSession({ agentId: driver.agentId, sessionId });
+      });
+      return Array.isArray(items) ? items.slice(-2) : items;
+    });
+
+    expect(both.fake).toEqual(both.real);
+    expect(both.real).toEqual(['session', { exit: 0, stderr: '' }]);
   });
 });

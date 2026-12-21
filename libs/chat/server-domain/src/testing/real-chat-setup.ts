@@ -30,11 +30,17 @@ export function restartRealChat(old: RealChat, options: Options = {}): RealChat 
   return openOn(old.local, { dataDir: old.dataDir, db: old.db }, options);
 }
 
-/** Waits until `check` holds, in real time: real Taube runs take a while. */
-export async function eventually(check: () => boolean, timeoutMs = 20_000): Promise<void> {
+/**
+ * Waits until `check` holds, in real time: real Taube runs take a while. A check that calls
+ * the Taube CLI should pass a longer `intervalMs`, since each call starts a process.
+ */
+export async function eventually(
+  check: () => boolean | Promise<boolean>,
+  { timeoutMs = 20_000, intervalMs = 25 } = {},
+): Promise<void> {
   const deadline = Date.now() + timeoutMs;
-  while (!check()) {
+  while (!(await check())) {
     if (Date.now() > deadline) throw new Error('condition not reached in time');
-    await Bun.sleep(25);
+    await Bun.sleep(intervalMs);
   }
 }

@@ -14,7 +14,7 @@
 
 Run them with `bun nx test server`, `bun nx test web` and `bun run e2e`; `bun run test` runs all unit tests.
 
-`bun run integration` runs the integration tests (`nx run-many -t integration`, about 30 s). They use `@taube-bot/platform/taube-testing`: the pinned Taube CLI and its test adapter run as local processes behind the launcher client, without Docker and on Linux only. The unit `test` targets skip `*.integration.spec.ts`. When a fake Taube learns a new behaviour, add a case to `fake-parity.integration.spec.ts` that compares it with the real CLI.
+`bun run integration` runs the integration tests (`nx run-many -t integration`, about 35 s; Nx caches the result). They use `@taube-bot/platform/taube-testing`: the pinned Taube CLI and its test adapter run as local processes behind the launcher client, without Docker and on Linux only. The unit `test` targets skip `*.integration.spec.ts`. When a fake Taube learns a new behaviour, add a case to `fake-parity.integration.spec.ts` that compares it with the real CLI.
 
 ## Test first
 

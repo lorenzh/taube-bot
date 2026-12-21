@@ -12,7 +12,6 @@ import {
 import {
   RUNNING_PROMPT,
   SLOW_ANSWER,
-  SLOW_DELAY_MS,
   SLOW_SCENARIOS,
   answers,
   dispatched,
@@ -34,7 +33,7 @@ beforeAll(async () => {
   local.route('slow');
 });
 afterAll(() => local.close());
-afterEach(() => test.close());
+afterEach(() => test?.close());
 
 /** A turn whose run is registered in Taube and still runs. */
 async function turnRunning() {
@@ -70,8 +69,11 @@ describe('restart reconcile with the real Taube', () => {
   it('§2.4: a run that ended while the server was down is stored with its result once', async () => {
     const requestId = await turnRunning();
     test.sever();
-    await Bun.sleep(SLOW_DELAY_MS + 500);
-    expect((await runsOf(requestId)).map(({ status }) => status)).toEqual(['completed']);
+    const statuses = async () => (await runsOf(requestId)).map(({ status }) => status);
+    await eventually(async () => (await statuses()).join() === 'completed', {
+      intervalMs: 250,
+    });
+    expect(await statuses()).toEqual(['completed']);
 
     await restart();
     await eventually(() => answers(test).length === 1);

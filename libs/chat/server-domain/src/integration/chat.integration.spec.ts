@@ -24,7 +24,7 @@ beforeAll(async () => {
 afterAll(() => local.close());
 afterEach(() => {
   local.route();
-  test.close();
+  test?.close();
 });
 
 describe('chat with the real Taube', () => {
