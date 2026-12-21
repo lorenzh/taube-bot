@@ -11,10 +11,10 @@ const OWNER_FILE = join(ROOT, 'tmp/e2e-auth/owner.json');
 const SETUP_TOKEN_LINE = /^Setup token: (\S+)$/m;
 
 /** Issues a setup token the way an operator does with shell access (spec §11.4, E21). */
-export function issueSetupToken(): string {
+export function issueSetupToken(dataDir = DATA_DIR): string {
   const output = execFileSync('bun', [join(ROOT, 'apps/server/src/admin.ts'), 'setup-token'], {
     cwd: ROOT,
-    env: { ...process.env, TAUBE_BOT_DATA: DATA_DIR },
+    env: { ...process.env, TAUBE_BOT_DATA: dataDir },
     encoding: 'utf8',
   });
   const token = SETUP_TOKEN_LINE.exec(output)?.[1];
