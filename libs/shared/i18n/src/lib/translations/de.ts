@@ -53,10 +53,19 @@ export const de = {
     },
     auth: {
       unauthenticated: 'Bitte melde dich an.',
-      'setup-token-invalid': 'Der Einrichtungslink ist ungültig oder abgelaufen.',
+      'setup-token-invalid': 'Der Einrichtungs-Token ist ungültig oder abgelaufen.',
       'last-passkey': 'Der letzte Passkey lässt sich nicht entfernen.',
       'passkey-not-found': 'Diesen Passkey gibt es nicht.',
       'device-not-found': 'Dieses Gerät gibt es nicht.',
+    },
+    // Failures of the browser's own passkey prompt and of the connection (spec §11.4).
+    'auth-client': {
+      cancelled: 'Die Passkey-Abfrage wurde abgebrochen oder ist abgelaufen.',
+      unsupported: 'Dieser Browser unterstützt keine Passkeys.',
+      'already-registered': 'Dieses Gerät hat schon einen Passkey für Taube Bot.',
+      network: 'Der Server antwortet nicht.',
+      'rate-limited': 'Zu viele Versuche. Bitte warte kurz.',
+      failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
     },
     agents: {
       'not-found': 'Diesen Agent gibt es nicht.',

@@ -1,0 +1,18 @@
+<div class="space-y-4 px-4">
+  <p class="text-muted-foreground">{{ 'auth.login.hint' | transloco }}</p>
+  <button
+    type="button"
+    hlmBtn
+    class="h-11 w-full"
+    data-testid="sign-in"
+    [disabled]="busy()"
+    (click)="signIn.emit()"
+  >
+    {{ 'auth.login.submit' | transloco }}
+  </button>
+  @if (failure(); as code) {
+  <p role="alert" class="text-destructive text-sm" data-testid="failure">
+    {{ code | errorMessage }}
+  </p>
+  }
+</div>

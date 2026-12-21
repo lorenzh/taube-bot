@@ -1,0 +1,15 @@
+<section aria-labelledby="settings-devices" class="space-y-2">
+  <h3 id="settings-devices" class="px-4 font-medium">{{ 'auth.devices.heading' | transloco }}</h3>
+  <p class="text-muted-foreground px-4 text-sm">{{ 'auth.devices.hint' | transloco }}</p>
+  <ta-device-list
+    [devices]="views()"
+    [busy]="store.busy()"
+    (signedOut)="signOut($event)"
+    (allSignedOut)="signOutAll()"
+  />
+  @if (store.failure(); as code) {
+  <p role="alert" class="text-destructive px-4 text-sm" data-testid="failure">
+    {{ code | errorMessage }}
+  </p>
+  }
+</section>

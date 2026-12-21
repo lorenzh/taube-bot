@@ -6,6 +6,7 @@
       <h1 class="flex-1 text-lg font-semibold">
         <a routerLink="/">{{ 'app.title' | transloco }}</a>
       </h1>
+      @if (signedIn()) {
       <a
         hlmBtn
         variant="ghost"
@@ -16,6 +17,7 @@
       >
         <ng-icon name="lucideSettings" aria-hidden="true" />
       </a>
+      }
     </div>
   </header>
   <main class="mx-auto w-full max-w-2xl flex-1 pb-[env(safe-area-inset-bottom)]">

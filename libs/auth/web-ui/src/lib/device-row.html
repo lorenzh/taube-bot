@@ -1,0 +1,29 @@
+<div class="min-w-0 flex-1">
+  <p class="font-medium">
+    @if (device().browser && device().system) { {{ 'auth.devices.title' | transloco: { browser:
+    device().browser, system: device().system } }} } @else { {{ device().browser ?? device().system
+    ?? ('auth.devices.unknown' | transloco) }} } @if (device().current) {
+    <span
+      class="bg-muted text-muted-foreground ms-1 rounded-md px-1.5 py-0.5 text-xs font-normal"
+      data-testid="current-device"
+    >
+      {{ 'auth.devices.current' | transloco }}
+    </span>
+    }
+  </p>
+  <p class="text-muted-foreground text-sm">
+    @if (device().passkeyName; as passkey) { {{ 'auth.devices.passkey' | transloco: { name: passkey
+    } }} · } {{ 'auth.devices.lastActive' | transloco: { when: device().lastActiveLabel } }}
+  </p>
+</div>
+<button
+  type="button"
+  hlmBtn
+  variant="outline"
+  class="h-11"
+  data-testid="sign-out"
+  [disabled]="busy()"
+  (click)="signedOut.emit()"
+>
+  {{ 'auth.devices.signOut' | transloco }}
+</button>

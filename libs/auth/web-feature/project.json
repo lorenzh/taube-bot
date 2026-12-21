@@ -1,0 +1,21 @@
+{
+  "name": "auth-web-feature",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/auth/web-feature/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:auth", "type:web-feature", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/auth/web-feature/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/auth/web-feature/tsconfig.lib.json --noEmit && tsc -p libs/auth/web-feature/tsconfig.spec.json --noEmit"
+    }
+  }
+}

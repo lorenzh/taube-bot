@@ -53,10 +53,18 @@ export const en: Messages<typeof de> = {
     },
     auth: {
       unauthenticated: 'Please sign in.',
-      'setup-token-invalid': 'The setup link is invalid or has expired.',
+      'setup-token-invalid': 'The setup token is invalid or has expired.',
       'last-passkey': 'The last passkey cannot be removed.',
       'passkey-not-found': 'This passkey does not exist.',
       'device-not-found': 'This device does not exist.',
+    },
+    'auth-client': {
+      cancelled: 'The passkey prompt was dismissed or timed out.',
+      unsupported: 'This browser does not support passkeys.',
+      'already-registered': 'This device already has a passkey for Taube Bot.',
+      network: 'The server does not answer.',
+      'rate-limited': 'Too many attempts. Please wait a moment.',
+      failed: 'That did not work. Please try again.',
     },
     agents: {
       'not-found': 'This agent does not exist.',

@@ -64,7 +64,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 - TypeScript is strict for app and server alike (`tsconfig.base.json`), including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. No `any`.
 - ESLint rules are shared by app and server (`eslint.config.mjs`): cognitive complexity 15, cyclomatic complexity 10, `max-depth` 3, `max-params` 4, 40 lines per function, 300 lines per file. Templates: cyclomatic complexity 5, conditional complexity 3; move complex conditions into `computed()`. Never loosen a limit to make code pass; split the code.
 - Small functions with one task. Constants instead of magic values. Keep logic out of components: smart components in `web-feature`, dumb components in `web-ui`.
-- Angular: signals, `input()`/`output()`, `inject()`, new control flow, `ChangeDetectionStrategy.OnPush`. State in NgRx Signal Stores once added.
+- Angular: signals, `input()`/`output()`, `inject()`, new control flow, `ChangeDetectionStrategy.OnPush`. State in NgRx Signal Stores (`signalStore`, `withEntities`).
 - Texts: no fixed text in templates; use Transloco keys (`{{ 'key' | transloco }}`) from `libs/shared/i18n`, German and English. The server sends error codes; the app translates them under `errors.<code>`. See `docs/development/conventions.md` ("Texts and languages").
 - Server: routes stay thin (validate, call, answer); logic lives in domain code without HTTP or SQL.
 - Times are UTC in the API and DB; format dates and numbers only through the format functions of `@taube-bot/shared/util` (`formatDate`, `formatTime`, `formatDateTime`, `formatNumber`, `formatRelative`); lint forbids direct calls elsewhere.
@@ -81,7 +81,7 @@ Every project has three tags: `scope:` (domain, `shared`, `platform`, or the app
 
 ## Not Set Up Yet
 
-NgRx Signals, PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
+PWA service worker and es-toolkit are part of the design but not installed. Add each one with its first use, not ahead of it.
 
 ## Git
 

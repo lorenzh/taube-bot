@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/signed-in';
 
 // The app bundle: `main.js` from the dev server, `main-<hash>.js` from a production build.
 const APP_BUNDLE = /\/main(-[A-Z0-9]+)?\.js$/;

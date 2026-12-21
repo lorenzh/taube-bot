@@ -11,7 +11,7 @@
     },
     "start": {
       "continuous": true,
-      "command": "TAUBE_BOT_DATA=${TAUBE_BOT_DATA:-$PWD/tmp/e2e-data} bun apps/server/src/main.ts"
+      "command": "if [ -z \"$TAUBE_BOT_DATA\" ]; then rm -rf tmp/e2e-data tmp/e2e-auth; fi; TAUBE_BOT_DATA=${TAUBE_BOT_DATA:-$PWD/tmp/e2e-data} EDGE_SUBNET=127.0.0.0/8 bun apps/server/src/main.ts"
     },
     "build": {
       "command": "bun build apps/server/src/main.ts --compile --outfile dist/apps/server/server && bun build apps/server/src/admin.ts --compile --outfile dist/apps/server/taube-bot-admin",
