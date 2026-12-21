@@ -19,6 +19,7 @@ function setup() {
     db,
     clock,
     timezone: 'Europe/Berlin',
+    completed: () => undefined,
     enqueue: () => RequestId.parse(crypto.randomUUID()),
     wake: (id) => calls.push(id),
     notify: (_, text) => alerts.push(text),
@@ -110,6 +111,7 @@ it('§7: a changed server time zone replans future schedules before startup', ()
     clock,
     db,
     timezone: 'UTC',
+    completed: () => undefined,
     enqueue: () => undefined,
     wake: () => undefined,
     notify: () => undefined,
@@ -132,4 +134,30 @@ it('§7: a temporary storage failure does not stop future scheduling', () => {
   db.$client.run('DROP TRIGGER blocked');
   clock.advance(60000);
   expect(calls).toHaveLength(1);
+});
+
+it('§7: a restart between queue completion and history update cannot block later runs', () => {
+  const { service, clock, add, db } = setup();
+  const id = add().routines[0]?.id ?? '';
+  service.start();
+  clock.advance(hour);
+  service.close();
+  const previous = db.$client
+    .query<{ request_id: string }, []>('SELECT request_id FROM routine_runs')
+    .get()?.request_id;
+  const alerts: string[] = [];
+  const restarted = openRoutines({
+    clock,
+    db,
+    timezone: 'Europe/Berlin',
+    enqueue: () => RequestId.parse(crypto.randomUUID()),
+    completed: (id) => (id !== previous ? undefined : { ok: true, text: 'Ready' }),
+    wake: () => undefined,
+    notify: (_, text) => alerts.push(text),
+  });
+  restarted.start();
+  expect(restarted.command(agent, { action: 'history', id }).history[0]?.status).toBe('done');
+  expect(alerts).toEqual(['Ready']);
+  clock.advance(24 * hour);
+  expect(restarted.command(agent, { action: 'list' }).routines[0]?.lastStatus).toBe('running');
 });

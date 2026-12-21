@@ -49,6 +49,8 @@ export function repository(db: Database) {
 }
 function historyQueries(db: Database) {
   return {
+    pending: () =>
+      db.select({ requestId: runs.requestId }).from(runs).where(eq(runs.status, 'running')).all(),
     running: (id: string) =>
       db
         .select()

@@ -1,7 +1,7 @@
 import { RoutineInput } from '@taube-bot/routines/contracts';
 import type { Database } from '@taube-bot/platform/db';
 import type { Clock, Timer } from '@taube-bot/platform/server-kit';
-import type { AgentId, RequestId } from '@taube-bot/shared/contracts';
+import { type AgentId, RequestId } from '@taube-bot/shared/contracts';
 import type { Routine, RoutineCommand, RoutineAnswer } from '@taube-bot/routines/contracts';
 import { repository } from '@taube-bot/routines/server-data';
 import { schedule } from './schedule';
@@ -11,6 +11,7 @@ interface Options {
   clock: Clock;
   timezone: string;
   enqueue(agent: AgentId, content: string): RequestId | undefined;
+  completed(request: RequestId): { ok: boolean; text: string } | undefined;
   wake(agent: AgentId): void;
   failed?(): void;
   notify(agent: AgentId, text: string): void;
@@ -62,10 +63,10 @@ function commandHandler(store: Store, { timezone, clock }: Options) {
   };
 }
 
-function notifications(store: Store, { notify }: Options) {
+function notifications(store: Store, options: Options) {
   function send(row: Routine, ok: boolean, text: string) {
     if (row.notify === 'always' || (!ok && row.notify === 'on-error'))
-      notify(row.agentId, text || row.name);
+      options.notify(row.agentId, text || row.name);
   }
   function finish(request: RequestId, ok: boolean, text: string, feedback = false) {
     const match = store.lookup(request);
@@ -81,18 +82,26 @@ function notifications(store: Store, { notify }: Options) {
     }
     send(row, ok, text);
   }
-  return { send, finish };
+  function recover() {
+    for (const row of store.pending()) {
+      if (!row.requestId) continue;
+      const request = RequestId.parse(row.requestId);
+      const result = options.completed(request);
+      if (result) finish(request, result.ok, result.text);
+    }
+  }
+  return { send, finish, recover };
 }
 
 function missed(row: Routine, at: Date, startup: number) {
   return row.catchUp === 'skip' && at.getTime() < startup;
 }
 
-function scheduler(store: Store, options: Options, send: ReturnType<typeof notifications>['send']) {
+function scheduler(store: Store, options: Options, hooks: ReturnType<typeof notifications>) {
   const { clock, timezone } = options;
   let earliest = 0;
   let startup = 0;
-  const dispatch = dispatcher(store, options, send);
+  const dispatch = dispatcher(store, options, hooks.send);
   let timer: Timer | undefined;
   function advance() {
     timer?.cancel();
@@ -110,6 +119,7 @@ function scheduler(store: Store, options: Options, send: ReturnType<typeof notif
         for (const row of store.inOtherZone(timezone)) plan(store, clock, timezone, row);
         aligned = true;
       }
+      hooks.recover();
       advance();
     } catch {
       options.failed?.();
@@ -130,8 +140,8 @@ function scheduler(store: Store, options: Options, send: ReturnType<typeof notif
 export function openRoutines(options: Options) {
   const store = repository(options.db);
   const execute = commandHandler(store, options);
-  const { send, finish } = notifications(store, options);
-  const { start, tick, close } = scheduler(store, options, send);
+  const hooks = notifications(store, options);
+  const { start, tick, close } = scheduler(store, options, hooks);
   let started = false;
   return {
     command(agent: AgentId, cmd: RoutineCommand) {
@@ -144,7 +154,7 @@ export function openRoutines(options: Options) {
       start();
     },
     close,
-    finish,
+    finish: hooks.finish,
     onAgentDeleted: (id: AgentId) => {
       store.clear(id);
     },

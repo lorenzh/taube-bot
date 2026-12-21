@@ -46,6 +46,11 @@ export function startRoutines(options: Options) {
       const result = queue.enqueue({ agentId, content, kind: 'routine' });
       return result.ok ? result.value.requestId : undefined;
     },
+    completed(request) {
+      const status = queue.findByRequestId(request)?.status;
+      if (status === 'waiting' || status === 'sent') return undefined;
+      return chat.routineAnswer(request);
+    },
     wake: (agent) => runtime.dispatch(agent, { type: 'entryQueued', kind: 'routine' }),
     failed: () => options.logger.error('routine scheduler failed, retrying', {}),
     notify: (id, text) => {

@@ -6,7 +6,7 @@ Store schedules and the last 50 occurrences per routine (§7). Retain the runnin
 
 ## Public API
 
-`repository` provides synchronous reads, writes and a transaction wrapper for schedule advancement and enqueue. Deleting a schedule cascades to its history.
+`repository` provides synchronous reads including pending turn IDs, writes and a transaction wrapper for schedule advancement and enqueue. Deleting a schedule cascades to its history.
 
 ## Tests
 
