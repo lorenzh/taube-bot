@@ -25,6 +25,13 @@ describe('vault run input (spec §5.3 step 1)', () => {
     expect(accepts({ ...INPUT, forwardedEnv: { LD_PRELOAD: '/tmp/x.so' } })).toBe(false);
   });
 
+  it('§5.3: secret bindings cannot replace the image PATH or launcher exec ID', () => {
+    for (const variable of ['PATH', 'TAUBE_BOT_EXEC_ID']) {
+      const env = [{ variable, entry: 'github', field: 'pat' }];
+      expect(accepts({ ...INPUT, env })).toBe(false);
+    }
+  });
+
   it('§5.3: a run names at least one value, each variable once', () => {
     expect(accepts({ ...INPUT, env: [] })).toBe(false);
     expect(accepts({ ...INPUT, env: [], stdin: { entry: 'github', field: 'pat' } })).toBe(true);

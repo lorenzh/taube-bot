@@ -1,8 +1,5 @@
-/**
- * Encoded forms shorter than this are not masked: they would hide ordinary text. The raw
- * value is masked at any length (spec §5.3).
- */
-const MIN_ENCODED_LENGTH = 4;
+/** Only partial Basic auth fragments need a minimum length. */
+const MIN_CORE_LENGTH = 4;
 
 const toBase64Url = (base64: string) => base64.replaceAll('+', '-').replaceAll('/', '_');
 const withoutPadding = (base64: string) => base64.replace(/=+$/, '');
@@ -22,7 +19,10 @@ function base64Core(bytes: Buffer, shift: number): string {
 function base64Forms(value: string): string[] {
   const bytes = Buffer.from(value, 'utf8');
   const plain = bytes.toString('base64');
-  const forms = [plain, ...[0, 1, 2].map((shift) => base64Core(bytes, shift))];
+  const cores = [0, 1, 2]
+    .map((shift) => base64Core(bytes, shift))
+    .filter((core) => core.length >= MIN_CORE_LENGTH);
+  const forms = [plain, ...cores];
   return forms.flatMap((form) => [form, toBase64Url(form), toBase64Url(withoutPadding(form))]);
 }
 
@@ -46,9 +46,7 @@ function jsonForms(value: string): string[] {
  * so at one position the longest form wins.
  */
 export function maskPatterns(value: string): string[] {
-  const encoded = [...base64Forms(value), ...urlForms(value), ...jsonForms(value)].filter(
-    (form) => form.length >= MIN_ENCODED_LENGTH,
-  );
+  const encoded = [...base64Forms(value), ...urlForms(value), ...jsonForms(value)];
   const patterns = new Set([value, ...encoded].filter((form) => form !== ''));
   return [...patterns].sort((left, right) => right.length - left.length);
 }

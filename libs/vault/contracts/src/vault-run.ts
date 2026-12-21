@@ -11,11 +11,12 @@ const hasNoNul = (text: string) => !text.includes('\0');
 export const VaultSecretRef = z.strictObject({ entry: EntryName, field: FieldName });
 export type VaultSecretRef = z.infer<typeof VaultSecretRef>;
 
-/** Environment variable names as a shell accepts them; the launcher takes the same. */
+/** Keep the image search path and the launcher process marker under their owners’ control. */
 export const EnvVariableName = z
   .string()
   .max(VAULT_LIMITS.name)
-  .regex(/^[A-Za-z_][A-Za-z0-9_]*$/);
+  .regex(/^[A-Za-z_][A-Za-z0-9_]*$/)
+  .refine((name) => name !== 'PATH' && name !== 'TAUBE_BOT_EXEC_ID');
 
 export const EnvBinding = z.strictObject({ variable: EnvVariableName, ...VaultSecretRef.shape });
 export type EnvBinding = z.infer<typeof EnvBinding>;

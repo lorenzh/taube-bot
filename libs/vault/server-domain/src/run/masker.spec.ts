@@ -59,6 +59,12 @@ describe('masking (spec §5.3)', () => {
     expect(maskAll(['pin42'], ['your pin42 is set'])).toBe(`your ${MASK} is set`);
   });
 
+  it('§5.3: masks complete short encodings even across chunks', () => {
+    expect(maskAll(['ab'], ['Y', 'WI'])).toBe(MASK);
+    expect(maskAll(['?'], ['%3', 'F'])).toBe(MASK);
+    expect(maskAll(['\n'], ['\\', 'n'])).toBe(MASK);
+  });
+
   it('§5.3: every value of a run is masked, the longest form first', () => {
     const masked = maskAll(
       ['first-synthetic', 'second-synthetic'],

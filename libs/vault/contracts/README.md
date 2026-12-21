@@ -12,7 +12,7 @@ Schemas, limits and error codes of the vault (spec §5.1 to §5.3): entries with
 - `EntryName`, `FieldName`, `Host`, `ProgramName`, `Programs`, `OpenFields`, `SecretValue`, `VaultRules`, `RulesHash`, `VaultEntryType`, `VaultEntryState`, `OutputMode`: field schemas.
 - `INTERPRETERS`, `isInterpreter`, `interpretersIn`: shells and interpreters that only the user may allow (also with a version suffix, such as `python3`).
 - `VAULT_LIMITS`, `VAULT_ENTRY_STATE(S)`, `VAULT_ENTRY_TYPES`, `OUTPUT_MODE(S)`, `RESERVED_FIELD_NAMES`: constants; every limit that reaches the audit stays within `AUDIT_LIMITS`.
-- `VaultRunInput`, `VaultRunFrame`, `EnvBinding`, `VaultSecretRef`, `ForwardedEnv`, `EnvVariableName`: `ta vault run` request (argv, cwd, `--env` bindings, `--stdin`, forwarded variables, time limit, dispatcher) and the NDJSON frames of its answer.
+- `VaultRunInput`, `VaultRunFrame`, `EnvBinding`, `VaultSecretRef`, `ForwardedEnv`, `EnvVariableName`: `ta vault run` request (argv, cwd, `--env` bindings, `--stdin`, forwarded variables, time limit, dispatcher) and the NDJSON frames of its answer. The image reserves `PATH` and the launcher reserves `TAUBE_BOT_EXEC_ID`. Neither can be a secret binding.
 - `VAULT_RUN_LIMITS`, `FORWARDED_ENV`, `BLOCKED_PROGRAMS`, `VAULT_RUN_FAILED_EXIT` (125), `VAULT_RUN_TIMEOUT_EXIT` (124): `vault run` constants. `FORWARDED_ENV` is `DISPLAY`, `LANG`, `TERM`, `HOME`; `PATH` is not forwarded, so the image's `PATH` finds the program and an agent cannot put its own directory first.
 - `VAULT_ERROR`, `VaultErrorCode`: error catalog.
 
