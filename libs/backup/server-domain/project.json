@@ -1,0 +1,17 @@
+{
+  "name": "backup-server-domain",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/backup/server-domain/src",
+  "tags": ["scope:backup", "type:server-domain", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/backup/server-domain" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/backup/server-domain/tsconfig.lib.json --noEmit && tsc -p libs/backup/server-domain/tsconfig.json --noEmit"
+    }
+  }
+}
