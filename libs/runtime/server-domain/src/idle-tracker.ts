@@ -20,8 +20,8 @@ export interface IdleTracker {
    * already is reported at once, the others get their timer for the rest.
    */
   refresh(): void;
-  /** Takes the last activity stored before a restart and measures it at once (spec §2.4). */
-  restore(agentId: AgentId, lastActivityAt: Date | null): void;
+  /** Records the last activity stored before a restart; `refresh` measures it (spec §2.4). */
+  restore(agentId: AgentId, lastActivityAt: Date): void;
   /** Drops the last activity; the caller cancels the agent's timers. */
   forget(agentId: AgentId): void;
 }
@@ -58,11 +58,7 @@ export function createIdleTracker(deps: IdleTrackerDependencies): IdleTracker {
     refresh() {
       [...lastActivity].forEach(([agentId, since]) => onTimer(agentId, since));
     },
-    restore(agentId, lastActivityAt) {
-      if (lastActivityAt === null) return;
-      lastActivity.set(agentId, lastActivityAt);
-      onTimer(agentId, lastActivityAt);
-    },
+    restore: (agentId, lastActivityAt) => void lastActivity.set(agentId, lastActivityAt),
     forget: (agentId) => void lastActivity.delete(agentId),
   };
 }

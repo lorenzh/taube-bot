@@ -138,7 +138,47 @@ describe('restart and removal', () => {
     const status = { state: 'ready', startId: 3, subagents: [], vaultRuns: 0 } as const;
 
     context.supervisor.restore(MIRA, status, new Date(START.getTime() - 15 * MINUTE));
+    context.supervisor.reevaluate();
     context.clock.advance(5 * MINUTE - 1);
+    expect(context.supervisor.status(MIRA).state).toBe('ready');
+
+    context.clock.advance(1);
+    expect(context.supervisor.status(MIRA).state).toBe('stopped');
+  });
+
+  it('§2.4: restore only records; slots and idle stops follow in reevaluate', () => {
+    const context = setup({ maxRunning: 1 });
+    const waiting = {
+      state: 'starting',
+      phase: 'waiting-for-slot',
+      attempt: 0,
+      startId: null,
+    } as const;
+    const ready = { state: 'ready', startId: 2, subagents: [], vaultRuns: 0 } as const;
+    const working = { state: 'working', startId: 4, subagents: [], vaultRuns: 0 } as const;
+
+    context.supervisor.restore(OTTO, waiting, START);
+    context.supervisor.restore(MIRA, ready, new Date(START.getTime() - 30 * MINUTE));
+    context.supervisor.restore(LENA, working, START);
+    expect(context.changes).toEqual([]);
+
+    context.supervisor.reevaluate();
+    expect(context.supervisor.status(MIRA).state).toBe('stopped');
+    expect(context.supervisor.status(OTTO)).toMatchObject({ phase: 'waiting-for-slot' });
+    expect(context.supervisor.status(LENA)).toEqual(working);
+
+    context.supervisor.dispatch(LENA, { type: 'turnEnded', nextEntry: null });
+    expect(context.supervisor.status(OTTO)).toMatchObject({ phase: 'creating' });
+    expect(startIdOf(context.supervisor, OTTO)).toBeGreaterThan(4);
+  });
+
+  it('§2.4: a restored running agent without a last activity counts as active from now', () => {
+    const context = setup();
+    const status = { state: 'ready', startId: 3, subagents: [], vaultRuns: 0 } as const;
+
+    context.supervisor.restore(MIRA, status, null);
+    context.supervisor.reevaluate();
+    context.clock.advance(20 * MINUTE - 1);
     expect(context.supervisor.status(MIRA).state).toBe('ready');
 
     context.clock.advance(1);

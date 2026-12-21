@@ -45,11 +45,15 @@ export interface ContainerSupervisor {
    */
   reevaluate(): void;
   /**
-   * Takes an agent's status and last activity from the database after a server restart
-   * (spec §2.4). Call `reevaluate` once every agent is restored.
+   * Records an agent's status and last activity from the database after a server restart
+   * (spec §2.4); it dispatches nothing. Call `reevaluate` once every agent is restored: it
+   * runs the idle check and hands out slots.
    */
   restore(agentId: AgentId, status: ContainerStatus, lastActivityAt: Date | null): void;
-  /** Drops a deleted agent: its status, its place in the slot queue and its timers. */
+  /**
+   * Drops a deleted agent: its status, its place in the slot queue and its timers. It emits
+   * no `stopContainer`; the container control stops the agent's container itself.
+   */
   forget(agentId: AgentId): void;
 }
 
@@ -98,18 +102,27 @@ interface RegistryParts extends Omit<OwnEffectParts, 'dispatch'> {
   readonly statuses: Map<AgentId, ContainerStatus>;
   readonly startIds: StartIds;
   readonly admit: () => void;
+  readonly clock: Clock;
 }
 
+const isRunning = (status: ContainerStatus) =>
+  status.state === 'ready' || status.state === 'working';
+
 /** `restore` and `forget`: agents that enter or leave the supervisor without an event. */
-function registry({ statuses, slots, timers, idle, startIds, admit }: RegistryParts) {
+function registry({ statuses, slots, timers, idle, startIds, admit, clock }: RegistryParts) {
   return {
+    // Only records: a slot or an idle stop decided before every agent is back could hand
+    // out a slot or a start ID that a later restored agent still holds.
     restore(agentId: AgentId, status: ContainerStatus, lastActivityAt: Date | null) {
       statuses.set(agentId, status);
       startIds.seen(status);
       if (status.state === 'starting' && status.phase === 'waiting-for-slot') {
         slots.request(agentId);
       }
-      idle.restore(agentId, lastActivityAt);
+      // A running container without a stored activity counts as active from now, so its
+      // idle timer runs (spec §2.4 step 5).
+      const since = lastActivityAt ?? (isRunning(status) ? clock.now() : null);
+      if (since !== null) idle.restore(agentId, since);
     },
     forget(agentId: AgentId) {
       statuses.delete(agentId);
@@ -166,6 +179,6 @@ export function createContainerSupervisor(deps: SupervisorDependencies): Contain
     admit();
   };
   const lastActivityAt = (agentId: AgentId) => idle.lastActivityAt(agentId);
-  const agents = registry({ statuses, slots, timers, idle, startIds, admit });
+  const agents = registry({ statuses, slots, timers, idle, startIds, admit, clock });
   return { dispatch, status, lastActivityAt, reevaluate, ...agents };
 }
