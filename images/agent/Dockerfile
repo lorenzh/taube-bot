@@ -5,7 +5,7 @@
 # Base images are pinned by version and by the digest of their multi-arch index
 # (linux/amd64 and linux/arm64); update both together.
 
-FROM oven/bun:1.4.4-debian@sha256:93d5032fe06d163427822dc1598f420363759bb18155c9cc90eb1be05a64a19e AS bun
+FROM oven/bun:1.5.0-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709 AS bun
 
 # ---------------------------------------------------------------------------
 # `ta` (spec §4.1): one binary built for the platform of this build (linux/arm64 on
