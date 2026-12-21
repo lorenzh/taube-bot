@@ -3,6 +3,7 @@ export {
   AGENT_API_CLIENT,
   AGENT_API_LIMITS,
   AGENT_API_PATH,
+  AGENT_API_STREAM_CONTENT_TYPE,
   AGENT_TOKEN_SCHEME,
 } from './agent-api.constants';
 export {

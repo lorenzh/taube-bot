@@ -10,3 +10,11 @@ export {
   type VaultUserCommands,
 } from './open-vault';
 export type { ReleaseError, ReleasedSecret, SecretRef } from './release';
+export {
+  createVaultRunner,
+  type RunRequest,
+  type VaultRunError,
+  type VaultRunner,
+  type VaultRunnerDependencies,
+  type VaultRunStream,
+} from './run/vault-runner';

@@ -9,7 +9,9 @@ const CONFLICT = 409;
 const PAYLOAD_TOO_LARGE = 413;
 const TOO_MANY_REQUESTS = 429;
 const INTERNAL_ERROR = 500;
+const BAD_GATEWAY = 502;
 const UNAVAILABLE = 503;
+const GATEWAY_TIMEOUT = 504;
 
 /** HTTP status of each code; the body carries the code, which the app translates. */
 const STATUS = {
@@ -30,6 +32,15 @@ const STATUS = {
   [VAULT_ERROR.dailyLimit]: TOO_MANY_REQUESTS,
   [VAULT_ERROR.notRequested]: CONFLICT,
   [VAULT_ERROR.agentNotFound]: NOT_FOUND,
+  // `vault run` codes: the agent API answers them; the app sees them as audit reasons.
+  [VAULT_ERROR.programNotAllowed]: FORBIDDEN,
+  [VAULT_ERROR.commandBlocked]: FORBIDDEN,
+  [VAULT_ERROR.hostNotAllowed]: FORBIDDEN,
+  [VAULT_ERROR.commandTooLong]: PAYLOAD_TOO_LARGE,
+  [VAULT_ERROR.runLimit]: TOO_MANY_REQUESTS,
+  [VAULT_ERROR.runUnavailable]: UNAVAILABLE,
+  [VAULT_ERROR.runFailed]: BAD_GATEWAY,
+  [VAULT_ERROR.runTimeout]: GATEWAY_TIMEOUT,
 } as const satisfies Record<VaultErrorCode | SharedErrorCode, number>;
 
 export type VaultApiErrorCode = keyof typeof STATUS;

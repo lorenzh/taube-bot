@@ -14,6 +14,7 @@ import { requireToken } from './require-token';
 import type { AgentApiEnv } from './route-helpers';
 import { addTaubeRoutes } from './taube-routes';
 import { addVaultRoutes } from './vault-route';
+import { addVaultRunRoute } from './vault-run-route';
 
 export { AGENT_API_BASE_PATH };
 
@@ -42,6 +43,7 @@ export function createAgentApiRoutes({ service, logger, subagents }: AgentApiRou
   });
   addNotifyRoute(routes, service);
   addVaultRoutes(routes, service);
+  addVaultRunRoute(routes, service);
   addTaubeRoutes(routes, service);
   // After the token check, so only a caller with a token learns which paths exist.
   routes.all('*', (c) => errorResponse(c, AGENT_API_ERROR.notFound));

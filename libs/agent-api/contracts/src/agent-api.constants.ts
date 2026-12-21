@@ -6,11 +6,16 @@ export const AGENT_API_PATH = {
   notify: '/notify',
   subagents: '/subagents',
   vault: '/vault',
+  /** `ta vault run` (spec §5.3); the answer is a stream of `VaultRunFrame` lines. */
+  vaultRun: '/vault-run',
   agents: '/agents',
   chat: '/chat',
   globalInstructions: '/global/instructions',
   globalSetup: '/global/setup',
 } as const;
+
+/** Content type of the `vault run` answer: one JSON object per line. */
+export const AGENT_API_STREAM_CONTENT_TYPE = 'application/x-ndjson';
 
 /** The token travels as `Authorization: Bearer <token>`; no other header carries it. */
 export const AGENT_TOKEN_SCHEME = 'Bearer';
@@ -32,6 +37,11 @@ export const AGENT_API_LIMITS = {
   /** Body caps per route group, with room for JSON escapes (up to six bytes per character). */
   notifyBodyBytes: 8 * KIB,
   vaultBodyBytes: 256 * KIB,
+  /**
+   * `ta vault run`: above the audit's 64 KiB of argv with JSON escapes, so a command over the
+   * audit's limit still arrives and is refused with a "run-rejected" event.
+   */
+  vaultRunBodyBytes: 512 * KIB,
   /** Routes that take no body yet; anything above is refused. */
   emptyBodyBytes: 1 * KIB,
   /** `ta chat history`: messages per call, and the text of each cut at `historyTextChars`. */

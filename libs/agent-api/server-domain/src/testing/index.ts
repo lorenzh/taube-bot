@@ -10,7 +10,7 @@ import { createLogger, type ManualClock } from '@taube-bot/platform/server-kit';
 import type { QueueEntry } from '@taube-bot/queue/contracts';
 import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import { AgentId, err, ok, RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
-import type { VaultService } from '@taube-bot/vault/server-domain';
+import type { VaultRunner, VaultService } from '@taube-bot/vault/server-domain';
 import { createAgentApiService, type AgentApiService } from '../agent-api-service';
 import type { AgentNotification } from '../agent-api-dependencies';
 import type { EndedTurn } from '../end-of-turn';
@@ -24,6 +24,8 @@ const NOW = '2026-03-01T10:00:00.000Z';
 /** What of the vault's test world the agent API needs: `createTestVault()` fits. */
 export interface TestWorld {
   readonly vault: VaultService;
+  /** `vault run`; without one every run answers `vault.key-missing`. */
+  readonly vaultRunner?: VaultRunner;
   readonly queries: QueryBundler;
   readonly clock: ManualClock;
 }
@@ -107,6 +109,7 @@ function fakePorts(world: TestWorld, agents: readonly Agent[]) {
   return {
     agents: agentsPort(agents),
     vault: world.vault.agent,
+    vaultRunner: world.vaultRunner,
     queries: world.queries,
     clock: world.clock,
     logger: createLogger({ level: 'error', clock: world.clock, write: () => undefined }),

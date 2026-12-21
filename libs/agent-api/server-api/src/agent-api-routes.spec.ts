@@ -81,6 +81,7 @@ const ALL_ROUTES: readonly [string, string][] = [
   ['DELETE', `${AGENT_API_PATH.agents}/research`],
   ['PUT', AGENT_API_PATH.globalInstructions],
   ['PUT', AGENT_API_PATH.globalSetup],
+  ['POST', AGENT_API_PATH.vaultRun],
   ['GET', '/no-such-route'],
 ];
 

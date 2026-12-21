@@ -25,6 +25,11 @@ export interface ApiClient {
     request: ApiRequest,
     schema: Schema,
   ): Promise<Outcome<z.output<Schema>>>;
+  /**
+   * Opens a streamed answer (`vault run`): a success status gives the response to read; any
+   * other is the server's `{error, code}`. No time limit: `signal` ends it.
+   */
+  open(request: ApiRequest, signal: AbortSignal): Promise<Outcome<Response>>;
 }
 
 /** A token file holds one token and a line break; reading more would only read a wrong file. */
@@ -72,43 +77,77 @@ function safeJson(text: string): unknown {
   }
 }
 
-async function send(io: Io, base: URL, token: string, request: ApiRequest) {
+function fetchApi(io: Io, target: Target, request: ApiRequest, signal: AbortSignal) {
   const hasBody = request.body !== undefined;
-  const response = await io.fetch(urlOf(base, request), {
+  return io.fetch(urlOf(target.base, request), {
     method: request.method,
     headers: {
-      authorization: `${AGENT_TOKEN_SCHEME} ${token}`,
+      authorization: `${AGENT_TOKEN_SCHEME} ${target.token}`,
       accept: 'application/json',
       ...(hasBody && { 'content-type': 'application/json' }),
     },
     ...(hasBody && { body: JSON.stringify(request.body) }),
     // The token goes to the configured address and nowhere else.
     redirect: 'error',
-    signal: AbortSignal.timeout(AGENT_API_CLIENT.timeoutMs),
+    signal,
   });
+}
+
+async function send(io: Io, target: Target, request: ApiRequest) {
+  const signal = AbortSignal.timeout(AGENT_API_CLIENT.timeoutMs);
+  const response = await fetchApi(io, target, request, signal);
   const text = await readCapped(response, AGENT_API_CLIENT.responseMaxBytes);
   return text === undefined ? undefined : { response, text };
+}
+
+interface Target {
+  readonly base: URL;
+  readonly token: string;
+}
+
+async function targetOf(io: Io): Promise<Outcome<Target>> {
+  const base = addressOf(io);
+  const token = await readToken(io);
+  if (!base.ok) return base;
+  if (!token.ok) return token;
+  return succeed({ base: base.value, token: token.value });
+}
+
+const unreachable = (error: unknown): Outcome<never> => {
+  const name = error instanceof Error ? error.name : 'Error';
+  return fail(AGENT_API_ERROR.unreachable, `The server did not answer (${name}).`);
+};
+
+async function open(io: Io, request: ApiRequest, signal: AbortSignal): Promise<Outcome<Response>> {
+  const target = await targetOf(io);
+  if (!target.ok) return target;
+  try {
+    const response = await fetchApi(io, target.value, request, signal);
+    if (response.ok) return succeed(response);
+    const text = await readCapped(response, AGENT_API_CLIENT.responseMaxBytes);
+    return failureOf(response.status, text ?? '');
+  } catch (error) {
+    return unreachable(error);
+  }
 }
 
 /** `ta`'s calls: the token from its file, the address from `TAUBE_BOT_API`. */
 export function createApiClient(io: Io): ApiClient {
   return {
     async call(request, schema) {
-      const base = addressOf(io);
-      const token = await readToken(io);
-      if (!base.ok) return base;
-      if (!token.ok) return token;
+      const target = await targetOf(io);
+      if (!target.ok) return target;
       try {
-        const answer = await send(io, base.value, token.value, request);
+        const answer = await send(io, target.value, request);
         if (answer === undefined)
           return fail(AGENT_API_ERROR.badResponse, 'The answer is too large.');
         if (!answer.response.ok) return failureOf(answer.response.status, answer.text);
         const parsed = schema.safeParse(safeJson(answer.text));
         return parsed.success ? succeed(parsed.data) : fail(AGENT_API_ERROR.badResponse);
       } catch (error) {
-        const name = error instanceof Error ? error.name : 'Error';
-        return fail(AGENT_API_ERROR.unreachable, `The server did not answer (${name}).`);
+        return unreachable(error);
       }
     },
+    open: (request, signal) => open(io, request, signal),
   };
 }

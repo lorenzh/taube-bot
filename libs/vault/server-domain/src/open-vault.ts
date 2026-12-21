@@ -57,10 +57,13 @@ export interface VaultService {
   readonly user: VaultUserCommands;
   readonly agent: VaultAgentCommands;
   /**
-   * For `vault run` (T72) only: decrypts the named values of an assigned, set entry. Call it
+   * For `vault run` only: decrypts the named values of an assigned, set entry. Call it
    * immediately before `exec`, so the assignment is checked at that moment.
    */
-  release(agentId: AgentId, refs: readonly SecretRef[]): Result<ReleasedSecret[], ReleaseError>;
+  release<Ref extends SecretRef>(
+    agentId: AgentId,
+    refs: readonly Ref[],
+  ): Result<ReleasedSecret<Ref>[], ReleaseError>;
   /** Register with the agents domain's `onDelete` (spec §9.1). */
   onAgentDeleted(agentId: AgentId): void;
 }
