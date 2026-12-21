@@ -76,7 +76,7 @@ export const de = {
       'dispatch-failed': 'Die Nachricht konnte dem Agenten nicht übergeben werden.',
       'run-failed': 'Der Agent konnte diese Antwort nicht beenden.',
       'run-lost': 'Das Ende dieser Antwort konnte nicht gelesen werden.',
-      'session-mode-missing': 'Wähle zuerst in den Einstellungen einen Sitzungsmodus für Grok.',
+      'session-mode-missing': 'Prüfe den Sitzungsmodus unter Einstellungen → Backend-Logins.',
       'answer-too-large': 'Die Antwort ist zu lang zum Speichern.',
       'continue-failed':
         'Das Fortsetzen ist fehlgeschlagen, daher begann eine neue Sitzung mit den letzten Nachrichten.',

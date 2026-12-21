@@ -1,0 +1,70 @@
+<article class="space-y-4 p-4">
+  <a
+    routerLink="/settings"
+    [queryParams]="serverArea"
+    class="inline-flex items-center min-h-11 text-sm"
+    >‹ {{ 'logins.settings' | transloco }}</a
+  >
+  <h2 class="text-xl font-semibold">{{ 'logins.title' | transloco }}</h2>
+  <ta-select-row
+    [label]="'logins.preferred' | transloco"
+    [options]="choices"
+    [value]="preferred()"
+    [disabled]="locked() || !rows().length"
+    (valueChange)="prefer($event)"
+  />
+  <button
+    hlmBtn
+    class="h-11"
+    type="button"
+    variant="outline"
+    [disabled]="locked()"
+    (click)="send()"
+  >
+    {{ 'logins.refresh' | transloco }}
+  </button>
+  @if(error()||!online()){
+  <p role="alert" class="text-destructive">
+    {{ (online()?'logins.error':'logins.offline') | transloco }}
+  </p>
+  } @for (row of rows(); track row.backend) {
+  <section class="rounded-xl border space-y-3 p-4 wrap-anywhere">
+    <h3 class="font-semibold">{{ row.name }}</h3>
+    <p class="text-sm">{{ row.status | transloco }} · {{ row.mode || '—' }}</p>
+    <div class="text-sm text-muted-foreground">
+      <p>{{ 'logins.lastSuccess' | transloco }} · {{ row.success }}</p>
+      <p>{{ 'logins.lastFailure' | transloco }} · {{ row.failure }}</p>
+    </div>
+    @if(row.backend==='grok'){
+    <ta-select-row
+      [label]="'logins.mode'|transloco"
+      [options]="row.modesOptions"
+      [value]="row.mode??''"
+      [disabled]="locked()||!row.modes.length"
+      (valueChange)="setMode($event)"
+    />
+    } @for (session of row.session?[row.session]:[]; track session.id) {
+    <ta-login-challenge
+      [backend]="row.backend"
+      [session]="session"
+      [locked]="locked()"
+      (submitCommand)="send($event)"
+    />
+    } @empty {
+    <p role="status" class="text-sm">{{ row.result ? (row.feedback | transloco) : '' }}</p>
+    <button
+      hlmBtn
+      class="h-11"
+      type="button"
+      [disabled]="locked()||!row.available"
+      (click)="start(row.backend)"
+    >
+      {{ 'logins.start' | transloco }}
+    </button>
+    <p class="text-muted-foreground text-sm">
+      {{ row.available ? '' : ('logins.unavailable' | transloco) }}
+    </p>
+    }
+  </section>
+  }
+</article>

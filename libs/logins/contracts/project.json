@@ -1,0 +1,16 @@
+{
+  "name": "logins-contracts",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/logins/contracts/src",
+  "tags": ["scope:logins", "type:contracts", "platform:shared"],
+  "targets": {
+    "test": {
+      "command": "bun test --pass-with-no-tests",
+      "options": { "cwd": "libs/logins/contracts" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/logins/contracts/tsconfig.lib.json --noEmit && tsc -p libs/logins/contracts/tsconfig.json --noEmit"
+    }
+  }
+}

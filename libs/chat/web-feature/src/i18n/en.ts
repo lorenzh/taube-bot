@@ -50,7 +50,7 @@ export const en: Messages<typeof de> = {
     'setup-global': 'The global setup failed.',
     'setup-agent': "The agent's setup failed.",
     'login-missing': "The backend's login is missing.",
-    'session-mode-missing': 'The session mode for Grok is missing.',
+    'session-mode-missing': 'The backend is missing the required session mode.',
   },
   start: {
     title: 'Container starting',

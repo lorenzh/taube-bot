@@ -82,6 +82,7 @@ async function sendWithReplay(deps: ChatDependencies, agent: ChatAgent, request:
 }
 
 function send(deps: ChatDependencies, agent: ChatAgent, request: RunRequest) {
+  if (deps.modeMissing?.(agent.backend)) return undefined;
   const common = { agentId: agent.id, requestId: request.taubeRequestId, prompt: request.prompt };
   if (request.from !== undefined) {
     return deps.taube.dispatchFollowUp({ ...common, sessionId: request.from });

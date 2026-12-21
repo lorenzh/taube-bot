@@ -28,7 +28,11 @@ function migratedDatabase(dataDir: string): Database {
 }
 
 export interface ChatTestOptions {
-  readonly onAnswer?: (id: typeof AGENT, kind: 'finished' | 'loginExpired') => void;
+  readonly modeMissing?: boolean;
+  readonly onAnswer?: (
+    id: typeof AGENT,
+    kind: 'finished' | 'routineFinished' | 'loginExpired',
+  ) => void;
   readonly taube?: FakeTaubeOptions;
   readonly status?: ContainerStatus;
   readonly agent?: Partial<ChatAgent>;
@@ -67,6 +71,7 @@ export function openChatOn({ dataDir, db, clock, taube }: ChatParts, options: Ch
     ...{ db, queue, clock, logger, runtime: runtime.runtime, taube },
     findAgent: (agentId) => agents.get(agentId),
     idleMinutesOf: (agent) => agent.idleMinutes ?? 20,
+    modeMissing: () => options.modeMissing ?? false,
     grokSessionMode: () => undefined,
     onAnswer: (id, kind) => options.onAnswer?.(id, kind),
     publish: (type, payload) => ok(published.push({ type, payload })),

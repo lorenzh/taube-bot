@@ -15,6 +15,7 @@ import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
 import type { AgentId } from '@taube-bot/shared/contracts';
+import { startLogins } from './logins';
 import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
@@ -64,6 +65,7 @@ export interface ServerAppStart {
 
 type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
   Pick<ChatStart, 'settings' | 'guard' | 'publish' | 'notify'> & {
+    readonly secretsDir: string;
     readonly dataDir: string;
     readonly vault: StartedVault;
     readonly audit: AuditLog;
@@ -76,19 +78,42 @@ type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'
  * the container control, and every deletion hook runs when an agent is deleted (spec §9.1).
  * The agent API needs both, and the container control for its tokens (spec §8.2).
  */
-function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAndChatStart) {
+function startAgentsAndChat(start: AgentsAndChatStart) {
+  const { vault, turns, launcher, ...rest } = start;
   const { db, dataDir, clock, logger, guard } = rest;
   const { queue } = turns;
   // The control answers once it exists; no turn runs before.
   const late: { runtime?: ServerRuntime } = {};
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
   const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
-  const chat = startChat({ ...rest, queue, launcher, agents: agents.service });
+  const logins = startLogins({
+    notify: rest.notify,
+    db,
+    clock,
+    logger,
+    dataDir,
+    secretsDir: rest.secretsDir,
+    guard,
+    agents: agents.service,
+    runtime: () => late.runtime,
+    ...(launcher ? { launcher } : {}),
+  });
+  const chat = startChat({ ...rest, queue, launcher, agents: agents.service, logins });
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
+  const { agentApi, routines } = startCommands(start, agents, chat);
+  return { agents, chat, agentApi, logins, routines };
+}
+
+function startCommands(
+  { vault, audit, turns, launcher, db, clock, logger, guard, notify }: AgentsAndChatStart,
+  agents: ReturnType<typeof startAgents>,
+  chat: ReturnType<typeof startChat>,
+) {
+  const { queue } = turns;
   const routines = startRoutines({
-    notify: rest.notify,
+    notify,
     logger,
     db,
     clock,
@@ -101,7 +126,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   void chat.ready.then(routines.start);
   const agentApi = startAgentApi({
     routines: routines.command,
-    notify: rest.notify,
+    notify,
     agents: agents.service,
     chat: chat.service,
     subagents: chat.subagents.summary,
@@ -114,7 +139,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
     clock,
     logger,
   });
-  return { agents, chat, agentApi, routines };
+  return { agentApi, routines };
 }
 
 function startServices({ db, config, clock, logger, launcher }: ServerAppStart) {
@@ -148,16 +173,17 @@ function startServices({ db, config, clock, logger, launcher }: ServerAppStart) 
  */
 export function startServerApp(start: ServerAppStart) {
   const { db, config, clock, logger, launcher } = start;
-  const { dataDir, publicOrigin, edgeSubnet, webDir } = config;
+  const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
   const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
-  const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi, routines } = startAgentsAndChat({
+  const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
+  const { agents, chat, agentApi, logins, routines } = startAgentsAndChat({
     ...shared,
     notify: push.notify,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
+    '/api/logins': logins.routes,
     '/api/backup': backupRoutes({
       clock,
       logger,

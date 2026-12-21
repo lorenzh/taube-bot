@@ -21,6 +21,7 @@ export type FileWriteError = typeof AGENTS_ERROR.fileWriteFailed;
  */
 export interface InstructionFiles {
   /** `DATA/global/AGENTS.md` and `setup.sh`, mounted read-only at `/root/.agents`. */
+  writeGlobalInstructions(instructions: string): Result<void, FileWriteError>;
   writeGlobal(files: RenderedFiles): Result<void, FileWriteError>;
   /** `DATA/workspaces/<id>/AGENTS.md`, in the agent's `/workspace`. */
   writeWorkspace(id: AgentId, instructions: string): Result<void, FileWriteError>;
@@ -61,6 +62,13 @@ export function createInstructionFiles({
     }
   };
   return {
+    writeGlobalInstructions(instructions) {
+      const dir = join(dataDir, 'global');
+      return write(dir, () => {
+        mkdirSync(dir, { recursive: true });
+        writeReplacing(dir, INSTRUCTION_FILE, instructions, READABLE);
+      });
+    },
     writeGlobal(files) {
       const dir = join(dataDir, 'global');
       mkdirSync(dir, { recursive: true });

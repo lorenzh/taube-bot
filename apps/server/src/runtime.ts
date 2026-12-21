@@ -1,3 +1,4 @@
+import type { StartedLogins } from './logins';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
 import type { ChatRuntime } from '@taube-bot/chat/server-domain';
 import type { Database } from '@taube-bot/platform/db';
@@ -24,6 +25,7 @@ export type ServerRuntime = ChatRuntime &
   >;
 
 export interface RuntimeStart {
+  readonly logins?: StartedLogins;
   readonly db: Database;
   readonly dataDir: string;
   /** `undefined` without the launcher secret (dev mode, e2e): no container starts. */
@@ -42,13 +44,17 @@ export interface RuntimeStart {
   onStatusChange(agentId: AgentId, status: ContainerStatus): void;
 }
 
-function startConfig(): StartConfig {
+function startConfig(logins?: StartedLogins): StartConfig {
   return {
     maxSessions: DEFAULT_MAX_SESSIONS,
-    grokSessionMode: undefined,
+    grokSessionMode: logins?.service.grokMode(),
     timeZone: getSystemTimeZone(),
-    claudeToken: undefined,
-    globalInstructions: { globalInstruction: '', targets: [], profiles: [] },
+    claudeToken: logins?.service.token(),
+    globalInstructions: {
+      globalInstruction: '',
+      targets: logins?.service.targets() ?? [],
+      profiles: [],
+    },
     globalSetupScript: '',
   };
 }
@@ -89,7 +95,12 @@ export function startRuntime({
       return agent.ok ? agent.value : undefined;
     },
     settings: settings.current,
-    startConfig,
+    startConfig: () => startConfig(rest.logins),
+    async checkBackend(id, changed, signal) {
+      const agent = agents.get(id);
+      if (!agent.ok) return 'container';
+      return rest.logins?.service.check(id, agent.value.backend, changed, signal);
+    },
     onInitReport: (agentId, report) =>
       logger.info('container init report', { agentId, taubeVersion: report.taubeVersion }),
   });

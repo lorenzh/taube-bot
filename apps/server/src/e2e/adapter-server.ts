@@ -1,3 +1,4 @@
+import { adapterProbe } from './adapter-probe';
 import { MAIN_AGENT_HEADER } from '@taube-bot/agents/contracts';
 /** Browser test entry point only. No agent port, Docker socket or backend credentials. */
 import { createLogger, systemClock as clock } from '@taube-bot/platform/server-kit';
@@ -11,7 +12,8 @@ import { startDatabase } from '../database';
 import { startServerApp } from '../server-app';
 
 const done = async () => ok(undefined);
-async function* setup(init: boolean): AsyncIterable<ExecClientFrame> {
+async function* setup(init: boolean, probe: boolean): AsyncIterable<ExecClientFrame> {
+  if (probe) yield { type: 'output', stream: 'stdout', data: adapterProbe() };
   if (init)
     yield {
       type: 'output',
@@ -38,14 +40,14 @@ function launcher(local: LocalTaube): LauncherClient {
     status: async () => ok([]),
     async exec(name, request, options) {
       const [command, verb] = request.argv;
-      if (command === 'taube' && verb !== 'config')
+      if (command === 'taube' && verb !== 'config' && verb !== 'surfaces')
         return local.launcher.exec(name, request, options);
       // Acknowledge container bootstrap without running shell scripts on the host.
       return ok({
         execId: execIdFor(name, crypto.randomUUID()),
         input: done,
         kill: done,
-        frames: setup(request.argv.join(' ').includes('init-done')),
+        frames: setup(request.argv.join(' ').includes('init-done'), verb === 'surfaces'),
       });
     },
   };

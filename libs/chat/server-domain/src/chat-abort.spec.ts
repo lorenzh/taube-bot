@@ -159,6 +159,14 @@ describe('chat aborts', () => {
     expect(test.runtime.runtime.status(AGENT).state).toBe('ready');
   });
 
+  it('§10.2: refuses a dispatch when a later probe lost the required mode', async () => {
+    test = setupChat({ modeMissing: true });
+    test.chat.send(AGENT, { content: 'Hello', mode: 'continue' });
+    await until(() => answers(test).length === 1);
+    expect(answers(test)[0]?.errorCode).toBe(CHAT_ERROR.sessionModeMissing);
+    expect(opsOf(test, 'dispatchNew')).toEqual([]);
+  });
+
   it('§10.2: a Grok agent without a session mode fails its turn instead of dispatching', async () => {
     test = setupChat({ agent: { backend: 'grok' } });
 

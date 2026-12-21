@@ -12,6 +12,7 @@ import type {
   ContainerEffect,
   ContainerStatus,
   RuntimeSettings,
+  StartFailureCause,
 } from '@taube-bot/runtime/contracts';
 import type { RuntimeRepository } from '@taube-bot/runtime/server-data';
 import type { AgentId } from '@taube-bot/shared/contracts';
@@ -55,6 +56,11 @@ export interface ControlPorts {
   /** Idle time, `maxRunning` and memory per container (spec §2.1, §8.4). */
   settings(): RuntimeSettings;
   startConfig(): StartConfig;
+  checkBackend?(
+    agent: AgentId,
+    changed: boolean,
+    signal: AbortSignal,
+  ): Promise<StartFailureCause | undefined>;
   /** Called in effect order; the control does not wait for a returned promise. */
   onEffect(agentId: AgentId, effect: ForwardedEffect): void;
   /** Called after every change of an agent's status, so the app can show it (spec §11.1). */

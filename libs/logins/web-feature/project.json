@@ -1,0 +1,21 @@
+{
+  "name": "logins-web-feature",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/logins/web-feature/src",
+  "prefix": "ta",
+  "projectType": "library",
+  "tags": ["scope:logins", "type:web-feature", "platform:web"],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false,
+        "buildTarget": "web:build:development",
+        "tsConfig": "libs/logins/web-feature/tsconfig.spec.json"
+      }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/logins/web-feature/tsconfig.lib.json --noEmit && tsc -p libs/logins/web-feature/tsconfig.spec.json --noEmit"
+    }
+  }
+}
