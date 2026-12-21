@@ -212,72 +212,76 @@ test('§11.1: offline the composer is locked and sending works again once the co
 // have. This test plays the server's side of one turn instead: it answers the chat state with
 // a running request and sends the socket's events itself. It proves what the page does with
 // them; it does not prove that the server produces them.
-test('§11.1: a streamed answer grows while the turn runs, "Stopp" calls the stop route and the saved message replaces the stream', async ({
-  page,
-}) => {
-  const agent = await newAgent(page, 'Streaming');
-  const requestId = `${agent.id}-live`;
-  const turn = { running: true };
+test.describe('intercepted requests', () => {
+  // This scenario replaces responses before the app loads. Keep Playwright in control of those requests.
+  test.use({ serviceWorkers: 'block' });
+  test('§11.1: a streamed answer grows while the turn runs, "Stopp" calls the stop route and the saved message replaces the stream', async ({
+    page,
+  }) => {
+    const agent = await newAgent(page, 'Streaming');
+    const requestId = `${agent.id}-live`;
+    const turn = { running: true };
 
-  await page.route(`**/api/chat/${agent.id}`, async (route) => {
-    const response = await route.fetch();
-    const state = (await response.json()) as Record<string, unknown>;
-    await route.fulfill({
-      response,
-      json: { ...state, runningRequestId: turn.running ? requestId : null },
+    await page.route(`**/api/chat/${agent.id}`, async (route) => {
+      const response = await route.fetch();
+      const state = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({
+        response,
+        json: { ...state, runningRequestId: turn.running ? requestId : null },
+      });
     });
+    const stops: string[] = [];
+    await page.route(`**/api/chat/${agent.id}/stop`, async (route) => {
+      stops.push(route.request().method());
+      turn.running = false;
+      await route.fulfill({ status: 204 });
+    });
+    let socket: { send: (frame: string) => void } | undefined;
+    await page.routeWebSocket(/\/ws(\?|$)/, (ws) => {
+      socket = ws;
+      ws.send(JSON.stringify({ kind: 'hello', stream: crypto.randomUUID(), seq: 0 }));
+    });
+    const emit = (seq: number, type: string, payload: unknown) =>
+      socket?.send(JSON.stringify({ kind: 'event', seq, type, payload }));
+
+    await openChat(page, agent);
+    await expect(page.getByTestId('stop')).toBeVisible();
+    await expectTouchTarget(page.getByTestId('stop'));
+    await expect.poll(() => socket !== undefined).toBe(true);
+
+    emit(1, 'chat.delta', { agentId: agent.id, requestId, append: 'Ich fange ', reset: false });
+    emit(2, 'chat.delta', { agentId: agent.id, requestId, append: 'gerade an.', reset: false });
+    await expect(page.getByTestId('streamed-answer')).toHaveText('Ich fange gerade an.');
+
+    await page.getByTestId('stop').click();
+    await expect.poll(() => stops).toEqual(['POST']);
+
+    emit(3, 'chat.message', {
+      message: {
+        id: 9001,
+        agentId: agent.id,
+        chatSessionId: 1,
+        role: 'agent',
+        kind: 'message',
+        requestId,
+        text: 'Ich fange gerade an.',
+        status: 'aborted',
+        abortReason: 'user',
+        errorCode: null,
+        tools: [],
+        omittedTools: 0,
+        taubeSessionId: null,
+        turnNumber: null,
+        createdAt: new Date().toISOString(),
+      },
+      textOmitted: false,
+      toolsOmitted: false,
+    });
+    emit(4, 'chat.turn', { agentId: agent.id, requestId, chatSessionId: 1, state: 'ended' });
+
+    await expect(page.getByTestId('streamed-answer')).toHaveCount(0);
+    await expect(page.getByTestId('message-text')).toHaveText('Ich fange gerade an.');
+    await expect(page.getByTestId('aborted')).toHaveText('abgebrochen');
+    await expect(page.getByTestId('stop')).toHaveCount(0);
   });
-  const stops: string[] = [];
-  await page.route(`**/api/chat/${agent.id}/stop`, async (route) => {
-    stops.push(route.request().method());
-    turn.running = false;
-    await route.fulfill({ status: 204 });
-  });
-  let socket: { send: (frame: string) => void } | undefined;
-  await page.routeWebSocket(/\/ws(\?|$)/, (ws) => {
-    socket = ws;
-    ws.send(JSON.stringify({ kind: 'hello', stream: crypto.randomUUID(), seq: 0 }));
-  });
-  const emit = (seq: number, type: string, payload: unknown) =>
-    socket?.send(JSON.stringify({ kind: 'event', seq, type, payload }));
-
-  await openChat(page, agent);
-  await expect(page.getByTestId('stop')).toBeVisible();
-  await expectTouchTarget(page.getByTestId('stop'));
-  await expect.poll(() => socket !== undefined).toBe(true);
-
-  emit(1, 'chat.delta', { agentId: agent.id, requestId, append: 'Ich fange ', reset: false });
-  emit(2, 'chat.delta', { agentId: agent.id, requestId, append: 'gerade an.', reset: false });
-  await expect(page.getByTestId('streamed-answer')).toHaveText('Ich fange gerade an.');
-
-  await page.getByTestId('stop').click();
-  await expect.poll(() => stops).toEqual(['POST']);
-
-  emit(3, 'chat.message', {
-    message: {
-      id: 9001,
-      agentId: agent.id,
-      chatSessionId: 1,
-      role: 'agent',
-      kind: 'message',
-      requestId,
-      text: 'Ich fange gerade an.',
-      status: 'aborted',
-      abortReason: 'user',
-      errorCode: null,
-      tools: [],
-      omittedTools: 0,
-      taubeSessionId: null,
-      turnNumber: null,
-      createdAt: new Date().toISOString(),
-    },
-    textOmitted: false,
-    toolsOmitted: false,
-  });
-  emit(4, 'chat.turn', { agentId: agent.id, requestId, chatSessionId: 1, state: 'ended' });
-
-  await expect(page.getByTestId('streamed-answer')).toHaveCount(0);
-  await expect(page.getByTestId('message-text')).toHaveText('Ich fange gerade an.');
-  await expect(page.getByTestId('aborted')).toHaveText('abgebrochen');
-  await expect(page.getByTestId('stop')).toHaveCount(0);
 });

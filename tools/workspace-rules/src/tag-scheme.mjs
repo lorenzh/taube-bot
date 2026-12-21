@@ -38,7 +38,7 @@ export const DOMAIN_DEPENDENCIES = {
   routines: ['agents', 'chat'],
   vault: ['audit'],
   runtime: ['agents', 'queue'],
-  settings: ['runtime'],
+  settings: ['runtime', 'push'],
   search: ['chat', 'subagents'],
   'agent-api': ['agents', 'audit', 'chat', 'queue', 'runtime', 'vault'],
 };
