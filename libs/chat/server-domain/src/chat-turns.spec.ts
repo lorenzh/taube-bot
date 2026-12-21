@@ -183,7 +183,8 @@ describe('chat turns', () => {
 });
 
 it('§7: a routine and its feedback use an isolated chain, leaving the chat intact', async () => {
-  test = setupChat();
+  const events: string[] = [];
+  test = setupChat({ onAnswer: (_, kind) => events.push(kind) });
   await exchange(test, 'Original', 'Private chat history');
   test.queue.enqueue({ agentId: AGENT, kind: 'routine', content: 'Daily briefing' });
   test.runtime.runtime.dispatch(AGENT, { type: 'entryQueued', kind: 'routine' });
@@ -205,6 +206,7 @@ it('§7: a routine and its feedback use an isolated chain, leaving the chat inta
   test.fake.finish('run-3');
   await until(() => answers(test).length === 3);
   expect(answers(test)[2]).toMatchObject({ kind: 'routine', chatSessionId: chain });
+  expect(events).toEqual(['finished']);
   const replyTo = answers(test)[2]?.requestId;
   if (!replyTo) throw new Error('Missing answer');
   const sent = test.chat.send(AGENT, { content: 'Continue', mode: 'continue', replyTo });

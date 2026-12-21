@@ -21,6 +21,7 @@ export interface RunRequest {
 }
 
 export type DispatchError =
+  | typeof CHAT_ERROR.loginExpired
   | typeof CHAT_ERROR.dispatchFailed
   | typeof CHAT_ERROR.dispatchUncertain
   | typeof CHAT_ERROR.sessionModeMissing;
@@ -116,6 +117,8 @@ export async function dispatchRun(
   if (receipt === undefined) return err(CHAT_ERROR.sessionModeMissing);
   if (!receipt.ok) {
     deps.logger.warn('dispatching a turn failed', { agentId: agent.id, code: receipt.code });
+    if (receipt.code === TAUBE_ERROR.commandFailed && receipt.failureCode === 'auth_required')
+      return err(CHAT_ERROR.loginExpired);
     return err(mayHaveStarted(receipt) ? CHAT_ERROR.dispatchUncertain : CHAT_ERROR.dispatchFailed);
   }
   const { sessionId } = receipt.value;

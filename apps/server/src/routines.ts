@@ -1,3 +1,4 @@
+import type { PushNotify } from '@taube-bot/push/server-domain';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { getSystemTimeZone } from '@taube-bot/shared/util';
@@ -12,6 +13,7 @@ import type { ServerAppStart } from './server-app';
 
 interface Options extends Pick<ServerAppStart, 'db' | 'clock' | 'logger'> {
   agents: AgentsService;
+  notify: PushNotify;
   chat: ChatService;
   runtime: ServerRuntime;
   turns: TurnEnds;
@@ -46,7 +48,10 @@ export function startRoutines(options: Options) {
     },
     wake: (agent) => runtime.dispatch(agent, { type: 'entryQueued', kind: 'routine' }),
     failed: () => options.logger.error('routine scheduler failed, retrying', {}),
-    notify: () => undefined,
+    notify: (id, text) => {
+      const agent = agents.get(id);
+      if (agent.ok) options.notify({ kind: 'routine', agentName: agent.value.name, text });
+    },
   });
   agents.onDelete(service.onAgentDeleted);
   turns.onEnded(({ requestId }) => {
