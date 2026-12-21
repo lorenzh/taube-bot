@@ -1,0 +1,17 @@
+<div role="tablist" class="flex border-b px-4" [attr.aria-label]="label()">
+  @for (area of areas(); track area.id) {
+  <button
+    type="button"
+    role="tab"
+    class="focus-visible:ring-ring/50 -mb-px min-h-11 flex-1 border-b-2 px-3 py-2 text-center font-medium outline-none focus-visible:ring-3"
+    [class.border-primary]="area.id === active()"
+    [class.border-transparent]="area.id !== active()"
+    [class.text-muted-foreground]="area.id !== active()"
+    [attr.aria-selected]="area.id === active()"
+    [attr.data-testid]="'tab-' + area.id"
+    (click)="selected.emit(area.id)"
+  >
+    {{ area.label }}
+  </button>
+  }
+</div>

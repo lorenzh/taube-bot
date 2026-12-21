@@ -1,0 +1,19 @@
+{
+  "name": "settings-server-api",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/settings/server-api/src",
+  "tags": ["scope:settings", "type:server-api", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": {
+        "cwd": "libs/settings/server-api"
+      },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/settings/server-api/tsconfig.lib.json --noEmit && tsc -p libs/settings/server-api/tsconfig.json --noEmit"
+    }
+  }
+}

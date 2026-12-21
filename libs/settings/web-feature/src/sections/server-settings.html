@@ -1,0 +1,66 @@
+<section aria-labelledby="settings-server" class="space-y-6">
+  <div class="space-y-1">
+    <h3 id="settings-server" class="px-4 font-medium">
+      {{ 'settings.server.heading' | transloco }}
+    </h3>
+    <p class="text-muted-foreground px-4 text-sm">{{ 'settings.server.hint' | transloco }}</p>
+  </div>
+  @if (store.settings()) {
+  <div class="space-y-2">
+    <h4 class="text-muted-foreground px-4 text-sm font-medium">
+      {{ 'settings.server.operation' | transloco }}
+    </h4>
+    @if (readOnly()) {
+    <p class="px-4 text-sm" role="status" data-testid="server-offline">
+      {{ 'settings.server.offline' | transloco }}
+    </p>
+    }
+    <div class="divide-y border-y">
+      <ta-number-row
+        [label]="'settings.server.idle.label' | transloco"
+        [unit]="'settings.server.idle.unit' | transloco"
+        [description]="'settings.server.idle.description' | transloco"
+        [value]="idleMinutes()"
+        [min]="idleLimits.min"
+        [max]="idleLimits.max"
+        [disabled]="readOnly()"
+        [refusals]="store.refusals()"
+        (committed)="setIdle($event)"
+      />
+      <ta-number-row
+        [label]="'settings.server.maxRunning.label' | transloco"
+        [description]="'settings.server.maxRunning.description' | transloco"
+        [value]="maxRunning()"
+        [min]="1"
+        [max]="maxRunningLimit()"
+        [disabled]="containersLocked()"
+        [refusals]="store.refusals()"
+        (committed)="setMaxRunning($event)"
+      />
+      <ta-select-row
+        [label]="'settings.server.memory.label' | transloco"
+        [options]="memoryOptions()"
+        [value]="memoryValue()"
+        [disabled]="containersLocked()"
+        (valueChange)="setMemory($event)"
+      />
+    </div>
+    <div class="text-muted-foreground space-y-1 px-4 text-sm" data-testid="memory-notes">
+      @for (note of memoryNotes(); track note.key) {
+      <p>{{ note.key | transloco: note.params }}</p>
+      }
+    </div>
+  </div>
+  } @else {
+  <div class="space-y-2 px-4">
+    <p class="text-muted-foreground" role="status">{{ 'settings.server.loading' | transloco }}</p>
+    <button type="button" class="underline" data-testid="reload" (click)="reload()">
+      {{ 'settings.server.retry' | transloco }}
+    </button>
+  </div>
+  } @if (store.failure(); as code) {
+  <p role="alert" class="text-destructive px-4 text-sm" data-testid="failure">
+    {{ code | errorMessage }}
+  </p>
+  }
+</section>

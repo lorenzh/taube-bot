@@ -10,6 +10,16 @@ export function getSystemTimeZone(): TimeZone {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+/**
+ * The IANA zones the picker of the display time zone offers: what the runtime lists, plus
+ * `UTC`, which Chrome leaves out. Aliases a host may report (`Etc/UTC`) stay valid input but
+ * are not offered.
+ */
+export function listTimeZones(): readonly TimeZone[] {
+  const zones = Intl.supportedValuesOf('timeZone');
+  return zones.includes('UTC') ? zones : ['UTC', ...zones];
+}
+
 /** IANA zone the formatters use, e.g. for a label next to a routine time (spec §7). */
 export function resolveDisplayZone(settings: FormatSettings): TimeZone {
   switch (settings.displayTimeZone) {

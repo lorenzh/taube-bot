@@ -2,15 +2,16 @@
 
 ## Purpose
 
-Settings of this device in `localStorage` (spec §11.3): the design and the language. The inline script of `apps/web/src/index.html` reads the same key before Angular starts.
+Settings of this device in `localStorage` (spec §11.3): design, language, display time zone, date, time and number format, and the chat options. The inline script of `apps/web/src/index.html` reads the same key before Angular starts. The server settings live in the second entry `@taube-bot/settings/web-data-access/server`.
 
 ## Public API
 
-- `ThemeStore`: signals `theme` and `dark`, method `setTheme(theme)`; keeps `<html>` in step with the design.
-- `LanguageStore`: switches Transloco at once without a reload and keeps `<html lang>` in step.
-- `THEMES` (`system`, `light`, `dark`), `Theme`: the designs.
-- `DEVICE_SETTINGS_KEY` (`taube-bot.device.v1`): the storage key; change it together with the inline script.
+- `DeviceSettingsStore`: signal `settings` (`DeviceSettings`, every field valid) and `update(change)`; a read API for other features, e.g. the chat reads `enterSends` and `toolCallsCollapsed` here.
+- `ThemeStore`, `LanguageStore`, `THEMES`, `Theme`: design and language, kept in step with `<html>`.
+- `DEVICE_SETTINGS_KEY` (`taube-bot.device.v1`): the storage key, versioned; change it together with the inline script.
+- Entry `/formats`: `FormatSettingsStore`, signal `settings`, the `FormatSettings` for the format functions of `shared/util`. It is separate because the format functions bring date-fns, about 70 kB, which the initial bundle must not carry.
+- Entry `/server`: `ServerSettingsStore`, `ServerSettingsLive`, `ServerSettingsApi`, `SETTINGS_SESSION_CHECK`. A separate entry, so the lazy settings route carries it and the initial bundle does not.
 
 ## Tests
 
-`bun nx test settings-web-data-access`: Vitest specs for the settings parsing and both stores.
+`bun nx test settings-web-data-access`: Vitest specs for the parsing, the stores, the API client and the live connection (fake socket).

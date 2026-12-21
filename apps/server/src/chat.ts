@@ -8,7 +8,8 @@ import { createTaubeClient } from '@taube-bot/platform/taube';
 import type { QueueService } from '@taube-bot/queue/server-domain';
 import { resolveIdleMinutes } from '@taube-bot/runtime/server-domain';
 import type { Hono, MiddlewareHandler } from 'hono';
-import { RUNTIME_SETTINGS, startRuntime, type ServerRuntime } from './runtime';
+import type { ServerSettingsService } from '@taube-bot/settings/server-domain';
+import { startRuntime, type ServerRuntime } from './runtime';
 
 export const CHAT_PATH = CHAT_API_PATH;
 
@@ -18,6 +19,8 @@ export interface ChatStart {
   readonly launcher: LauncherClient | undefined;
   readonly agents: AgentsService;
   readonly queue: QueueService;
+  /** The server settings: the idle time of an agent without its own comes from here. */
+  readonly settings: ServerSettingsService;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly guard: MiddlewareHandler;
@@ -44,7 +47,7 @@ const noLauncher = {
  * turns of the chat (spec §2.1, §9.4).
  */
 export function startChat({ launcher, agents, guard, publish, ...rest }: ChatStart): StartedChat {
-  const { db, queue, clock, logger } = rest;
+  const { db, queue, settings, clock, logger } = rest;
   // Set right after the chat exists; the chat calls it only once a message comes.
   const late: { runtime?: ServerRuntime } = {};
   const service = openChat({
@@ -62,7 +65,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
       const agent = agents.get(agentId);
       return agent.ok ? agent.value : undefined;
     },
-    idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, RUNTIME_SETTINGS.idleMinutes),
+    idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, settings.current().idleMinutes),
     grokSessionMode: () => undefined,
     containersAvailable: () => launcher !== undefined,
   });

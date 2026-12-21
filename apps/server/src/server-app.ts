@@ -11,9 +11,11 @@ import type { AgentId } from '@taube-bot/shared/contracts';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
 import { createApp } from './app';
-import { CHAT_PATH, startChat } from './chat';
+import { CHAT_PATH, startChat, type ChatStart } from './chat';
 import type { ServerRuntime } from './runtime';
 import { REALTIME_PATH, startRealtime } from './realtime';
+import { createHostMemory } from './host-memory';
+import { SETTINGS_API_PATH, startSettings } from './settings';
 import { startVault, VAULT_API_PATH } from './vault';
 
 type DeletionHookSources = Record<
@@ -50,6 +52,29 @@ export interface ServerAppStart {
   readonly launcher?: LauncherClient;
 }
 
+type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
+  Pick<ChatStart, 'settings' | 'guard' | 'queue' | 'publish'> & {
+    readonly dataDir: string;
+    readonly vault: { onAgentDeleted: AgentDeletionHook };
+  };
+
+/**
+ * The agents and the chat need each other: the agents ask whether a turn runs, the chat owns
+ * the container control, and every deletion hook runs when an agent is deleted (spec §9.1).
+ */
+function startAgentsAndChat({ vault, launcher, ...rest }: AgentsAndChatStart) {
+  const { db, dataDir, clock, logger, guard, queue } = rest;
+  // The control answers once it exists; no turn runs before.
+  const late: { runtime?: ServerRuntime } = {};
+  const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
+  const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
+  const chat = startChat({ ...rest, launcher, agents: agents.service });
+  late.runtime = chat.runtime;
+  const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
+  for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
+  return { agents, chat };
+}
+
 /**
  * Wires the domains into the app API. Every domain route sits behind the session check
  * (spec §11.4); only `/api/health` and the login under `/api/auth` stay open. The WebSocket
@@ -64,29 +89,31 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
   const audit = openAuditLog({ db, clock });
   const vault = startVault({ db, clock, logger, audit, secretsDir, guard });
   const realtime = startRealtime({ engine: auth.engine, clock, logger, publicOrigin });
-  // The control answers once it exists; no turn runs before.
-  const late: { runtime?: ServerRuntime } = {};
-  const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
-  const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
-  const publish = realtime.hub.publish.bind(realtime.hub);
-  const chat = startChat({
+  const settings = startSettings({
+    db,
+    clock,
+    logger,
+    guard,
+    hub: realtime.hub,
+    hostMemoryBytes: createHostMemory(launcher, logger),
+  });
+  const { agents, chat } = startAgentsAndChat({
     db,
     dataDir,
     launcher,
+    settings: settings.service,
     clock,
     logger,
     guard,
     queue,
-    publish,
-    agents: agents.service,
+    vault,
+    publish: realtime.hub.publish.bind(realtime.hub),
   });
-  late.runtime = chat.runtime;
-  const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
-  for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
   const routes = {
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
     [CHAT_PATH]: chat.routes,
+    [SETTINGS_API_PATH]: settings.routes,
     [VAULT_API_PATH]: vault.routes,
     [REALTIME_PATH]: realtime.routes,
   };

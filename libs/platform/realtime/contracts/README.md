@@ -16,6 +16,4 @@ event message and the error codes.
 
 ## Tests
 
-Schemas only; they are tested where they reject input: the routes in
-`platform-realtime-server` and the client in `platform-realtime-web`.
-`bun nx test platform-realtime-contracts` passes without test files.
+`bun nx test platform-realtime-contracts` checks the resume query (`messages.spec.ts`). The other schemas are tested where they reject input: the routes in `platform-realtime-server` and the client in `platform-realtime-web`.

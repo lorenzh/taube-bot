@@ -123,6 +123,17 @@ describe('startServerApp', () => {
     expect(await response.json()).toEqual({ events: [], nextCursor: null });
   });
 
+  it('§11.3: the settings routes refuse a request without a session', async () => {
+    const { app } = startServer();
+
+    const response = await createBrowser(app, { origin: PUBLIC_ORIGIN }).get(
+      '/api/settings/server',
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ code: 'auth.unauthenticated' });
+  });
+
   it('§11.4: the chat routes refuse a request without a session', async () => {
     const { app } = startServer();
 
@@ -130,6 +141,43 @@ describe('startServerApp', () => {
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ code: 'auth.unauthenticated' });
+  });
+
+  it('§11.3, E73: a change saved on one device reaches an open device as settings.changed and is kept', async () => {
+    const started = startServer();
+    const { browser, cookie } = await signedInBrowser(started);
+    const other = openSocket(listen(started.app), cookie);
+    await until(() => other.messages.length === 1);
+
+    const saved = await started.app.request(
+      `${PUBLIC_ORIGIN}/api/settings/server`,
+      {
+        method: 'PATCH',
+        headers: { origin: PUBLIC_ORIGIN, cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ idleMinutes: 45 }),
+      },
+      { requestIP: () => ({ address: '203.0.113.7' }) },
+    );
+    await until(() => other.messages.length === 2);
+
+    expect(saved.status).toBe(200);
+    expect(other.messages[1]).toEqual({
+      kind: 'event',
+      seq: 1,
+      type: 'settings.changed',
+      payload: {
+        idleMinutes: 45,
+        maxRunning: 2,
+        memoryPerContainerMib: 3072,
+        revision: 1,
+        updatedAt: started.clock.now().toISOString(),
+      },
+    });
+    const reread = await browser.get('/api/settings/server');
+    expect(await reread.json()).toMatchObject({
+      settings: { idleMinutes: 45, revision: 1 },
+      host: null,
+    });
   });
 
   it('§9.4: a sent message waits without a launcher and reaches the WebSocket', async () => {

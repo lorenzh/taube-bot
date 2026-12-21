@@ -19,28 +19,6 @@ export const en: Messages<typeof de> = {
     heading: 'Chat',
     agent: 'Agent {{id}}',
   },
-  settings: {
-    heading: 'Settings',
-    device: {
-      heading: 'This device',
-      hint: 'Stored only on this device.',
-    },
-    server: {
-      heading: 'Server',
-      hint: 'Applies to all devices.',
-    },
-    theme: {
-      label: 'Theme',
-      system: { label: 'System', description: 'Follows the setting of this device' },
-      light: { label: 'Light', description: 'Always light colours' },
-      dark: { label: 'Dark', description: 'Always dark colours' },
-    },
-    language: {
-      label: 'Language',
-      de: { label: 'Deutsch', description: 'Interface in German' },
-      en: { label: 'English', description: 'Interface in English' },
-    },
-  },
   selectRow: {
     search: 'Search',
     close: 'Close',
@@ -64,6 +42,16 @@ export const en: Messages<typeof de> = {
       'already-registered': 'This device already has a passkey for Taube Bot.',
       network: 'The server does not answer.',
       'rate-limited': 'Too many attempts. Please wait a moment.',
+      failed: 'That did not work. Please try again.',
+    },
+    // Server settings of the settings page (spec §11.3).
+    settings: {
+      'host-unavailable':
+        'The memory of the host is not known right now. The number of containers and the memory can only change once the launcher answers.',
+      'save-failed': 'The setting could not be saved. Please try again.',
+    },
+    'settings-client': {
+      network: 'The server does not answer.',
       failed: 'That did not work. Please try again.',
     },
     agents: {

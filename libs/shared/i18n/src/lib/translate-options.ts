@@ -12,17 +12,19 @@ export interface TranslatedOption<T extends string> {
 }
 
 /**
- * Translated options for fixed values (E75), from the keys `<prefix>.<value>.label` and
- * `<prefix>.<value>.description`. They follow a switch of the language. Call it in an
- * injection context, e.g. in a field initializer of a component.
+ * Translated options for fixed values (E75), from the keys `<prefix>.<key>.label` and
+ * `<prefix>.<key>.description`, where `<key>` is the value, or `keyOf(value)` for a value that
+ * cannot be a key (`dd.MM.yyyy` holds dots). They follow a switch of the language. Call it in
+ * an injection context, e.g. in a field initializer of a component.
  */
 export function translateOptions<T extends string>(
   prefix: string,
   values: readonly T[],
+  keyOf: (value: T) => string = (value) => value,
 ): Signal<readonly TranslatedOption<T>[]> {
   const keys = values.flatMap((value) => [
-    `${prefix}.${value}.label`,
-    `${prefix}.${value}.description`,
+    `${prefix}.${keyOf(value)}.label`,
+    `${prefix}.${keyOf(value)}.description`,
   ]);
   const texts = translateSignal(keys);
   return computed(() => {
