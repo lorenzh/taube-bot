@@ -14,7 +14,7 @@ const output = (data: string): ExecClientFrame => ({ type: 'output', stream: 'st
 const end: ExecClientFrame = { type: 'exit', exitCode: 0 };
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 1));
 
-function fixture(modes = ['acceptEdits']) {
+function fixture(modes = ['acceptEdits'], rejectCode = false) {
   const db = openMemoryDatabase();
   migrate(db, { migrationsFolder: join(import.meta.dir, '../../../../migrations') });
   const clock = createManualClock(at);
@@ -35,7 +35,9 @@ function fixture(modes = ['acceptEdits']) {
     },
     exec: async (name, request, options) => {
       commands.push(request);
-      const frames = request.tty ? loginFrames(inputs, options?.signal) : probeFrames(modes);
+      const frames = request.tty
+        ? loginFrames(inputs, rejectCode, options?.signal)
+        : probeFrames(modes);
       return ok({
         frames,
         execId: execIdFor(name, crypto.randomUUID()),
@@ -62,10 +64,16 @@ function fixture(modes = ['acceptEdits']) {
   };
   return { service, state, clock, inputs, commands, removed, seals };
 }
-async function* loginFrames(inputs: string[], signal?: AbortSignal) {
+async function* loginFrames(inputs: string[], rejectCode: boolean, signal?: AbortSignal) {
   yield output('Open https://claude.ai/oauth/');
   yield output('authorize?state=xyz\n');
   while (!inputs.length && !signal?.aborted) await flush();
+  if (rejectCode) {
+    yield output('OAuth\x1b[1CErr');
+    yield output('or: synthetic failure\nEnter\x1b[1Cto\x1b[1Cretry');
+    while (!signal?.aborted) await flush();
+    return;
+  }
   yield output(token.slice(0, 20));
   yield output(token.slice(20) + '\n');
   yield end;
@@ -118,7 +126,7 @@ describe('§11.7: isolated backend login', () => {
       argv: ['taube', 'surfaces', 'claude', '--models'],
       env: { CLAUDE_CODE_OAUTH_TOKEN: token },
     });
-    expect(inputs).toEqual(['sample#code\r']);
+    expect(inputs).toEqual(['\x1b[200~sample#code\x1b[201~\r']);
     expect(seals).toEqual([token]);
     expect(removed).toEqual(['login-claude']);
     expect(state()).toMatchObject({
@@ -131,6 +139,25 @@ describe('§11.7: isolated backend login', () => {
       { target: 'claude', models: ['synthetic-model'], efforts: ['low'] },
     ]);
     expect(JSON.stringify(service.list())).not.toContain('synthetic');
+  });
+  it('closes a rejected code prompt without exposing the transcript or waiting for exit', async () => {
+    const { service, state, seals, removed } = fixture([], true);
+    await service.command({ action: 'start', backend: 'claude' });
+    await flush();
+    const session = state().session;
+    if (!session) throw new Error('missing challenge');
+    await service.command({
+      action: 'code',
+      backend: 'claude',
+      code: 'sample#code',
+      id: session.id,
+    });
+    await flush();
+    await flush();
+    expect(state()).toMatchObject({ result: 'failed', session: null });
+    expect(JSON.stringify(state())).not.toContain('synthetic');
+    expect(seals).toEqual([]);
+    expect(removed).toEqual(['login-claude']);
   });
   it('aborts after ten minutes, removes the container and ignores late token output', async () => {
     const { service, state, clock, removed, seals } = fixture();
