@@ -13,6 +13,20 @@ import type { RealtimeConnection } from './realtime-hub';
  */
 export const MAX_FAILED_SESSION_CHECKS = 2;
 
+/** A session check that has not answered after 10 s counts as failed. */
+export const SESSION_CHECK_TIMEOUT_MS = 10_000;
+
+/** The session check, failed by the clock after `SESSION_CHECK_TIMEOUT_MS`. */
+function checkWithTimeout(connection: RealtimeConnection, clock: Clock): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const timer = clock.setTimer(
+      () => reject(new Error('session check timed out')),
+      SESSION_CHECK_TIMEOUT_MS,
+    );
+    connection.isSignedIn().then(resolve, reject).finally(() => timer.cancel());
+  });
+}
+
 export interface HeartbeatOptions {
   readonly clock: Clock;
   readonly logger: Logger;
@@ -42,7 +56,7 @@ export function startHeartbeat(options: HeartbeatOptions): { stop(): void } {
   };
   const beat = async (connection: RealtimeConnection) => {
     try {
-      const signedIn = await connection.isSignedIn();
+      const signedIn = await checkWithTimeout(connection, clock);
       failures.delete(connection);
       if (!signedIn) end(connection, REALTIME_CLOSE.sessionEnded, REALTIME_ERROR.sessionEnded);
       else deliver(connection, HEARTBEAT);

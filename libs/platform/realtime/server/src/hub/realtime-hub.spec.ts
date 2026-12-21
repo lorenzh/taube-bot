@@ -7,6 +7,7 @@ import {
 } from '@taube-bot/platform/realtime/contracts';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import * as z from 'zod';
+import { SESSION_CHECK_TIMEOUT_MS } from './heartbeat';
 import { createRealtimeHub, type HubLimits, type RealtimeConnection } from './realtime-hub';
 
 const EVENTS = { 'note.added': z.object({ title: z.string() }) };
@@ -26,7 +27,13 @@ function setup(limits: Partial<HubLimits> = {}) {
 function connection() {
   const received: unknown[] = [];
   const closed: { code: number; reason: string }[] = [];
-  const state = { signedIn: true, checkFails: false, accepts: true, terminated: false };
+  const state = {
+    signedIn: true,
+    checkFails: false,
+    checkHangs: false,
+    accepts: true,
+    terminated: false,
+  };
   const socket: RealtimeConnection = {
     send: (text) => {
       if (state.accepts) received.push(JSON.parse(text));
@@ -34,10 +41,12 @@ function connection() {
     },
     close: (code, reason) => closed.push({ code, reason }),
     terminate: () => (state.terminated = true),
-    isSignedIn: () =>
-      state.checkFails
+    isSignedIn: () => {
+      if (state.checkHangs) return new Promise<boolean>(() => undefined);
+      return state.checkFails
         ? Promise.reject(new Error('database is locked'))
-        : Promise.resolve(state.signedIn),
+        : Promise.resolve(state.signedIn);
+    },
   };
   return { socket, received, closed, state };
 }
@@ -233,5 +242,39 @@ describe('realtime hub', () => {
     hub.publish('note.added', { title: 'Later' });
 
     expect(client.received).toHaveLength(1);
+  });
+
+  it('§11.5: a reconnect whose missed events exceed the replay budget gets a resync', () => {
+    const { hub } = setup({ replayBytes: 250 });
+    for (let seq = 1; seq <= 4; seq += 1) hub.publish('note.added', { title: 'x'.repeat(40) });
+
+    const tooMuch = open(hub, { stream: STREAM, lastSeq: 0 });
+    const fits = open(hub, { stream: STREAM, lastSeq: 2 });
+
+    expect(tooMuch.received).toEqual([{ kind: 'resync', stream: STREAM, seq: 4 }]);
+    expect(tooMuch.state.terminated).toBe(false);
+    expect(fits.received.map((message) => (message as { kind: string }).kind)).toEqual([
+      'hello',
+      'event',
+      'event',
+    ]);
+  });
+
+  it('§11.5: a session check that does not answer in 10 s counts as failed', async () => {
+    const { clock, hub, logs } = setup();
+    const client = open(hub);
+    client.state.checkHangs = true;
+
+    await beat(clock);
+    clock.advance(SESSION_CHECK_TIMEOUT_MS);
+    await settle();
+    expect(logs().filter(({ level }) => level === 'error')).toHaveLength(1);
+    await beat(clock);
+    clock.advance(SESSION_CHECK_TIMEOUT_MS);
+    await settle();
+
+    expect(client.closed).toEqual([
+      { code: REALTIME_CLOSE.sessionCheckFailed, reason: 'realtime.session-check-failed' },
+    ]);
   });
 });

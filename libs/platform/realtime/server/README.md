@@ -4,9 +4,9 @@
 
 The server side of the WebSocket (spec §11.5). The hub numbers events with `seq`, keeps the
 latest 1,000 (at most 8 MiB) for clients that reconnect, and sends `resync` when `lastSeq` left
-the buffer or the server restarted. It drops a client that cannot keep up, so it reconnects and
+the buffer, the catch-up exceeds 512 KiB or the server restarted. It drops a client that cannot keep up, so it reconnects and
 catches up. Every 30 s it sends a heartbeat and checks each session again; a sign-out closes
-the socket within 30 s, two failed checks in a row close it with 1011. The route checks
+the socket within 30 s, two failed or timed-out (10 s) checks in a row close it with 1011. The route checks
 `Upgrade`, `Origin`, the resume query, the session and the connection limits before it upgrades.
 
 ## Public API
@@ -14,7 +14,7 @@ the socket within 30 s, two failed checks in a row close it with 1011. The route
 - `createRealtimeHub({ events, clock, logger, limits })`: `publish(type, payload)` refuses and logs an invalid or too large event; `admit(sessionId)`, `close`, `stop`
 - `createRealtimeRoutes({ hub, publicOrigin, session })`: `GET /` to mount at `REALTIME_PATH`
 - `realtimeWebSocketHandler`: pass it as `websocket` to `Bun.serve` (1 KiB inbound, 1 MiB backpressure)
-- `DEFAULT_HUB_LIMITS`, `MAX_FAILED_SESSION_CHECKS`, `INBOUND_MESSAGE_LIMIT_BYTES`, `BACKPRESSURE_LIMIT_BYTES`, and the types
+- `DEFAULT_HUB_LIMITS`, `MAX_FAILED_SESSION_CHECKS`, `SESSION_CHECK_TIMEOUT_MS`, `INBOUND_MESSAGE_LIMIT_BYTES`, `BACKPRESSURE_LIMIT_BYTES`, and the types
 
 ## Tests
 

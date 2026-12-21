@@ -3,8 +3,12 @@ import { REALTIME_PATH } from '@taube-bot/platform/realtime/contracts';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import { Hono } from 'hono';
 import * as z from 'zod';
-import { createRealtimeHub, type HubLimits } from '../hub/realtime-hub';
-import { INBOUND_MESSAGE_LIMIT_BYTES, realtimeWebSocketHandler } from './websocket-handler';
+import { createRealtimeHub, DEFAULT_HUB_LIMITS, type HubLimits } from '../hub/realtime-hub';
+import {
+  BACKPRESSURE_LIMIT_BYTES,
+  INBOUND_MESSAGE_LIMIT_BYTES,
+  realtimeWebSocketHandler,
+} from './websocket-handler';
 import { createRealtimeRoutes } from './realtime-routes';
 
 const PUBLIC_ORIGIN = 'https://bot.example.com';
@@ -188,5 +192,28 @@ describe('realtime routes', () => {
     expect(response.status).toBe(426);
     await client.opened;
     client.socket.close();
+  });
+
+  it('§11.5: a catch-up larger than the backpressure limit resyncs instead of dropping the client', async () => {
+    const { hub, url } = start();
+    for (let seq = 1; seq <= 30; seq += 1) hub.publish('note.added', { title: 'x'.repeat(60_000) });
+
+    const client = open(`${url}?stream=${STREAM}&lastSeq=0`, {
+      origin: PUBLIC_ORIGIN,
+      cookie: SESSION_COOKIE,
+    });
+    await until(() => client.messages.length === 1);
+    hub.publish('note.added', { title: 'Live again' });
+    await until(() => client.messages.length === 2);
+
+    expect(client.messages).toEqual([
+      { kind: 'resync', stream: STREAM, seq: 30 },
+      { kind: 'event', seq: 31, type: 'note.added', payload: { title: 'Live again' } },
+    ]);
+    client.socket.close();
+  });
+
+  it('§11.5: the replay budget stays below the backpressure limit', () => {
+    expect(DEFAULT_HUB_LIMITS.replayBytes).toBeLessThan(BACKPRESSURE_LIMIT_BYTES);
   });
 });

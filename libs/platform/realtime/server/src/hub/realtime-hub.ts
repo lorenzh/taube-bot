@@ -20,6 +20,11 @@ export interface HubLimits {
   readonly bufferEvents: number;
   /** UTF-8 bytes of those events together. */
   readonly bufferBytes: number;
+  /**
+   * UTF-8 bytes one reconnect may replay. It stays below the backpressure limit, so a long
+   * catch-up gets `resync` instead of tripping the slow-client defence on every reconnect.
+   */
+  readonly replayBytes: number;
   readonly connectionsPerSession: number;
   readonly connections: number;
 }
@@ -27,6 +32,7 @@ export interface HubLimits {
 export const DEFAULT_HUB_LIMITS: HubLimits = {
   bufferEvents: 1000,
   bufferBytes: 8 * 1024 * 1024,
+  replayBytes: 512 * 1024,
   connectionsPerSession: 8,
   connections: 32,
 };
@@ -86,11 +92,20 @@ function missedEvents(buffer: EventBuffer, stream: string, resume: ResumeQuery) 
   return resume.stream === stream ? buffer.since(resume.lastSeq) : undefined;
 }
 
-/** `hello` and what the connection missed, or `resync` when that left the buffer. */
-function greeting(buffer: EventBuffer, stream: string, resume: ResumeQuery): string[] {
+const totalBytes = (texts: readonly string[]) =>
+  texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0);
+
+/**
+ * `hello` and what the connection missed, or `resync` when that left the buffer or is more
+ * than `replayBytes`.
+ */
+function greeting(
+  buffer: EventBuffer,
+  { stream, resume, replayBytes }: { stream: string; resume: ResumeQuery; replayBytes: number },
+): string[] {
   const seq = buffer.latestSeq();
   const replay = missedEvents(buffer, stream, resume);
-  if (replay === undefined) return [encode({ kind: 'resync', stream, seq })];
+  if (replay === undefined || totalBytes(replay) > replayBytes) return [encode({ kind: 'resync', stream, seq })];
   return [encode({ kind: 'hello', stream, seq }), ...replay];
 }
 
@@ -126,7 +141,7 @@ export function createRealtimeHub<Catalog extends EventCatalog>(
       return ok({
         open(connection, resume) {
           registry.add(connection, sessionId);
-          greeting(buffer, stream, resume).forEach((text) => deliver(connection, text));
+          greeting(buffer, { stream, resume, replayBytes: limits.replayBytes }).forEach((text) => deliver(connection, text));
         },
         cancel: () => registry.release(sessionId),
       });

@@ -8,7 +8,7 @@ export {
   type RealtimeHub,
   type RealtimeHubOptions,
 } from './hub/realtime-hub';
-export { MAX_FAILED_SESSION_CHECKS } from './hub/heartbeat';
+export { MAX_FAILED_SESSION_CHECKS, SESSION_CHECK_TIMEOUT_MS } from './hub/heartbeat';
 export { createRealtimeRoutes, type RealtimeRoutesOptions } from './routes/realtime-routes';
 export {
   BACKPRESSURE_LIMIT_BYTES,
