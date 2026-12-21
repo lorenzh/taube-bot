@@ -11,6 +11,7 @@ import {
 } from './chat-sessions.schema';
 
 export interface NewChatSession {
+  readonly routineRequestId?: RequestId;
   readonly agentId: AgentId;
   readonly backend: Backend;
   readonly startedAt: string;
@@ -18,6 +19,7 @@ export interface NewChatSession {
 
 /** Chat sessions and the chain of Taube runs in each (spec §9.4). */
 export interface ChatSessionRepository {
+  routineRoot(id: number): RequestId | null;
   chainOf(agentId: AgentId, id: TaubeSessionId): number | undefined;
   insertSession(session: NewChatSession): ChatSessionRow;
   /** The agent's newest session, closed or not. */
@@ -47,7 +49,7 @@ function sessionQueries(db: Database): SessionQueries {
       db
         .select()
         .from(chatSessions)
-        .where(eq(chatSessions.agentId, agentId))
+        .where(and(eq(chatSessions.agentId, agentId), isNull(chatSessions.routineRequestId)))
         .orderBy(desc(chatSessions.id))
         .get(),
     closeSessions(agentId, closedAt) {
@@ -62,6 +64,8 @@ function sessionQueries(db: Database): SessionQueries {
 function runQueries(db: Database): Omit<ChatSessionRepository, keyof SessionQueries> {
   const byTaubeRequest = (taubeRequestId: RequestId) => eq(chatRuns.taubeRequestId, taubeRequestId);
   return {
+    routineRoot: (id) =>
+      db.select().from(chatSessions).where(eq(chatSessions.id, id)).get()?.routineRequestId ?? null,
     chainOf: (agentId, id) =>
       db
         .select({ id: chatRuns.chatSessionId })

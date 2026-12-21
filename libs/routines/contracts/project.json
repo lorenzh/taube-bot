@@ -1,0 +1,16 @@
+{
+  "name": "routines-contracts",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/routines/contracts/src",
+  "tags": ["scope:routines", "type:contracts", "platform:shared"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/routines/contracts" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/routines/contracts/tsconfig.lib.json --noEmit && tsc -p libs/routines/contracts/tsconfig.json --noEmit"
+    }
+  }
+}

@@ -19,7 +19,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import type { SendMode } from '@taube-bot/chat/contracts';
+import type { ChatMessage, SendMode } from '@taube-bot/chat/contracts';
 import { ChatStore, SubagentApi } from '@taube-bot/chat/web-data-access';
 import {
   ChatAlert,
@@ -66,6 +66,7 @@ export class ChatThread {
   private readonly online = injectOnline();
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
 
+  protected readonly quote = signal<ChatMessage | null>(null);
   readonly draft = model('');
   private readonly api = inject(SubagentApi);
   private readonly window = computed(
@@ -162,7 +163,13 @@ export class ChatThread {
   }
 
   protected async send(content: string): Promise<void> {
-    const sent = await this.store.send(content, this.choosing() ? this.mode() : 'continue');
+    const quote = this.quote();
+    const sent = await this.store.send(
+      content,
+      this.choosing() ? this.mode() : 'continue',
+      quote?.requestId,
+    );
+    if (sent && quote === this.quote()) this.quote.set(null);
     // Text typed while the message was on its way stays.
     if (sent && this.draft() === content) {
       this.draft.set('');

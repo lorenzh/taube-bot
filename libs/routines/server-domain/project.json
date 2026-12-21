@@ -1,0 +1,17 @@
+{
+  "name": "routines-server-domain",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/routines/server-domain/src",
+  "tags": ["scope:routines", "type:server-domain", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/routines/server-domain" },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/routines/server-domain/tsconfig.lib.json --noEmit && tsc -p libs/routines/server-domain/tsconfig.json --noEmit"
+    }
+  }
+}

@@ -321,3 +321,12 @@ it('§9.5: ta subagents filters earlier runs and rejects unknown filters', async
   expect(requests[0]?.url.href).toContain('/subagents?status=finished');
   expect((await ta(['subagents', '--status', 'unknown'])).requests).toHaveLength(0);
 });
+it('§7: ta routines validates the schedule input envelope before posting', async () => {
+  const { exit, requests } = await ta(
+    ['routines', 'add', '--name', 'Daily', '--schedule', '0 8 * * *', '--prompt', 'News'],
+    () => json({ timezone: 'Europe/Berlin', routines: [], history: [], error: null }),
+  );
+  expect(exit).toBe(0);
+  expect(requests[0]?.url.pathname).toEndWith('/routines');
+  expect((await ta(['routines', 'remove', 'bad-id'])).requests).toHaveLength(0);
+});

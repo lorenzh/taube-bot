@@ -1,3 +1,4 @@
+import type { ChatMessage } from '@taube-bot/chat/contracts';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MessageBubble } from './message-bubble';
@@ -14,4 +15,5 @@ export class TimelineRow {
   readonly item = input.required<TimelineItem>();
   readonly canRetry = input(false);
   readonly retry = output();
+  readonly reply = output<ChatMessage>();
 }

@@ -379,6 +379,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `apps/server`              | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both                                                          |
 | `apps/launcher`            | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                                                                             |
 | `apps/ta`                  | exists  | `ta` CLI with `vault run`, compiled with Bun for Linux on ARM64 and x64                                                                                            |
+| `libs/routines/*`          | exists  | Routine scheduling, history and management (§7)                                                                                                                    |
 | `libs/agent-api/*`         | exists  | Agent API for `ta`: container token check, notify limit, vault calls, commands only Taube may use                                                                  |
 | `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                                                                                    |
 | `libs/audit/*`             | exists  | Append-only audit events and their API                                                                                                                             |
@@ -395,7 +396,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                                                                        |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                                                                                     |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls                                                         |
-| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `logins`                                                                                                                        |
+| `libs/<domain>/*`          | planned | Domains not built yet: `logins`                                                                                                                                    |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n, `markdown` (worker, sanitizer, `ta-markdown`), `trusted-types` (Trusted Types policies) |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                                                                              |
 | `images/server`            | folder  | Dockerfile of the server                                                                                                                                           |
@@ -416,15 +417,15 @@ A domain gets only the library types it needs: `contracts`, `server-api`, `serve
 - Apps, E2E and tools (`type:app`, `type:e2e`, `type:tool`) may import every library they wire, within their platform.
 - `libs/launcher/*` holds the Docker client and is private to the launcher: only `apps/launcher` and the launcher libraries import it (`PRIVATE_SCOPES` in `tag-scheme.mjs`). The server and every other app use `libs/platform/launcher-contracts` and the launcher API (spec §1.1).
 
-| Domain      | May depend on                                          |
-| ----------- | ------------------------------------------------------ |
-| `chat`      | `agents`, `queue`, `runtime`                           |
-| `subagents` | `agents`, `chat`                                       |
-| `routines`  | `agents`, `chat`                                       |
-| `vault`     | `audit`                                                |
-| `runtime`   | `agents`, `queue`                                      |
-| `settings`  | `runtime`, `push`                                      |
-| `search`    | `chat`, `subagents`                                    |
-| `agent-api` | `agents`, `audit`, `chat`, `queue`, `runtime`, `vault` |
+| Domain      | May depend on                                                      |
+| ----------- | ------------------------------------------------------------------ |
+| `chat`      | `agents`, `queue`, `runtime`                                       |
+| `subagents` | `agents`, `chat`                                                   |
+| `routines`  | `agents`, `chat`                                                   |
+| `vault`     | `audit`                                                            |
+| `runtime`   | `agents`, `queue`                                                  |
+| `settings`  | `runtime`, `push`                                                  |
+| `search`    | `chat`, `subagents`                                                |
+| `agent-api` | `agents`, `audit`, `chat`, `queue`, `routines`, `runtime`, `vault` |
 
 Add a row here and in `DOMAIN_DEPENDENCIES` of `tools/workspace-rules/src/tag-scheme.mjs` in the same change; the architecture test fails when they differ.
