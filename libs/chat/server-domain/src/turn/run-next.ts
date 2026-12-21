@@ -11,27 +11,50 @@ export interface TurnControl {
   readonly deleting: Set<AgentId>;
   /** "Stopp" of the user or the time limit (spec §2.1); false when no turn runs. */
   requestAbort(agentId: AgentId, reason: 'user' | 'time-limit'): boolean;
+  /** Settles once the restart reconcile gave every `sent` entry its turn back (spec §2.4). */
+  readonly reconciled: { promise: Promise<void> };
 }
 
 const hasSentEntry = (deps: ChatDependencies, agentId: AgentId) =>
   deps.queue.listSent().some((entry) => entry.agentId === agentId);
 
-async function run(control: TurnControl, turn: ActiveTurn) {
+/**
+ * Runs a claimed turn under its time limit, counted from `startedAt` (spec §2.1); the turn
+ * leaves the registry at its end.
+ */
+export async function guardTurn(
+  control: TurnControl,
+  turn: ActiveTurn,
+  body: () => Promise<void>,
+  startedAt: Date = control.deps.clock.now(),
+): Promise<void> {
   const { deps, turns } = control;
-  const limit = deps.clock.setTimer(() => {
-    if (turns.active(turn.agentId) === turn) control.requestAbort(turn.agentId, 'time-limit');
-  }, TURN_TIME_LIMIT_MS);
+  const elapsed = deps.clock.now().getTime() - startedAt.getTime();
+  const limit = deps.clock.setTimer(
+    () => {
+      if (turns.active(turn.agentId) === turn) control.requestAbort(turn.agentId, 'time-limit');
+    },
+    Math.max(0, TURN_TIME_LIMIT_MS - elapsed),
+  );
   try {
+    await body();
+  } finally {
+    limit.cancel();
+    turns.end(turn);
+  }
+}
+
+/** Runs the claimed entry's turn from its plan on (spec §9.4). */
+export function runClaimed(control: TurnControl, turn: ActiveTurn): Promise<void> {
+  const { deps } = control;
+  return guardTurn(control, turn, async () => {
     const agent = deps.findAgent(turn.agentId);
     if (agent === undefined) {
       deps.queue.markFailed(turn.entry.requestId);
       return;
     }
     await runTurn(deps, turn, agent);
-  } finally {
-    limit.cancel();
-    turns.end(turn);
-  }
+  });
 }
 
 /**
@@ -53,5 +76,5 @@ export async function runNext(control: TurnControl, agentId: AgentId): Promise<v
     return;
   }
   deps.publish('chat.entry', { agentId, requestId: entry.requestId, status: 'sent' });
-  await run(control, turns.begin(entry));
+  await runClaimed(control, turns.begin(entry));
 }

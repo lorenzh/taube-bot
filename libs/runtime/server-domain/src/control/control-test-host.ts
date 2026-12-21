@@ -117,8 +117,15 @@ function execAnswer(host: FakeHost, name: string, request: ExecRequest, onKill: 
 
 function eventStream() {
   let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
-  const open = () =>
-    ndjson(new ReadableStream<Uint8Array>({ start: (c) => void (controller = c) }));
+  // A stream the server stopped reading gets no more events, like a closed connection.
+  const open = () => {
+    let own: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start: (c) => void (controller = own = c),
+      cancel: () => void (controller === own && (controller = undefined)),
+    });
+    return ndjson(body);
+  };
   const send = (value: unknown) => controller?.enqueue(line(value));
   const end = () => {
     controller?.close();

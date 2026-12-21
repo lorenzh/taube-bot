@@ -6,7 +6,7 @@ import {
   type TaubeResult,
   type WaitedSession,
 } from '@taube-bot/platform/taube';
-import { ok } from '@taube-bot/shared/contracts';
+import { ok, type RequestId } from '@taube-bot/shared/contracts';
 import type { ChatTaube } from '../chat-dependencies';
 import { pushStream } from './async-lines';
 import {
@@ -35,6 +35,10 @@ export interface FakeTaubeOptions {
   loseReceipts?: number;
   /** Dispatches fail with exit 1 and this stderr, e.g. `taube: request_start_uncertain: …`. */
   dispatchStderr?: string;
+  /** `sessions list` fails this many times like an unreachable launcher; `true` always. */
+  listFails?: boolean | number;
+  /** `sessions list` throws, like a bug behind the client. */
+  listThrows?: boolean;
 }
 
 type Call = { op: string; sessionId?: string; requestId?: string; prompt?: string };
@@ -47,6 +51,7 @@ interface Fake {
   readonly receipts: Map<string, { readonly job: string; readonly receipt: DispatchReceipt }>;
   lostReceipts: number;
   failedStops: number;
+  failedLists: number;
 }
 
 const REQUEST_ID_CONFLICT = {
@@ -137,6 +142,14 @@ function refusesStop(fake: Fake) {
   return true;
 }
 
+function refusesList(fake: Fake) {
+  const { listFails } = fake.options;
+  if (listFails === true) return true;
+  if (typeof listFails !== 'number' || fake.failedLists >= listFails) return false;
+  fake.failedLists += 1;
+  return true;
+}
+
 function sessionCalls(fake: Fake) {
   const { store, calls } = fake;
   return {
@@ -161,6 +174,12 @@ function sessionCalls(fake: Fake) {
       if (!FINISHED.has(run.status)) return failure(LAUNCHER_CLIENT_ERROR.aborted);
       return ok([recordOf(run)]);
     },
+    async listSessions() {
+      calls.push({ op: 'listSessions' });
+      if (fake.options.listThrows === true) throw new Error('the list broke');
+      if (refusesList(fake)) return failure(LAUNCHER_CLIENT_ERROR.unreachable);
+      return ok([...store.runs.values()].map(recordOf));
+    },
     async stopSession({ sessionId }) {
       calls.push({ op: 'stopSession', sessionId });
       const run = store.runs.get(sessionId);
@@ -168,7 +187,7 @@ function sessionCalls(fake: Fake) {
       store.end(run, 'interrupted');
       return ok({ sessionId, status: 'stopping' as const });
     },
-  } satisfies Pick<ChatTaube, 'watchDeltas' | 'waitForSession' | 'stopSession'>;
+  } satisfies Pick<ChatTaube, 'watchDeltas' | 'waitForSession' | 'stopSession' | 'listSessions'>;
 }
 
 /**
@@ -179,7 +198,7 @@ function sessionCalls(fake: Fake) {
 export function createFakeTaube(options: FakeTaubeOptions = {}) {
   const fake: Fake = {
     ...{ store: createFakeRuns(), calls: [], options, receipts: new Map() },
-    ...{ lostReceipts: 0, failedStops: 0 },
+    ...{ lostReceipts: 0, failedStops: 0, failedLists: 0 },
   };
   const taube: ChatTaube = { ...dispatchCalls(fake), ...sessionCalls(fake) };
   const { store } = fake;
@@ -199,7 +218,24 @@ export function createFakeTaube(options: FakeTaubeOptions = {}) {
   /** The run with this ID, `undefined` before its dispatch. */
   const run = (sessionId: string) => store.runs.get(sessionId as FakeRun['id']);
 
-  return { taube, runs: store.runs, run, calls: fake.calls, say, finish, options };
+  /**
+   * The server process died: its open streams and waits never hear from Taube again, while
+   * the runs go on.
+   */
+  function disconnect() {
+    for (const each of store.runs.values()) {
+      each.watchers.splice(0);
+      each.waiters.splice(0);
+    }
+  }
+
+  /** A dispatch registers its run only now, e.g. one the old process sent late. */
+  const register = (requestId: RequestId, prompt: string) => store.register(requestId, prompt);
+
+  return {
+    ...{ taube, runs: store.runs, run, calls: fake.calls, say, finish, disconnect, options },
+    register,
+  };
 }
 
 export type FakeTaube = ReturnType<typeof createFakeTaube>;

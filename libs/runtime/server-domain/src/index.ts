@@ -8,6 +8,7 @@ export {
   createContainerSupervisor,
   type ContainerSupervisor,
   type RuntimeChange,
+  type StoredAgent,
   type SupervisorDependencies,
 } from './container-supervisor';
 export { chooseEviction, type EvictionCandidate } from './eviction';

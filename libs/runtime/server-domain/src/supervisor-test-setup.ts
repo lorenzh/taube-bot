@@ -1,10 +1,11 @@
 import { createManualClock } from '@taube-bot/platform/server-kit';
-import type { ContainerEffectType } from '@taube-bot/runtime/contracts';
+import type { ContainerEffectType, ContainerStatus } from '@taube-bot/runtime/contracts';
 import { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import {
   createContainerSupervisor,
   type ContainerSupervisor,
   type RuntimeChange,
+  type StoredAgent,
 } from './container-supervisor';
 import { resolveIdleMinutes } from './idle';
 
@@ -76,4 +77,9 @@ export function startWorking({ supervisor }: Setup, agentId: AgentId) {
     startId: startIdOf(supervisor, agentId),
     nextEntry: 'message',
   });
+}
+
+/** An agent as the database keeps it, without a stored start ID. */
+export function stored(status: ContainerStatus, lastActivityAt: Date | null): StoredAgent {
+  return { status, lastActivityAt, lastStartId: null };
 }

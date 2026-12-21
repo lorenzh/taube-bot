@@ -18,10 +18,23 @@ export interface LauncherEvents {
   close(): void;
 }
 
-function pause(clock: Clock, ms: number, signal: AbortSignal): Promise<void> {
+/** Waits `ms` on the clock; settles at once once `signal` aborted, also before the call. */
+export function pause(clock: Clock, ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    const timer = clock.setTimer(resolve, ms);
-    signal.addEventListener('abort', () => (timer.cancel(), resolve()), { once: true });
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    const onAbort = () => {
+      timer.cancel();
+      resolve();
+    };
+    // The listener goes once the pause is over: one long-lived signal serves many pauses.
+    const timer = clock.setTimer(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
   });
 }
 
