@@ -6,7 +6,7 @@ Hono routes of the chat (spec §9.4), mounted at `/api/chat` behind the session 
 
 ## Public API
 
-- `createChatRoutes({ service, guard })`: `GET /:agentId` (state), `GET /:agentId/messages` (page), `GET /:agentId/messages/:id`, `POST /:agentId/messages` (201), `DELETE /:agentId/waiting/:requestId`, `POST /:agentId/stop` and `POST /:agentId/sessions` (204).
+- `createChatRoutes({ service, guard })`: `GET /:agentId` (state), `GET /:agentId/messages` (page), `GET /:agentId/messages/:id`, `POST /:agentId/messages` (201), `DELETE /:agentId/waiting/:requestId`, `POST /:agentId/stop`, `POST /:agentId/retry` (retries a failed container start) and `POST /:agentId/sessions` (204).
 - `CHAT_API_PATH`, `SEND_BODY_MAX_BYTES`: the mount path and the body limit of a sent message.
 - `ApiErrorCode`, `ErrorBody`: error answers `{ code }` with the HTTP status of each code.
 

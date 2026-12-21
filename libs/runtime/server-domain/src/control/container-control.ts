@@ -94,6 +94,7 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
   const supervisor = supervise(deps, (change) => {
     const lastActivityAt = change.lastActivityAt?.toISOString() ?? null;
     deps.repository.saveStatus(change.agentId, change.status, lastActivityAt);
+    deps.onStatusChange?.(change.agentId, change.status);
     runEffects(effectEnv, change.agentId, change.effects);
   });
   const starter = starterOf({ deps, tracker, stops, tokens, contexts, supervisor, outputs });

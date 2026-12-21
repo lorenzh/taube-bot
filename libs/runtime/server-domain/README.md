@@ -12,7 +12,7 @@ The container state machine of spec §2.1 as pure logic, the supervisor that kee
 - `resolveIdleMinutes`, `isIdleFor`: the agent's own idle time, else the global one.
 - `createAgentMutex(clock)`, `AgentMutex`: runs tasks of one agent one after another and gives up after a timeout.
 - `openContainerControl(setup)`, `createContainerControl(deps)`, `ContainerControl`: `dispatch`, `status`, `isTurnRunning`, `setupOutput`, `verifyToken`, `reevaluate`, `listen`, `close`, and `onAgentDeleted` for the agents domain's delete hooks (register it before the queue's).
-- `ControlPorts`, `ControlDependencies`, `StartConfig`, `AgentForStart`, `ForwardedEffect`, `InitReport`: ports and data of the container control.
+- `ControlPorts`, `ControlDependencies` (its optional port `onStatusChange` reports every stored status), `StartConfig`, `AgentForStart`, `ForwardedEffect`, `InitReport`: ports and data of the container control.
 - `Transition`, `RuntimeChange`, `SupervisorDependencies`: types of the results and ports.
 
 ## Tests

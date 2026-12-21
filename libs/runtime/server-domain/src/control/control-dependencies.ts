@@ -8,7 +8,11 @@ import type {
 import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { QueueService } from '@taube-bot/queue/server-domain';
-import type { ContainerEffect, RuntimeSettings } from '@taube-bot/runtime/contracts';
+import type {
+  ContainerEffect,
+  ContainerStatus,
+  RuntimeSettings,
+} from '@taube-bot/runtime/contracts';
 import type { RuntimeRepository } from '@taube-bot/runtime/server-data';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import type { InitReport } from './init-report';
@@ -53,6 +57,8 @@ export interface ControlPorts {
   startConfig(): StartConfig;
   /** Called in effect order; the control does not wait for a returned promise. */
   onEffect(agentId: AgentId, effect: ForwardedEffect): void;
+  /** Called after every change of an agent's status, so the app can show it (spec §11.1). */
+  onStatusChange?(agentId: AgentId, status: ContainerStatus): void;
   /** The start script's report: shared files for the audit (spec §3.3), Taube's version. */
   onInitReport(agentId: AgentId, report: InitReport): void;
 }

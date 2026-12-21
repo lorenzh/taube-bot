@@ -56,6 +56,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
     taube: createTaubeClient(launcher ?? noLauncher),
     runtime: {
       status: (agentId) => late.runtime?.status(agentId) ?? { state: 'stopped' },
+      setupOutput: (agentId) => late.runtime?.setupOutput(agentId) ?? [],
       dispatch: (agentId, event) => late.runtime?.dispatch(agentId, event),
     },
     findAgent: (agentId) => {
@@ -70,6 +71,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
     ...rest,
     launcher,
     agents,
+    onStatusChange: (agentId, status) => service.onContainerStatus(agentId, status),
     onEffect: (agentId, effect) => {
       if (effect.type === 'runNextTurn' || effect.type === 'abortRunningTurn') {
         service.onRuntimeEffect(agentId, effect);

@@ -44,3 +44,9 @@ export const CHAT_STATE_WAITING_MAX = 20;
  * 8,000 characters stay below the hub's 64 KiB even when JSON escapes each one in 6 bytes.
  */
 export const CHAT_EVENT_TEXT_MAX_CHARS = 8000;
+
+/** Lines of the last setup output the chat state carries; the control keeps 200 (spec §2.2). */
+export const CHAT_SETUP_OUTPUT_MAX_LINES = 200;
+
+/** Longest line of that output; the container control cuts its lines at 4,096 characters. */
+export const CHAT_SETUP_OUTPUT_LINE_MAX_CHARS = 4096;

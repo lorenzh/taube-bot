@@ -73,6 +73,18 @@ describe('container control: start', () => {
     expect(test.forwarded).toEqual(['mira:runNextTurn']);
   });
 
+  it('§11.1: reports every status change, so the app shows the start phases live', async () => {
+    const mira = test.createAgent('Mira');
+
+    queueEntry(mira);
+    await waitFor(() => state(mira) === 'working', 'working');
+
+    const states = test.statusChanges.map((change) => change.replace('mira:', ''));
+    expect(states[0]).toBe('starting');
+    expect(states.at(-1)).toBe('working');
+    expect(new Set(states)).toEqual(new Set(['starting', 'working']));
+  });
+
   it('§3: the server writes the AGENTS.md of a stopped agent before its next start', async () => {
     const mira = test.createAgent('Mira');
     const updated = test.agents.update(mira, { instruction: 'Keep notes short.\n' });
