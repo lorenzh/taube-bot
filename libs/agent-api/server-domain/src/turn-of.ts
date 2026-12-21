@@ -1,17 +1,18 @@
 import type { TurnKey } from '@taube-bot/audit/server-domain';
 import type { QueueService } from '@taube-bot/queue/server-domain';
-import { TaubeSessionId, type AgentId } from '@taube-bot/shared/contracts';
+import type { AgentId } from '@taube-bot/shared/contracts';
 
 /**
  * Stands in for the turn when an agent calls while none runs, such as a sub-agent after its
  * main agent's turn ended. Those calls share one bundle per agent; it is written when the
- * next turn ends (spec §6).
+ * next turn ends (spec §6). The placeholder only keys that bundle; the events it writes name no
+ * Taube session (`null`).
  */
 export const OUTSIDE_TURN = 'outside-turn';
 
 export const outsideTurnOf = (agentId: AgentId): TurnKey => ({
   agentId,
-  taubeSessionId: TaubeSessionId.parse(OUTSIDE_TURN),
+  taubeSessionId: null,
   turnId: OUTSIDE_TURN,
 });
 

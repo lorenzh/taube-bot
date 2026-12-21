@@ -205,6 +205,19 @@ describe('POST /notify', () => {
   });
 });
 
+describe('notify body cap', () => {
+  it('§8.2: the notify cap is 8 KiB, and a longest text with JSON escapes fits under it', async () => {
+    const text = '\u0001'.repeat(AGENT_API_LIMITS.notifyTextChars);
+    const body = JSON.stringify({ text });
+
+    const response = await call(AGENT_API_PATH.notify, { agent: RESEARCH, method: 'POST', body });
+
+    expect(AGENT_API_LIMITS.notifyBodyBytes).toBe(8 * 1024);
+    expect(body.length).toBeGreaterThan(3000);
+    expect(response.status).toBe(200);
+  });
+});
+
 describe('Taube commands', () => {
   const PROPOSAL_ROUTES = ALL_ROUTES.slice(7, 12);
   const TAUBE_ROUTES = ALL_ROUTES.slice(5, 12);

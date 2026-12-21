@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { DB_ERROR, type MigrationOutcome } from '@taube-bot/platform/db';
-import { AGENT_API_BASE_PATH, AGENT_API_PATH } from '@taube-bot/agent-api/contracts';
+import {
+  AGENT_API_BASE_PATH,
+  AGENT_API_PATH,
+  AgentApiErrorBody,
+} from '@taube-bot/agent-api/contracts';
 import { createAgentApiRoutes } from '@taube-bot/agent-api/server-api';
 import { createTestAgentApi, RESEARCH } from '@taube-bot/agent-api/server-domain/testing';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
@@ -43,7 +47,9 @@ describe('createAgentApp', () => {
     const response = await app.request(AGENT_HEALTH_PATH, {}, serverAt('172.20.0.7'));
 
     expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ status: 'error', code: 'db.migration-failed' });
+    const body: unknown = await response.json();
+    expect(body).toEqual({ error: 'The request failed.', code: 'db.migration-failed' });
+    expect(AgentApiErrorBody.safeParse(body).success).toBe(true);
   });
 
   describe('with the agent API', () => {

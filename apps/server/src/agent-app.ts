@@ -1,6 +1,6 @@
 import type { MigrationOutcome } from '@taube-bot/platform/db';
 import { restrictToSubnet, type RequestIpSource } from '@taube-bot/platform/server-kit';
-import { AGENT_API_BASE_PATH } from '@taube-bot/agent-api/contracts';
+import { AGENT_API_BASE_PATH, errorBodyOf } from '@taube-bot/agent-api/contracts';
 import { Hono } from 'hono';
 
 export const AGENT_HEALTH_PATH = '/agent/health';
@@ -26,7 +26,8 @@ export function createAgentApp({
   app.use(restrictToSubnet(agentSubnet));
   if (!migration.ok) {
     const { code } = migration;
-    app.all('*', (c) => c.json({ status: 'error', code }, SERVICE_UNAVAILABLE));
+    // The `{error, code}` body of every agent API error, so `ta` can show it.
+    app.all('*', (c) => c.json(errorBodyOf(code), SERVICE_UNAVAILABLE));
     return app;
   }
   app.get(AGENT_HEALTH_PATH, (c) => c.json({ status: 'ok' }));

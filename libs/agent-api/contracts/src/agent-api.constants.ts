@@ -29,7 +29,7 @@ export const AGENT_API_LIMITS = {
   /** Characters of a notification; the push shows at most 100 of them (E22). */
   notifyTextChars: 500,
   /** Body caps per route group, with room for JSON escapes (up to six bytes per character). */
-  notifyBodyBytes: 16 * KIB,
+  notifyBodyBytes: 8 * KIB,
   vaultBodyBytes: 256 * KIB,
   /** Routes that take no body yet; anything above is refused. */
   emptyBodyBytes: 1 * KIB,
