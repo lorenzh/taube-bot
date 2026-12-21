@@ -9,15 +9,17 @@ import type { AgentRow } from '@taube-bot/agents/server-data';
 import { AgentId, ok, type Result } from '@taube-bot/shared/contracts';
 import type { AgentsDependencies } from './agents-dependencies';
 import { chooseAgentId, type AgentIdError } from './agent-slug';
+import { toAgent } from './to-agent';
 
 /** Backend of the built-in agent at its first start; the user can change it like any other. */
 const TAUBE_BACKEND = 'claude';
 
-function insertAgent({ repository, folders }: AgentsDependencies, row: AgentRow): Agent {
-  // Folders first: a failure there leaves no record without folders.
-  folders.create(row.id);
-  repository.insert(row);
-  return row;
+function insertAgent(deps: AgentsDependencies, row: AgentRow, setupScript: string): Agent {
+  // Files first: a failure there leaves no record without folders.
+  deps.folders.create(row.id);
+  deps.setupScripts.write(row.id, setupScript);
+  deps.repository.insert(row);
+  return toAgent(deps, row);
 }
 
 function newRow(id: AgentId, input: CreateAgentInput, now: string): AgentRow {
@@ -30,7 +32,6 @@ function newRow(id: AgentId, input: CreateAgentInput, now: string): AgentRow {
     workingMode: input.workingMode,
     idleMinutes: input.idleMinutes ?? null,
     instruction: input.instruction,
-    setupScript: input.setupScript,
     createdAt: now,
     updatedAt: now,
     lastActivityAt: null,
@@ -47,7 +48,9 @@ export function createAgent(
     (candidate) => deps.repository.find(AgentId.parse(candidate)) !== undefined,
   );
   if (!id.ok) return id;
-  return ok(insertAgent(deps, newRow(id.value, input, deps.clock.now().toISOString())));
+  return ok(
+    insertAgent(deps, newRow(id.value, input, deps.clock.now().toISOString()), input.setupScript),
+  );
 }
 
 /** The built-in agent always exists (spec §9.1); the server calls this at every start. */
@@ -56,7 +59,7 @@ export function ensureTaube(deps: AgentsDependencies): Agent {
   const existing = deps.repository.find(id);
   if (existing !== undefined) {
     deps.folders.create(id);
-    return existing;
+    return toAgent(deps, existing);
   }
   const input: CreateAgentInput = {
     name: TAUBE_AGENT_NAME,
@@ -65,5 +68,5 @@ export function ensureTaube(deps: AgentsDependencies): Agent {
     instruction: '',
     setupScript: '',
   };
-  return insertAgent(deps, newRow(id, input, deps.clock.now().toISOString()));
+  return insertAgent(deps, newRow(id, input, deps.clock.now().toISOString()), '');
 }
