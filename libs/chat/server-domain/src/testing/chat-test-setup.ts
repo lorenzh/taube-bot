@@ -2,7 +2,7 @@ import { openDatabase, runMigrations, type Database } from '@taube-bot/platform/
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
 import type { ContainerStatus } from '@taube-bot/runtime/contracts';
-import { AgentId } from '@taube-bot/shared/contracts';
+import { AgentId, ok } from '@taube-bot/shared/contracts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,6 +31,8 @@ export interface ChatTestOptions {
   readonly taube?: FakeTaubeOptions;
   readonly status?: ContainerStatus;
   readonly agent?: Partial<ChatAgent>;
+  /** `false`: the server runs without a launcher. */
+  readonly containersAvailable?: boolean;
 }
 
 /** The chat on a migrated database with the real queue, a fake Taube and a fake runtime. */
@@ -62,7 +64,8 @@ export function setupChat(options: ChatTestOptions = {}) {
     findAgent: (agentId) => agents.get(agentId),
     idleMinutesOf: (agent) => agent.idleMinutes ?? 20,
     grokSessionMode: () => undefined,
-    publish: (type, payload) => void published.push({ type, payload }),
+    publish: (type, payload) => ok(published.push({ type, payload })),
+    containersAvailable: () => options.containersAvailable ?? true,
   });
   runtime.connect(chat.onRuntimeEffect);
   return {

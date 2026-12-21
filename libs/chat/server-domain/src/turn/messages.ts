@@ -1,5 +1,6 @@
-import { CHAT_EVENT_TEXT_MAX_CHARS, CHAT_ERROR, type ChatRole } from '@taube-bot/chat/contracts';
+import { CHAT_EVENT_TEXT_MAX_CHARS, type ChatRole } from '@taube-bot/chat/contracts';
 import type { ChatMessageRow, NewChatMessageRow } from '@taube-bot/chat/server-data';
+import { MAX_EVENT_MESSAGE_BYTES } from '@taube-bot/platform/realtime/contracts';
 import type { ChatDependencies } from '../chat-dependencies';
 import { toChatMessage } from '../to-chat-message';
 import type { ActiveTurn } from './active-turns';
@@ -11,14 +12,31 @@ export type MessageFields = Omit<
 > &
   Partial<Pick<NewChatMessageRow, 'tools' | 'omittedTools'>>;
 
-/** Sends a stored message; a text too long for one event is loaded by the app (§11.5). */
+/** Room for the frame around the payload: `kind`, `seq` and `type` (spec §11.5). */
+const FRAME_BYTES = 256;
+
+const fitsOneEvent = (payload: unknown) =>
+  Buffer.byteLength(JSON.stringify(payload)) + FRAME_BYTES <= MAX_EVENT_MESSAGE_BYTES;
+
+/**
+ * Sends a stored message. A text too long for one event is left out, and the tool calls too
+ * when the event would still pass the hub's 64 KiB (escaped titles); the app loads the
+ * message through the API then (§11.5).
+ */
 export function publishMessage(deps: ChatDependencies, row: ChatMessageRow): void {
   const message = toChatMessage(row);
   const textOmitted = message.text.length > CHAT_EVENT_TEXT_MAX_CHARS;
-  deps.publish('chat.message', {
+  const payload = {
     message: textOmitted ? { ...message, text: '' } : message,
     textOmitted,
-  });
+    toolsOmitted: false,
+  };
+  deps.publish(
+    'chat.message',
+    fitsOneEvent(payload)
+      ? payload
+      : { ...payload, message: { ...payload.message, tools: [] }, toolsOmitted: true },
+  );
 }
 
 /**
@@ -54,19 +72,17 @@ export function recordPrompt(deps: ChatDependencies, turn: ActiveTurn, chatSessi
   recordMessage(deps, turn, { role: 'user', fields });
 }
 
-/** "Fortsetzen" failed; the turn runs in a new session with handover (spec §9.4). */
-export function recordContinueFailed(
-  deps: ChatDependencies,
-  turn: ActiveTurn,
-  chatSessionId: number,
-) {
+/** A line of the server in the chat, such as a failed continue or a refused stop (§9.4). */
+export function recordNotice(deps: ChatDependencies, turn: ActiveTurn, errorCode: string) {
+  const chatSessionId = turn.chatSessionId ?? deps.sessions.latestSession(turn.agentId)?.id;
+  if (chatSessionId === undefined) return;
   const fields = {
     ...NO_TURN,
     chatSessionId,
     kind: null,
     text: '',
     status: 'complete' as const,
-    errorCode: CHAT_ERROR.continueFailed,
+    errorCode,
   };
   recordMessage(deps, turn, { role: 'notice', fields });
 }

@@ -7,6 +7,8 @@ import { runTurn } from './run-turn';
 export interface TurnControl {
   readonly deps: ChatDependencies;
   readonly turns: TurnRegistry;
+  /** Agents whose delete began: no message is taken and no turn runs for them. */
+  readonly deleting: Set<AgentId>;
   /** "Stopp" of the user or the time limit (spec §2.1); false when no turn runs. */
   requestAbort(agentId: AgentId, reason: 'user' | 'time-limit'): boolean;
 }

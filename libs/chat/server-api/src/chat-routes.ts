@@ -1,15 +1,17 @@
 import {
+  AgentIdParam,
   ChatMessageId,
   ChatPageQuery,
   SendMessageInput,
   type ChatMessage,
   type ChatPage,
   type ChatState,
+  RequestIdParam,
   type WaitingEntry,
 } from '@taube-bot/chat/contracts';
 import type { ChatService } from '@taube-bot/chat/server-domain';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
-import { AgentId, parseInput, RequestId } from '@taube-bot/shared/contracts';
+import { AgentId, parseInput, SHARED_ERROR } from '@taube-bot/shared/contracts';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { errorResponse } from './error-status';
@@ -33,7 +35,17 @@ export interface ChatRoutesOptions {
   readonly guard: MiddlewareHandler;
 }
 
+/** Checked by `checkAgentId` in front of every route, so it parses. */
 const agentOf = (c: Context) => AgentId.parse(c.req.param('agentId'));
+
+/** A malformed agent ID in the path is a bad request, not a server error (spec §10.4). */
+const checkAgentId: MiddlewareHandler = async (c, next) => {
+  if (!AgentIdParam.safeParse(c.req.param('agentId')).success) {
+    return errorResponse(c, SHARED_ERROR.invalidInput);
+  }
+  await next();
+  return undefined;
+};
 
 const sendLimit = bodyLimit({
   maxSize: SEND_BODY_MAX_BYTES,
@@ -62,8 +74,9 @@ function turnRoutes(routes: Hono, service: ChatService) {
     return sent.ok ? c.json<WaitingEntry>(sent.value, CREATED) : errorResponse(c, sent.code);
   });
   routes.delete('/:agentId/waiting/:requestId', (c) => {
-    const requestId = RequestId.parse(c.req.param('requestId'));
-    const discarded = service.discard(agentOf(c), requestId);
+    const requestId = RequestIdParam.safeParse(c.req.param('requestId'));
+    if (!requestId.success) return errorResponse(c, SHARED_ERROR.invalidInput);
+    const discarded = service.discard(agentOf(c), requestId.data);
     return discarded.ok ? c.body(null, NO_CONTENT) : errorResponse(c, discarded.code);
   });
   routes.post('/:agentId/stop', (c) => {
@@ -80,6 +93,8 @@ function turnRoutes(routes: Hono, service: ChatService) {
 export function createChatRoutes({ service, guard }: ChatRoutesOptions): Hono {
   const routes = new Hono();
   routes.use(guard);
+  routes.use('/:agentId', checkAgentId);
+  routes.use('/:agentId/*', checkAgentId);
   routes.get('/:agentId', (c) => {
     const state = service.state(agentOf(c));
     return state.ok ? c.json<ChatState>(state.value) : errorResponse(c, state.code);

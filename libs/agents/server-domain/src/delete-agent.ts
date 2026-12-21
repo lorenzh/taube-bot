@@ -49,7 +49,7 @@ function moveToTrash({ folders, clock, logger }: AgentsDependencies, id: AgentId
 /**
  * Deletes an agent (spec §9.1): the registered hooks clean up first (container, routines,
  * token, vault), then workspace and home go to the trash and the record goes. Chats and
- * the audit keep the ID. Taube cannot be deleted. When a step fails the record stays, so
+ * the audit keep the ID, which is therefore never given out again. Taube cannot be deleted. When a step fails the record stays, so
  * the user can retry; hooks must therefore be idempotent. The service runs one delete per
  * agent at a time.
  */
@@ -63,6 +63,6 @@ export async function deleteAgent(
   if (!(await runHooks(deps, hooks, id))) return err(AGENTS_ERROR.deleteFailed);
   const trashFolder = moveToTrash(deps, id);
   if (trashFolder === undefined) return err(AGENTS_ERROR.deleteFailed);
-  deps.repository.remove(id);
+  deps.repository.remove(id, deps.clock.now().toISOString());
   return ok({ trashFolder });
 }

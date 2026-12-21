@@ -16,8 +16,9 @@ export interface RunEnd {
 
 /**
  * Sends the live answer to the app while it waits for Taube to report the run's end
- * (spec §9.4 steps 3 and 4). Only that report ends a run: a follow-up to a run that still
- * runs would be queued by Taube, and a queued follow-up cannot claim a request ID.
+ * (spec §9.4 steps 3 and 4). Only that report ends a run: Taube refuses a follow-up with a
+ * request ID to a run that still runs (exit 1), because a follow-up queued on a running run
+ * cannot claim a request ID.
  */
 export async function followRun(
   deps: ChatDependencies,

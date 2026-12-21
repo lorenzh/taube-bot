@@ -18,10 +18,14 @@ export const CHAT_EVENTS = {
     append: EventText,
     reset: z.boolean(),
   }),
-  /** A stored message; a text over the event limit is left out and loaded through the API. */
+  /**
+   * A stored message. A text over the event limit is left out, and the tool calls when the
+   * event would still exceed the hub's 64 KiB; the app loads the message through the API.
+   */
   'chat.message': z.object({
     message: ChatMessage.extend({ text: EventText }),
     textOmitted: z.boolean(),
+    toolsOmitted: z.boolean(),
   }),
   'chat.turn': z.object({
     agentId: AgentId,

@@ -81,6 +81,9 @@ export const en: Messages<typeof de> = {
       'setup-timed-out': 'The setup script ran longer than 15 minutes.',
     },
     chat: {
+      'agent-deleting': 'This agent is being deleted and takes no new messages.',
+      'turn-failed': 'This answer broke off because of an error on the server.',
+      'stop-failed': 'The agent could not be stopped cleanly; the answer ends here.',
       'agent-not-found': 'This agent no longer exists.',
       'message-not-found': 'This chat message no longer exists.',
       'no-turn-running': 'The agent is not working on anything right now.',

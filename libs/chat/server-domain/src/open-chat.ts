@@ -1,6 +1,7 @@
 import {
   createChatMessageRepository,
   createChatSessionRepository,
+  createNewSessionRequests,
 } from '@taube-bot/chat/server-data';
 import type { Database } from '@taube-bot/platform/db';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
@@ -25,6 +26,7 @@ export function openChat({ db, ...rest }: ChatSetup): ChatService {
     ...rest,
     sessions: createChatSessionRepository(db),
     messages: createChatMessageRepository(db),
+    newSessionRequests: createNewSessionRequests(db),
     newRequestId: () => RequestId.parse(randomUUID()),
   });
 }

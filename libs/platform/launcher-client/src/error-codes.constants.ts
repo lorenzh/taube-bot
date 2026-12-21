@@ -16,8 +16,10 @@ export const LAUNCHER_CLIENT_ERROR = {
   invalidResponse: 'launcher-client.invalid-response',
   /** An exec stream ended without an `exit` or `error` frame. */
   interrupted: 'launcher-client.interrupted',
-  /** `launcher.secret` is missing, unreadable or too short. */
+  /** `launcher.secret` does not exist: a setup without launcher, such as dev mode. */
   secretMissing: 'launcher-client.secret-missing',
+  /** `launcher.secret` exists but cannot be read or is too short: a broken installation. */
+  secretInvalid: 'launcher-client.secret-invalid',
 } as const satisfies ErrorCatalog<'launcher-client'>;
 
 export type LauncherClientOwnErrorCode = ErrorCode<typeof LAUNCHER_CLIENT_ERROR>;

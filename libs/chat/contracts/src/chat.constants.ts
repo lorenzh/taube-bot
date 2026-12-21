@@ -32,6 +32,12 @@ export const CHAT_TOOLS_MAX = 100;
 /** Longest stored title of a tool call; a longer one ends with the handover's ellipsis. */
 export const CHAT_TOOL_TITLE_MAX_CHARS = 200;
 
+/** Longest stored kind and status of a tool call; Taube's values are short words. */
+export const CHAT_TOOL_FIELD_MAX_CHARS = 64;
+
+/** Waiting messages the chat state lists; `waitingTotal` counts all of them. */
+export const CHAT_STATE_WAITING_MAX = 20;
+
 /**
  * Largest text in one realtime event. Delta text is split into pieces of this size; a saved
  * message with a longer text goes out without it (`textOmitted`), and the app loads it.

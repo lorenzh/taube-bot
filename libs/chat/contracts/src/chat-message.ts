@@ -1,8 +1,16 @@
+import { AGENT_ID_PATTERN } from '@taube-bot/agents/contracts';
 import { QueueKind } from '@taube-bot/queue/contracts';
 import { TurnAbortReason } from '@taube-bot/runtime/contracts';
 import { AgentId, RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import * as z from 'zod';
-import { CHAT_MESSAGE_STATUSES, CHAT_PAGE_SIZE, CHAT_ROLES, SEND_MODES } from './chat.constants';
+import {
+  CHAT_MESSAGE_STATUSES,
+  CHAT_PAGE_SIZE,
+  CHAT_ROLES,
+  CHAT_TOOL_FIELD_MAX_CHARS,
+  CHAT_TOOL_TITLE_MAX_CHARS,
+  SEND_MODES,
+} from './chat.constants';
 
 export const ChatRole = z.enum(CHAT_ROLES);
 export type ChatRole = z.infer<typeof ChatRole>;
@@ -23,7 +31,12 @@ export type ChatMessageId = z.infer<typeof ChatMessageId>;
 const UtcTime = z.iso.datetime();
 
 /** A tool call of an answer as one line; the app shows them collapsed (spec §11.1). */
-export const ChatTool = z.object({ title: z.string(), kind: z.string(), status: z.string() });
+const ToolField = z.string().max(CHAT_TOOL_FIELD_MAX_CHARS);
+export const ChatTool = z.object({
+  title: z.string().max(CHAT_TOOL_TITLE_MAX_CHARS),
+  kind: ToolField,
+  status: ToolField,
+});
 export type ChatTool = z.infer<typeof ChatTool>;
 
 /** A message of the endless chat (spec §9.4). Times are UTC ISO strings. */
@@ -53,7 +66,7 @@ export type ChatMessage = z.infer<typeof ChatMessage>;
 
 /** Body of `POST /api/chat/:agentId/messages`. */
 export const SendMessageInput = z.strictObject({
-  content: z.string().min(1),
+  content: z.string().refine((text) => text.trim() !== '', 'must not be blank'),
   /** After a pause "Fortsetzen" is preselected (spec §9.4). */
   mode: SendMode.default('continue'),
 });
@@ -91,6 +104,19 @@ export const ChatState = z.object({
   chatSessionId: ChatSessionId.nullable(),
   /** The queue entry whose turn runs. */
   runningRequestId: RequestId.nullable(),
+  /** The first `CHAT_STATE_WAITING_MAX` waiting messages, oldest first. */
   waiting: z.array(WaitingEntry),
+  waitingTotal: z.int().min(0),
+  /** `false` while the server has no launcher: messages wait and no container starts. */
+  containersAvailable: z.boolean(),
 });
 export type ChatState = z.infer<typeof ChatState>;
+
+/** `:agentId` of a chat route: the slug form of an agent ID (spec §9.1). */
+export const AgentIdParam = z.string().regex(AGENT_ID_PATTERN).pipe(AgentId);
+
+/** `:requestId` of a chat route: a queue entry's UUID or another short token. */
+export const RequestIdParam = z
+  .string()
+  .regex(/^[A-Za-z0-9-]{1,100}$/)
+  .pipe(RequestId);

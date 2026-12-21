@@ -12,8 +12,8 @@ const sqlList = (values: readonly string[]) =>
 
 /**
  * The endless chat of every agent (spec §9.4). Deltas are never stored, only finished
- * messages. Saving is idempotent: a turn's prompt and answer exist once per queue entry, and
- * an answer once per Taube session ID and turn number.
+ * messages. Saving is idempotent: a turn's prompt and answer exist once per queue entry, an
+ * answer once per Taube session ID and turn number, and a notice once per entry and code.
  */
 export const chatMessages = sqliteTable(
   'chat_messages',
@@ -38,7 +38,13 @@ export const chatMessages = sqliteTable(
   },
   (table) => [
     index('chat_messages_agent_idx').on(table.agentId, table.id),
-    uniqueIndex('chat_messages_request_role_idx').on(table.requestId, table.role),
+    uniqueIndex('chat_messages_request_role_idx')
+      .on(table.requestId, table.role)
+      .where(sql`${table.role} <> 'notice'`),
+    // A turn may carry several notices, such as a failed continue and a refused stop.
+    uniqueIndex('chat_messages_notice_idx')
+      .on(table.requestId, table.errorCode)
+      .where(sql`${table.role} = 'notice'`),
     uniqueIndex('chat_messages_turn_idx').on(table.taubeSessionId, table.turnNumber),
     check('chat_messages_role_check', sql`${table.role} IN (${sqlList(CHAT_ROLES)})`),
     check(

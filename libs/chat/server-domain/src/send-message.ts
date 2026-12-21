@@ -5,12 +5,14 @@ import { err, ok, type AgentId, type RequestId, type Result } from '@taube-bot/s
 import type { ChatDependencies } from './chat-dependencies';
 import { toWaiting } from './to-chat-message';
 
-export type SendError = typeof CHAT_ERROR.agentNotFound | EnqueueError;
+export type SendError =
+  typeof CHAT_ERROR.agentNotFound | typeof CHAT_ERROR.agentDeleting | EnqueueError;
 export type DiscardError = ChangeStatusError;
 
 /**
  * Queues the user's message (spec §2.3) and tells the state machine, which starts the
- * container or runs the turn when the agent is free. "Neu beginnen" closes the session first.
+ * container or runs the turn when the agent is free. "Neu beginnen" marks the message: its
+ * own turn starts the new session, while messages that waited before it continue the old one.
  */
 export function sendMessage(
   deps: ChatDependencies,
@@ -20,8 +22,9 @@ export function sendMessage(
   if (deps.findAgent(agentId) === undefined) return err(CHAT_ERROR.agentNotFound);
   const entry = deps.queue.enqueue({ agentId, kind: 'message', content });
   if (!entry.ok) return entry;
-  if (mode === 'new') deps.sessions.closeSessions(agentId, deps.clock.now().toISOString());
-  deps.publish('chat.entry', { agentId, requestId: entry.value.requestId, status: 'waiting' });
+  const { requestId, createdAt } = entry.value;
+  if (mode === 'new') deps.newSessionRequests.add(requestId, agentId, createdAt);
+  deps.publish('chat.entry', { agentId, requestId, status: 'waiting' });
   deps.runtime.dispatch(agentId, { type: 'entryQueued', kind: 'message' });
   return ok(toWaiting(entry.value));
 }
@@ -37,6 +40,7 @@ export function discardEntry(
   }
   const discarded = deps.queue.discard(requestId);
   if (!discarded.ok) return discarded;
+  deps.newSessionRequests.remove(requestId);
   deps.publish('chat.entry', { agentId, requestId, status: 'discarded' });
   return ok(undefined);
 }

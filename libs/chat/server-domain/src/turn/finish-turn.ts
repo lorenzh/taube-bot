@@ -5,6 +5,7 @@ import type { ActiveTurn } from './active-turns';
 import { answerFields } from './answer-fields';
 import type { TurnOutcome } from './attempt-run';
 import { recordMessage } from './messages';
+import { cancelGrace, stopsRun } from './stop-run';
 
 /** The kind of the agent's next due entry, which the state machine needs at a turn's end. */
 export function nextEntryOf(deps: ChatDependencies, agentId: AgentId): NextEntry {
@@ -12,13 +13,16 @@ export function nextEntryOf(deps: ChatDependencies, agentId: AgentId): NextEntry
   return deps.queue.listWaiting(agentId).find(({ dueAt }) => dueAt <= now)?.kind ?? null;
 }
 
-/** Taube reported the run's end: `done`; a failed or lost run, or none: `failed` (§2.3). */
-function closeEntry(deps: ChatDependencies, turn: ActiveTurn, outcome: TurnOutcome) {
-  const status = outcome.end?.record?.status;
-  const closed =
-    status === 'completed' || status === 'interrupted'
-      ? deps.queue.markDone(turn.entry.requestId)
-      : deps.queue.markFailed(turn.entry.requestId);
+/**
+ * `done` when Taube reported the run's end or the user or the time limit stopped the turn,
+ * before its dispatch as well as after; a failed or lost run, or none: `failed` (§2.3).
+ */
+export function closeEntry(deps: ChatDependencies, turn: ActiveTurn, outcome?: TurnOutcome) {
+  const status = outcome?.end?.record?.status;
+  const done = status === 'completed' || status === 'interrupted' || stopsRun(turn);
+  const closed = done
+    ? deps.queue.markDone(turn.entry.requestId)
+    : deps.queue.markFailed(turn.entry.requestId);
   if (!closed.ok) {
     deps.logger.warn('closing a queue entry failed', { agentId: turn.agentId, code: closed.code });
   }
@@ -31,6 +35,7 @@ function closeEntry(deps: ChatDependencies, turn: ActiveTurn, outcome: TurnOutco
  */
 export function finishTurn(deps: ChatDependencies, turn: ActiveTurn, outcome: TurnOutcome): void {
   turn.settled = true;
+  cancelGrace(turn);
   recordMessage(deps, turn, { role: 'agent', fields: answerFields(turn, outcome) });
   closeEntry(deps, turn, outcome);
   const { agentId, entry } = turn;

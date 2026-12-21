@@ -20,7 +20,8 @@ CREATE TABLE `chat_messages` (
 );
 --> statement-breakpoint
 CREATE INDEX `chat_messages_agent_idx` ON `chat_messages` (`agent_id`,`id`);--> statement-breakpoint
-CREATE UNIQUE INDEX `chat_messages_request_role_idx` ON `chat_messages` (`request_id`,`role`);--> statement-breakpoint
+CREATE UNIQUE INDEX `chat_messages_request_role_idx` ON `chat_messages` (`request_id`,`role`) WHERE "chat_messages"."role" <> 'notice';--> statement-breakpoint
+CREATE UNIQUE INDEX `chat_messages_notice_idx` ON `chat_messages` (`request_id`,`error_code`) WHERE "chat_messages"."role" = 'notice';--> statement-breakpoint
 CREATE UNIQUE INDEX `chat_messages_turn_idx` ON `chat_messages` (`taube_session_id`,`turn_number`);--> statement-breakpoint
 CREATE TABLE `chat_runs` (
 	`seq` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -47,4 +48,9 @@ CREATE TABLE `chat_sessions` (
 	`closed_at` text
 );
 --> statement-breakpoint
-CREATE INDEX `chat_sessions_agent_idx` ON `chat_sessions` (`agent_id`,`id`);
+CREATE INDEX `chat_sessions_agent_idx` ON `chat_sessions` (`agent_id`,`id`);--> statement-breakpoint
+CREATE TABLE `chat_new_session_requests` (
+	`request_id` text PRIMARY KEY NOT NULL,
+	`agent_id` text NOT NULL,
+	`created_at` text NOT NULL
+);

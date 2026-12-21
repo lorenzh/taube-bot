@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { CHAT_ERROR, CHAT_EVENT_TEXT_MAX_CHARS, CHAT_EVENTS } from '@taube-bot/chat/contracts';
+import {
+  CHAT_ERROR,
+  CHAT_EVENT_TEXT_MAX_CHARS,
+  CHAT_EVENTS,
+  CHAT_STATE_WAITING_MAX,
+} from '@taube-bot/chat/contracts';
 import { MAX_EVENT_MESSAGE_BYTES } from '@taube-bot/platform/realtime/contracts';
 import { AgentId } from '@taube-bot/shared/contracts';
 import { AGENT, setupChat, until, type ChatTest } from './testing/chat-test-setup';
@@ -109,6 +114,28 @@ describe('chat state', () => {
     expect(test.chat.send(AgentId.parse('ghost'), { content: 'Hi', mode: 'continue' })).toEqual({
       ok: false,
       code: CHAT_ERROR.agentNotFound,
+    });
+  });
+
+  it('§11.1: the state lists at most 20 waiting messages and counts all of them', async () => {
+    test = setupChat();
+    for (let index = 0; index < 25; index += 1) {
+      test.chat.send(AGENT, { content: `Message ${index}`, mode: 'continue' });
+    }
+    await until(() => test.fake.run('run-1') !== undefined);
+
+    const state = test.chat.state(AGENT);
+
+    expect(state.ok && state.value.waiting).toHaveLength(CHAT_STATE_WAITING_MAX);
+    expect(state.ok && state.value.waitingTotal).toBe(24);
+  });
+
+  it('§2.1: the state tells when no container can start, so messages do not wait silently', () => {
+    test = setupChat({ containersAvailable: false });
+
+    expect(test.chat.state(AGENT)).toMatchObject({
+      ok: true,
+      value: { containersAvailable: false },
     });
   });
 });

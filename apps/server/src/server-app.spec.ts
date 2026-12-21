@@ -15,7 +15,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startDatabase } from './database';
-import { startServerApp } from './server-app';
+import { registerDeletionHooks, startServerApp } from './server-app';
 
 const PUBLIC_ORIGIN = 'https://bot.example.com';
 let dataDir: string | undefined;
@@ -134,12 +134,48 @@ describe('startServerApp', () => {
     const state = await (await browser.get('/api/chat/taube')).json();
 
     expect(sent.status).toBe(201);
-    expect(state).toMatchObject({ runningRequestId: null, waiting: [{ content: 'Hallo' }] });
+    expect(state).toMatchObject({
+      runningRequestId: null,
+      waiting: [{ content: 'Hallo' }],
+      containersAvailable: false,
+    });
     await until(() => client.messages.length === 2);
     expect(client.messages[1]).toMatchObject({
       type: 'chat.entry',
       payload: { agentId: 'taube', status: 'waiting' },
     });
+  });
+
+  it('§9.1: a new agent never inherits the chat of a deleted agent with the same name', async () => {
+    const started = startServer();
+    const { browser } = await signedInBrowser(started);
+    await browser.post('/api/agents', { name: 'Mira', backend: 'codex' });
+    await browser.post('/api/chat/mira/messages', { content: 'Secret plan' });
+    await browser.delete('/api/agents/mira');
+
+    const created = await (
+      await browser.post('/api/agents', { name: 'Mira', backend: 'codex' })
+    ).json();
+    const fresh = await (await browser.get('/api/chat/mira-2/messages')).json();
+    const archived = await browser.get('/api/chat/mira/messages');
+
+    expect(created).toMatchObject({ id: 'mira-2' });
+    expect(fresh).toEqual({ messages: [], nextBefore: null });
+    expect(archived.status).toBe(200);
+  });
+
+  it('§9.1: the chat cleans up first and the queue last when an agent is deleted', async () => {
+    const order: string[] = [];
+    const hook = (name: string) => ({ onAgentDeleted: () => void order.push(name) });
+    const hooks: ((id: never) => unknown)[] = [];
+
+    registerDeletionHooks(
+      { onDelete: (registered) => void hooks.push(registered) },
+      { queue: hook('queue'), runtime: hook('runtime'), chat: hook('chat') },
+    );
+    for (const registered of hooks) await registered('mira' as never);
+
+    expect(order).toEqual(['chat', 'runtime', 'queue']);
   });
 
   it('§11.4: the health check stays open', async () => {

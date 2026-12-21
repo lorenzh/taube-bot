@@ -1,4 +1,5 @@
 import { HANDOVER, type ChatMessage } from '@taube-bot/chat/contracts';
+import { cutWithEllipsis } from './cut-text';
 
 export type HandoverMessage = Pick<ChatMessage, 'role' | 'kind' | 'text' | 'tools'>;
 
@@ -29,8 +30,7 @@ function entryOf(message: HandoverMessage): string | undefined {
   }
 }
 
-const cut = (entry: string) =>
-  `${entry.slice(0, HANDOVER.maxChars - HANDOVER.ellipsis.length)}${HANDOVER.ellipsis}`;
+const cut = (entry: string) => cutWithEllipsis(entry, HANDOVER.maxChars, HANDOVER.ellipsis);
 
 /** Entries from the newest backwards: at most 10 and 4,000 characters, whole messages only. */
 function newestEntries(messages: readonly HandoverMessage[]): string[] {

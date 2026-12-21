@@ -55,6 +55,16 @@ describe('buildHandover', () => {
     expect(body.endsWith('y…')).toBe(true);
   });
 
+  it('§9.4: the cut never splits a character of two code units', () => {
+    // "Agent: " is 7 units; the emoji starts right at the last unit before the ellipsis.
+    const text = `${'y'.repeat(HANDOVER.maxChars - 7 - 2)}😀${'z'.repeat(100)}`;
+
+    const body = (buildHandover([agent(text)]) ?? '').slice(HANDOVER.title.length + 2);
+
+    expect(body.endsWith('y…')).toBe(true);
+    expect(body).toHaveLength(HANDOVER.maxChars - 1);
+  });
+
   it('§9.4: shows tool calls and routine results as one-liners and leaves out notices', () => {
     const history: HandoverMessage[] = [
       { role: 'user', kind: 'routine', text: 'Daily check prompt', tools: [] },

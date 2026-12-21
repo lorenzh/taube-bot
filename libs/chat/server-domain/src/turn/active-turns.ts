@@ -1,5 +1,6 @@
 import type { QueueEntry } from '@taube-bot/queue/contracts';
 import type { TurnAbortReason } from '@taube-bot/runtime/contracts';
+import type { Timer } from '@taube-bot/platform/server-kit';
 import type { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
 
 /** The turn of an agent that runs now, from its claim until its message is stored. */
@@ -13,8 +14,14 @@ export interface ActiveTurn {
   abortReason: TurnAbortReason | undefined;
   /** Aborted when nothing more comes: the container is gone, or the stop grace passed. */
   readonly halt: AbortController;
+  /** The chat session the turn runs in, once planned. */
+  chatSessionId: number | undefined;
   /** The Taube run of the turn once dispatched; "Stopp" stops it. */
   session: TaubeSessionId | undefined;
+  /** A dispatch is under way: a run may exist that the turn does not know yet. */
+  dispatching: boolean;
+  /** Halts the turn when Taube does not end the stopped run within the grace time. */
+  graceTimer: Timer | undefined;
   /** `taube sessions stop` was sent for the run; it is sent once. */
   stopping: boolean;
   /** Set when the end is decided; from then on "Stopp" no longer applies. */
@@ -47,7 +54,10 @@ export function createTurnRegistry(onTaskFailure: (agentId: AgentId, error: unkn
         entry,
         abortReason: undefined,
         halt: new AbortController(),
+        chatSessionId: undefined,
         session: undefined,
+        dispatching: false,
+        graceTimer: undefined,
         stopping: false,
         settled: false,
         deleted: false,

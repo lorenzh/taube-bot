@@ -1,4 +1,4 @@
-import type { ChatState } from '@taube-bot/chat/contracts';
+import { CHAT_STATE_WAITING_MAX, type ChatState } from '@taube-bot/chat/contracts';
 import type { ChatSessionRow } from '@taube-bot/chat/server-data';
 import type { ChatAgent, ChatDependencies } from './chat-dependencies';
 import { toWaiting } from './to-chat-message';
@@ -34,7 +34,8 @@ export function chatState(
   agent: ChatAgent,
 ): ChatState {
   const session = openSession(deps, agent);
-  const waiting = deps.queue.listWaiting(agent.id).map(toWaiting);
+  const allWaiting = deps.queue.listWaiting(agent.id);
+  const waiting = allWaiting.slice(0, CHAT_STATE_WAITING_MAX).map(toWaiting);
   const sent = deps.queue.listSent().find((entry) => entry.agentId === agent.id);
   const runningRequestId = turns.active(agent.id)?.entry.requestId ?? sent?.requestId ?? null;
   const busy = waiting.length > 0 || runningRequestId !== null;
@@ -44,5 +45,7 @@ export function chatState(
     chatSessionId: session?.id ?? null,
     runningRequestId,
     waiting,
+    waitingTotal: allWaiting.length,
+    containersAvailable: deps.containersAvailable(),
   };
 }

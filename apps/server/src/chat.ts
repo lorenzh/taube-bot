@@ -64,6 +64,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
     },
     idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, RUNTIME_SETTINGS.idleMinutes),
     grokSessionMode: () => undefined,
+    containersAvailable: () => launcher !== undefined,
   });
   const runtime = startRuntime({
     ...rest,

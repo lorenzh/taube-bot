@@ -19,6 +19,12 @@ export const CHAT_ERROR = {
   sessionModeMissing: 'chat.session-mode-missing',
   /** The answer is longer than `CHAT_TEXT_MAX_CHARS`; it is not stored. */
   answerTooLarge: 'chat.answer-too-large',
+  /** The agent is being deleted; the chat takes no new message (spec §9.1). */
+  agentDeleting: 'chat.agent-deleting',
+  /** The turn broke on an unexpected error of the server; its run was stopped. */
+  turnFailed: 'chat.turn-failed',
+  /** Notice: Taube refused to stop the run twice; the turn ends without waiting for it. */
+  stopFailed: 'chat.stop-failed',
   /** Notice: continuing failed, so the turn ran in a new session with handover (spec §9.4). */
   continueFailed: 'chat.continue-failed',
 } as const satisfies ErrorCatalog<'chat'>;

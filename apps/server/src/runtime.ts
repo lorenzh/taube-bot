@@ -58,10 +58,8 @@ const stoppedRuntime: ServerRuntime = {
 /** Starts the container control and listens to the launcher's events (spec §2.1). */
 export function startRuntime({ launcher, agents, ...rest }: RuntimeStart): ServerRuntime {
   const { logger } = rest;
-  if (launcher === undefined) {
-    logger.warn('launcher secret missing: agent containers do not start');
-    return stoppedRuntime;
-  }
+  // `main.ts` logged why there is no launcher; the chat state shows it to the user.
+  if (launcher === undefined) return stoppedRuntime;
   const control = openContainerControl({
     ...rest,
     launcher,

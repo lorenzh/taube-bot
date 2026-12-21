@@ -3,7 +3,9 @@ export {
   CHAT_MESSAGE_STATUSES,
   CHAT_PAGE_SIZE,
   CHAT_ROLES,
+  CHAT_STATE_WAITING_MAX,
   CHAT_TEXT_MAX_CHARS,
+  CHAT_TOOL_FIELD_MAX_CHARS,
   CHAT_TOOL_TITLE_MAX_CHARS,
   CHAT_TOOLS_MAX,
   HANDOVER,
@@ -16,6 +18,7 @@ export {
   type ChatEventType,
 } from './chat-events';
 export {
+  AgentIdParam,
   ChatMessage,
   ChatMessageId,
   ChatMessageStatus,
@@ -25,6 +28,7 @@ export {
   ChatSessionId,
   ChatState,
   ChatTool,
+  RequestIdParam,
   SendMessageInput,
   SendMode,
   WaitingEntry,

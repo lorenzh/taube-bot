@@ -16,3 +16,5 @@ export {
   type ChatSessionRow,
   type NewChatRunRow,
 } from './chat-sessions.schema';
+export { createNewSessionRequests, type NewSessionRequests } from './new-session-requests';
+export { chatNewSessionRequests } from './new-session-requests.schema';

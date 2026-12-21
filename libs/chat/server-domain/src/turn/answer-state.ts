@@ -1,11 +1,13 @@
 import type { ToolEvent, Turn, TurnDelta, TurnEvent } from '@losoft/taube/contract';
 import {
   CHAT_TEXT_MAX_CHARS,
+  CHAT_TOOL_FIELD_MAX_CHARS,
   CHAT_TOOL_TITLE_MAX_CHARS,
   CHAT_TOOLS_MAX,
   HANDOVER,
   type ChatTool,
 } from '@taube-bot/chat/contracts';
+import { cutAtCodePoint, cutWithEllipsis } from './cut-text';
 
 /**
  * The answer of a run as far as its delta lines have shown it. Only the newest turn of the
@@ -80,16 +82,16 @@ export function applyDelta(state: AnswerState, delta: TurnDelta): AnswerChange |
   }
 }
 
-const title = (text: string) =>
-  text.length <= CHAT_TOOL_TITLE_MAX_CHARS
-    ? text
-    : `${text.slice(0, CHAT_TOOL_TITLE_MAX_CHARS - HANDOVER.ellipsis.length)}${HANDOVER.ellipsis}`;
+const title = (text: string) => cutWithEllipsis(text, CHAT_TOOL_TITLE_MAX_CHARS, HANDOVER.ellipsis);
+const field = (text: string) => cutAtCodePoint(text, CHAT_TOOL_FIELD_MAX_CHARS);
 
 /** The tool calls as stored one-liners: the first `CHAT_TOOLS_MAX`, the rest only counted. */
 export function toolsOf(state: AnswerState): { tools: ChatTool[]; omittedTools: number } {
   const all = [...state.tools.entries()].sort(([a], [b]) => a - b).map(([, event]) => event);
-  const tools = all
-    .slice(0, CHAT_TOOLS_MAX)
-    .map((event) => ({ title: title(event.title), kind: event.kind, status: event.status }));
+  const tools = all.slice(0, CHAT_TOOLS_MAX).map((event) => ({
+    title: title(event.title),
+    kind: field(event.kind),
+    status: field(event.status),
+  }));
   return { tools, omittedTools: all.length - tools.length };
 }

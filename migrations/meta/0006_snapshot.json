@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2f75f5be-069c-48b8-bd5d-a154fb8ff416",
+  "id": "ada7dd73-857b-464d-aca8-58f48df275af",
   "prevId": "3c293c03-eec8-4cfc-afad-8c7155b9926a",
   "tables": {
     "agents": {
@@ -939,7 +939,17 @@
             "request_id",
             "role"
           ],
-          "isUnique": true
+          "isUnique": true,
+          "where": "\"chat_messages\".\"role\" <> 'notice'"
+        },
+        "chat_messages_notice_idx": {
+          "name": "chat_messages_notice_idx",
+          "columns": [
+            "request_id",
+            "error_code"
+          ],
+          "isUnique": true,
+          "where": "\"chat_messages\".\"role\" = 'notice'"
         },
         "chat_messages_turn_idx": {
           "name": "chat_messages_turn_idx",
@@ -1144,6 +1154,37 @@
           "isUnique": false
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "chat_new_session_requests": {
+      "name": "chat_new_session_requests",
+      "columns": {
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

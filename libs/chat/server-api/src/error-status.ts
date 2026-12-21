@@ -22,6 +22,7 @@ const STATUS = {
   [CHAT_ERROR.agentNotFound]: NOT_FOUND,
   [CHAT_ERROR.messageNotFound]: NOT_FOUND,
   [CHAT_ERROR.noTurnRunning]: CONFLICT,
+  [CHAT_ERROR.agentDeleting]: CONFLICT,
   [QUEUE_ERROR.notFound]: NOT_FOUND,
   [QUEUE_ERROR.invalidTransition]: CONFLICT,
   [QUEUE_ERROR.contentTooLarge]: CONTENT_TOO_LARGE,

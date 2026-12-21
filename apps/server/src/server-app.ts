@@ -1,5 +1,6 @@
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
 import { requireSession } from '@taube-bot/auth/server-api';
+import type { AgentDeletionHook, AgentsService } from '@taube-bot/agents/server-domain';
 import { createAuthDomain } from '@taube-bot/auth/server-domain';
 import type { Database } from '@taube-bot/platform/db';
 import type { LauncherClient } from '@taube-bot/platform/launcher-client';
@@ -21,6 +22,26 @@ export interface ServerAppStart {
   readonly logger: Logger;
   /** `undefined` without the launcher secret: no agent container starts (dev mode, e2e). */
   readonly launcher?: LauncherClient;
+}
+
+type HookOf<Name extends string> = Record<Name, AgentDeletionHook>;
+
+/**
+ * The cleanup order of an agent's delete (spec §9.1). The chat first: it takes no message and
+ * runs no turn from now on, so nothing restarts the container while the control removes it;
+ * then the container, then the queue entries. The vault's hook, once wired, must stay last.
+ */
+export function registerDeletionHooks(
+  agents: Pick<AgentsService, 'onDelete'>,
+  hooks: {
+    readonly chat: HookOf<'onAgentDeleted'>;
+    readonly runtime: HookOf<'onAgentDeleted'>;
+    readonly queue: HookOf<'onAgentDeleted'>;
+  },
+): void {
+  agents.onDelete(hooks.chat.onAgentDeleted);
+  agents.onDelete(hooks.runtime.onAgentDeleted);
+  agents.onDelete(hooks.queue.onAgentDeleted);
 }
 
 /**
@@ -52,10 +73,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     agents: agents.service,
   });
   late.runtime = chat.runtime;
-  // Containers first, the chat's turns next, the queue entries last (spec §9.1).
-  agents.service.onDelete(chat.runtime.onAgentDeleted);
-  agents.service.onDelete(chat.service.onAgentDeleted);
-  agents.service.onDelete(queue.onAgentDeleted);
+  registerDeletionHooks(agents.service, { chat: chat.service, runtime: chat.runtime, queue });
   const routes = {
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ db, clock, logger, guard }),

@@ -74,4 +74,40 @@ describe('chat routes', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ code: CHAT_ERROR.noTurnRunning });
   });
+
+  it('§10.4: a malformed agent ID in the path answers 400, not 500', async () => {
+    const { routes, calls } = routesWith();
+
+    const response = await routes.request('/Bad%20Id/messages', post('{"content":"Hi"}'));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: SHARED_ERROR.invalidInput });
+    expect(calls).toEqual([]);
+  });
+
+  it('§10.4: a malformed request ID in the path answers 400', async () => {
+    const { routes } = routesWith({ discard: () => ok(undefined) });
+
+    const response = await routes.request('/research/waiting/a%20b', { method: 'DELETE' });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('§10.4: refuses a message of only whitespace', async () => {
+    const { routes, calls } = routesWith();
+
+    const response = await routes.request('/research/messages', post('{"content":"  \\n "}'));
+
+    expect(response.status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  it('§9.1: a message to an agent whose delete began answers 409', async () => {
+    const { routes } = routesWith({ send: () => err(CHAT_ERROR.agentDeleting) });
+
+    const response = await routes.request('/research/messages', post('{"content":"Hi"}'));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: CHAT_ERROR.agentDeleting });
+  });
 });

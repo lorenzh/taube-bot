@@ -1,5 +1,6 @@
 import { CHAT_ERROR } from '@taube-bot/chat/contracts';
-import type { DispatchTarget } from '@taube-bot/platform/taube';
+import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
+import { TAUBE_ERROR, type DispatchTarget } from '@taube-bot/platform/taube';
 import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import {
   err,
@@ -29,6 +30,20 @@ function targetOf(deps: ChatDependencies, agent: ChatAgent): DispatchTarget | un
   const sessionMode = deps.grokSessionMode();
   return sessionMode === undefined ? undefined : { backend: 'grok', sessionMode };
 }
+
+/**
+ * Failures after which Taube may have registered the run: the answer was lost on its way.
+ * Taube replays the receipt of a named detached dispatch, so the same call is sent once more
+ * with the same request ID; any other failure is Taube's or the launcher's own refusal.
+ */
+const AMBIGUOUS = new Set<string>([
+  LAUNCHER_CLIENT_ERROR.unreachable,
+  LAUNCHER_CLIENT_ERROR.timeout,
+  LAUNCHER_CLIENT_ERROR.aborted,
+  LAUNCHER_CLIENT_ERROR.interrupted,
+  LAUNCHER_CLIENT_ERROR.invalidResponse,
+  TAUBE_ERROR.invalidOutput,
+]);
 
 function send(deps: ChatDependencies, agent: ChatAgent, request: RunRequest) {
   const common = { agentId: agent.id, requestId: request.taubeRequestId, prompt: request.prompt };
@@ -62,7 +77,16 @@ export async function dispatchRun(
   });
   const pending = send(deps, agent, request);
   if (pending === undefined) return err(CHAT_ERROR.sessionModeMissing);
-  const receipt = await pending;
+  turn.dispatching = true;
+  let receipt = await pending;
+  if (!receipt.ok && AMBIGUOUS.has(receipt.code)) {
+    deps.logger.warn('the receipt of a dispatch was lost; replaying it', {
+      agentId: agent.id,
+      code: receipt.code,
+    });
+    receipt = (await send(deps, agent, request)) ?? receipt;
+  }
+  turn.dispatching = false;
   if (!receipt.ok) {
     deps.logger.warn('dispatching a turn failed', { agentId: agent.id, code: receipt.code });
     return err(CHAT_ERROR.dispatchFailed);

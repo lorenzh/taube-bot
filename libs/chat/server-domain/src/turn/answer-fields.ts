@@ -10,19 +10,23 @@ type Status = Pick<MessageFields, 'status' | 'abortReason' | 'errorCode'>;
 const COMPLETE: Status = { status: 'complete', abortReason: null, errorCode: null };
 const failed = (errorCode: string): Status => ({ status: 'failed', abortReason: null, errorCode });
 
-/** Status of the answer from Taube's record of the run, or from the abort when there is none. */
+/**
+ * Status of the answer. An aborted turn is "abgebrochen" whatever Taube recorded for the
+ * stopped run; otherwise Taube's record decides, and a run without one is lost.
+ */
 function statusOf(turn: ActiveTurn, { record }: RunEnd): Status {
+  if (turn.abortReason !== undefined) {
+    return { status: 'aborted', abortReason: turn.abortReason, errorCode: null };
+  }
   switch (record?.status) {
     case 'completed':
       return COMPLETE;
     case 'interrupted':
-      return { status: 'aborted', abortReason: turn.abortReason ?? null, errorCode: null };
+      return { status: 'aborted', abortReason: null, errorCode: null };
     case 'failed':
       return failed(CHAT_ERROR.runFailed);
     default:
-      return turn.abortReason === undefined
-        ? failed(CHAT_ERROR.runLost)
-        : { status: 'aborted', abortReason: turn.abortReason, errorCode: null };
+      return failed(CHAT_ERROR.runLost);
   }
 }
 
@@ -51,7 +55,7 @@ function runFields(turn: ActiveTurn, outcome: TurnOutcome, end: RunEnd): Message
 export function answerFields(turn: ActiveTurn, outcome: TurnOutcome): MessageFields {
   if (outcome.end !== undefined) return runFields(turn, outcome, outcome.end);
   const status =
-    outcome.errorCode !== undefined
+    outcome.errorCode !== undefined && turn.abortReason === undefined
       ? failed(outcome.errorCode)
       : { status: 'aborted' as const, abortReason: turn.abortReason ?? null, errorCode: null };
   return {

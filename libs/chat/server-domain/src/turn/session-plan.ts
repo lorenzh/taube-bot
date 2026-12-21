@@ -53,14 +53,17 @@ export function openNewSession(
 }
 
 /**
- * Continues the chain, or starts a new session: the first turn, after "Neu beginnen" or
- * "Neue Session", and after a backend change, which forces "Neu beginnen" (spec §9.4).
+ * Continues the chain, or starts a new session: the first turn, a message sent with
+ * "Neu beginnen", after "Neue Session", and after a backend change, which forces
+ * "Neu beginnen" (spec §9.4).
  */
 export function planSession(
   deps: ChatDependencies,
   agent: ChatAgent,
   entry: QueueEntry,
 ): SessionPlan {
+  // "Neu beginnen" of this very message; the mark is used up here (spec §9.4).
+  if (deps.newSessionRequests.take(entry.requestId)) return openNewSession(deps, agent, entry);
   const session = deps.sessions.latestSession(agent.id);
   const from = continuable(deps, agent, entry, session);
   if (session !== undefined && from !== undefined) {

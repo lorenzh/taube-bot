@@ -48,7 +48,7 @@ describe('chat aborts', () => {
 
   it('§2.4: after 2 h a turn is aborted and shows "abgebrochen (Zeitlimit)"', async () => {
     test = setupChat();
-    await runningTurn(test);
+    const requestId = await runningTurn(test);
 
     test.clock.advance(TURN_TIME_LIMIT_MS - 1);
     expect(opsOf(test, 'stopSession')).toEqual([]);
@@ -56,6 +56,7 @@ describe('chat aborts', () => {
     await until(() => answers(test).length === 1);
 
     expect(answers(test)).toMatchObject([{ status: 'aborted', abortReason: 'time-limit' }]);
+    expect(test.queue.findByRequestId(requestId)?.status).toBe('done');
     expect(test.runtime.events.at(-1)?.event).toMatchObject({
       type: 'turnAborted',
       reason: 'time-limit',

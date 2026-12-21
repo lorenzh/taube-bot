@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import type { ToolEvent, TurnDelta } from '@losoft/taube/contract';
-import { CHAT_TEXT_MAX_CHARS, CHAT_TOOLS_MAX } from '@taube-bot/chat/contracts';
+import {
+  CHAT_TEXT_MAX_CHARS,
+  CHAT_TOOL_FIELD_MAX_CHARS,
+  CHAT_TOOL_TITLE_MAX_CHARS,
+  CHAT_TOOLS_MAX,
+} from '@taube-bot/chat/contracts';
 import { applyDelta, emptyAnswer, toolsOf } from './answer-state';
 
 const tool = (index: number): ToolEvent => ({
@@ -43,6 +48,18 @@ describe('answer state', () => {
     expect(tools).toHaveLength(CHAT_TOOLS_MAX);
     expect(tools[0]).toEqual({ title: 'Read file 0', kind: 'read', status: 'completed' });
     expect(omittedTools).toBe(3);
+  });
+
+  it('§11.5: cuts long tool titles, kinds and statuses at whole characters', () => {
+    const state = emptyAnswer();
+    applyDelta(state, turnLine(1));
+    const long = `${'a'.repeat(CHAT_TOOL_TITLE_MAX_CHARS - 2)}😀😀`;
+    const event = { ...tool(0), title: long, kind: 'k'.repeat(100) } as ToolEvent;
+    applyDelta(state, { type: 'event', seq: 2, turn: 1, index: 0, event });
+
+    const [stored] = toolsOf(state).tools;
+    expect(stored?.title).toBe(`${'a'.repeat(CHAT_TOOL_TITLE_MAX_CHARS - 2)}…`);
+    expect(stored?.kind).toHaveLength(CHAT_TOOL_FIELD_MAX_CHARS);
   });
 
   it('§9.4: drops an answer that grows past the limit instead of cutting it', () => {

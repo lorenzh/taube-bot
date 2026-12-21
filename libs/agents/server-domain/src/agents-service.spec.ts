@@ -224,10 +224,11 @@ describe('delete', () => {
     expect(runs).toBe(1);
   });
 
-  it('§9.1: the ID of a deleted agent can be used again', async () => {
+  it('§9.1: the ID of a deleted agent is never given out again', async () => {
     const { id } = create('Mira');
     await setup.service.delete(id);
 
-    expect(create('Mira').id).toBe(id);
+    expect(create('Mira').id).toBe(AgentId.parse('mira-2'));
+    expect(create('Mira').id).toBe(AgentId.parse('mira-3'));
   });
 });
