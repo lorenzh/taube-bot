@@ -1,3 +1,4 @@
+import { history } from './history';
 import type { AgentId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import { openRecords, type RecordRow } from '@taube-bot/subagents/server-data';
 import { scopeArgs, subagentScope } from '@taube-bot/platform/taube';
@@ -27,33 +28,62 @@ function summary(row: RecordRow, now: number) {
     scope: scopeArgs(subagentScope(scope)),
   };
 }
-export function openSubagents(options: Setup) {
-  const records = openRecords(options.db);
-  const live = new Map<AgentId, { cancel: AbortController; observer: Lifecycle }>();
-  function connect(agent: AgentId) {
-    if (live.has(agent)) return;
-    const cancel = new AbortController();
-    const observer = start({ ...options, agent, records, signal: cancel.signal });
-    live.set(agent, { cancel, observer });
-  }
-  function disconnect(agent: AgentId, interrupt = true) {
-    const watcher = live.get(agent);
-    watcher?.cancel.abort();
-    live.delete(agent);
-    const observer =
-      watcher?.observer ??
-      new Lifecycle({ ...options, agent, records, signal: AbortSignal.abort() });
-    observer.close(interrupt);
-  }
+interface Watcher {
+  cancel: AbortController;
+  observer: Lifecycle;
+}
+interface View {
+  cards?: boolean;
+  since?: string;
+}
+function queries(
+  records: ReturnType<typeof openRecords>,
+  live: Map<AgentId, Watcher>,
+  options: Setup,
+) {
   return {
     has: (agent: AgentId, id: TaubeSessionId) => records.get(agent, id) !== undefined,
-    connect,
-    disconnect,
-    list(agent: AgentId, offset = 0) {
-      const rows = records.page(agent, offset);
-      live.get(agent)?.observer.views.show(rows);
+    list(agent: AgentId, offset = 0, view: View = {}) {
+      const since = view.cards
+        ? (view.since ?? '')
+        : new Date(options.clock.now().getTime() - HISTORY_MS).toISOString();
+      const rows = records.page(agent, offset, 'visible', since);
+      if (!view.cards) live.get(agent)?.observer.views.show(rows);
       return rows;
     },
+
+    async detail(agent: AgentId, id: TaubeSessionId, preview = false) {
+      const row = records.get(agent, id);
+      if (!row) return undefined;
+      const watcher = live.get(agent);
+      watcher?.observer.views.show([row]);
+      // Cards consume the latest line from the shared delta stream.
+      if (preview) return { row, turns: watcher ? [] : null };
+      const turns = watcher ? await history(options.taube, row) : null;
+      return { row, turns: watcher?.cancel.signal.aborted ? null : turns };
+    },
+  };
+}
+export function openSubagents(options: Setup) {
+  const records = openRecords(options.db);
+  const live = new Map<AgentId, Watcher>();
+  return {
+    connect(agent: AgentId) {
+      if (live.has(agent)) return;
+      const cancel = new AbortController();
+      const observer = start({ ...options, agent, records, signal: cancel.signal });
+      live.set(agent, { cancel, observer });
+    },
+    disconnect(agent: AgentId, interrupt = true) {
+      const watcher = live.get(agent);
+      watcher?.cancel.abort();
+      live.delete(agent);
+      const observer =
+        watcher?.observer ??
+        new Lifecycle({ ...options, agent, records, signal: AbortSignal.abort() });
+      observer.close(interrupt);
+    },
+    ...queries(records, live, options),
     header: (agent: AgentId, since: string) => header(records.header(agent, since)),
     summary: (agent: AgentId, status: string, offset = 0) =>
       summaries(records, { agent, status, offset }, options.clock.now()),

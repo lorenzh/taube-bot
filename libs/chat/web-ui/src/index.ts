@@ -10,3 +10,5 @@ export { ContainerStatus } from './lib/container-status';
 export { PauseChoice } from './lib/pause-choice';
 export { StartProgress } from './lib/start-progress';
 export { WaitingList } from './lib/waiting-list';
+export { AgentAnswer } from './lib/agent-answer';
+export { UserMessage } from './lib/user-message';

@@ -1,0 +1,22 @@
+<div class="space-y-4 p-4">
+  <nav class="flex flex-wrap gap-2 border-b pb-2">
+    <a [routerLink]="[]" hlmBtn variant="ghost" class="h-11">‹ {{name()}}</a>
+    @if(child()){<a
+      [routerLink]="[]"
+      [queryParams]="{subagents:1}"
+      data-testid="children"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      >{{'chat.children.title'|transloco}}</a
+    >}
+  </nav>
+  @if(child();as selected){
+  <ta-child-view [agent]="id()" [name]="name()" [id]="selected" />
+  <p class="text-muted-foreground text-center text-sm">
+    {{'chat.children.footer'|transloco:{name:name()} }}
+  </p>
+  }@else{
+  <ta-child-list [agent]="id()" />
+  }
+</div>

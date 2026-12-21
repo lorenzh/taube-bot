@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ChatMessage } from '@taube-bot/chat/contracts';
 import { ErrorMessagePipe } from '@taube-bot/shared/i18n';
@@ -10,7 +11,7 @@ import { UserMessage } from './user-message';
  */
 @Component({
   selector: 'ta-chat-message',
-  imports: [ErrorMessagePipe, AgentAnswer, UserMessage],
+  imports: [TranslocoPipe, ErrorMessagePipe, AgentAnswer, UserMessage],
   templateUrl: './message-bubble.html',
   host: { '[attr.data-role]': 'message().role', 'data-testid': 'message' },
   changeDetection: ChangeDetectionStrategy.OnPush,
