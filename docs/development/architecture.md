@@ -1,7 +1,5 @@
 # Architecture
 
-> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design and language settings), `apps/server` (Hono with `GET /api/health` and passkey auth under `/api/auth`, migrates the database at start), `libs/auth/*` (Better Auth with passkeys), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/shared/i18n` (Transloco), `libs/settings/web-data-access` (design and language of this device), `libs/platform/server-kit`, `libs/platform/db` (Drizzle on `bun:sqlite`, migration runner), the agents domain (`libs/agents/*`, `/api/agents`), the queue domain (`libs/queue/*`, no routes yet), the audit domain (`libs/audit/*`: append-only event store, `/api/audit`), `apps/launcher` with `libs/launcher/*` and `libs/platform/launcher-contracts` (the launcher API on a fake-tested Docker client), `libs/platform/launcher-client` (the server's typed client of that API), the container state machine and the container control (`libs/runtime/*`: starts and stops agent containers through the launcher client; the server does not wire it yet), `migrations/`, the import rules in `tools/workspace-rules`, and the images in `images/` with `docker-compose.yml` (checked statically by `tools/deploy-checks`). Everything else on this page is the planned design. Sections say which parts exist.
-
 ## Overview
 
 Taube Bot runs on one Linux host with Docker. The user talks to long-lived agents from a PWA. Each agent is a coding agent (Claude, Codex or Grok) driven through the Taube CLI and has its own container and workspace. An agent can start sub-agents with Taube inside its own container.
@@ -66,7 +64,7 @@ The agent named **Taube** always exists and cannot be deleted. It orchestrates t
 
 Sub-agents run in their main agent's container and share its column: same workspace, home, logins, token and vault assignments.
 
-### Agent records (exists)
+### Agent records
 
 `libs/agents` keeps the agent records (spec §9.1); `/api/agents` lists, reads, creates, changes and deletes them.
 
@@ -76,7 +74,7 @@ Sub-agents run in their main agent's container and share its column: same worksp
 - Creating an agent creates `workspaces/<id>/` with `notes/`, `inbox/`, `tasks/` and the link `CLAUDE.md` → `AGENTS.md`, and `homes/<id>/`. It also writes the agent's first `setup.sh`. The server renders `AGENTS.md` before each start; `setup.sh` it never renders (see below).
 - Deleting runs the hooks other domains register with `onDelete` (container, routines, token, vault), then moves workspace and home to `trash/<id>-<UTC time>/workspace` and `…/home` and removes the record. Taube cannot be deleted.
 
-### Instructions and setup (exists)
+### Instructions and setup
 
 `libs/agents/server-domain` renders the instruction files and decides which setup scripts run (spec §3.4, §9.2, §9.3). Container control calls it before each start.
 
@@ -111,11 +109,11 @@ stateDiagram-v2
 - Containers are disposable. The launcher recreates one when the image, the Claude token, the limits or the template change. All data lives on the host.
 - Resources: memory per agent container is a setting (default 3 GB, 1.5 GB up to the budget in 0.5 GB steps). Agent budget = host RAM − 2 GB. Settings only save when `maxRunning` × memory per container fits the budget. When `maxRunning` is reached, the server stops the container that has been idle longest.
 
-### State machine (exists)
+### State machine
 
 `libs/runtime` holds the state machine as pure logic; the container control (see below) wires it to the queue, the launcher and the database.
 
-- `transition(status, event)` in `@taube-bot/runtime/server-domain` returns the next status and the effects as data (`requestSlot`, `startContainer`, `stopContainer`, `runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `discardEntry`, `discardWaitingSubagentEntries`, `scheduleRetry`, `cancelRetry`, `notifyPush`, `resetIdle`). The spec's states `gestoppt`, `startet`, `bereit`, `arbeitet`, `fehler` are `stopped`, `starting`, `ready`, `working`, `error`. An event that does not apply in a state, such as the exit event of a container the server stopped, changes nothing.
+- `transition(status, event)` in `@taube-bot/runtime/server-domain` returns the next status and the effects as data (`RuntimeEffect` in `@taube-bot/runtime/contracts`). The spec's states `gestoppt`, `startet`, `bereit`, `arbeitet`, `fehler` are `stopped`, `starting`, `ready`, `working`, `error`. An event that does not apply in a state, such as the exit event of a container the server stopped, changes nothing.
 - Every start gets a start ID with its slot. `startContainer` carries it, and the events of that start (`startProgressed`, `setupDone`, `startFailed`, `containerExited`) must carry it too; events with another ID are ignored, so the late `die` of a container stopped just before a restart does not fail the new start. The container control decides which start a launcher event belongs to. The supervisor counts start IDs in memory only: the container control stores the last ID in `runtime_containers`, and the restart path (§2.4) passes it back through `restore`, so a new start never repeats the ID of a container that still runs.
 - The queue is an input: events carry the kind of the new entry or of the next waiting one (`message`, `routine`, `subagent`). A `subagent` entry never starts a container; one that falls due while the container is not `ready` or `working` is discarded. When a container fails during a turn, waiting `subagent` entries are discarded too.
 - `ready` and `working` keep the running or queued sub-agents (by Taube session ID, so a snapshot after a restart counts once) and the number of running `vault run` calls, which never drops below zero. Every start, end and new message is activity and resets the idle timer; the idle stop happens only from `ready` with neither.
@@ -135,7 +133,7 @@ Choices where the spec leaves room:
 - `vault run` start and end count in `working` as well as `ready`, because sub-agents can call it during a turn.
 - A restored `error` with a scheduled automatic retry does not schedule it again; the next entry or "Erneut versuchen" starts the container.
 
-### Container control (exists)
+### Container control
 
 `createContainerControl` (`openContainerControl` on the database) in `@taube-bot/runtime/server-domain` runs the supervisor for every agent and carries out its effects (spec §2, §3.3, §8.2). Other domains send their events through `dispatch` (a new queue entry, turn end, "Stopp", sub-agents, `vault run`, "Erneut versuchen"); the effects it does not carry out itself (`runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `notifyPush`) go to the port `onEffect`, in effect order.
 
@@ -152,7 +150,7 @@ Choices where the spec leaves room:
 - The launcher does not report the image ID, so the setup hash gets an empty image ID; a new image means a new container, whose ID is in the hash.
 - A failed write of the instruction files fails the start with the cause `container`.
 
-### Queue (exists)
+### Queue
 
 `libs/queue` keeps the turns of the main agents in the table `queue` (spec §2.3). There are no routes yet; the chat and the container control use the service.
 
@@ -166,7 +164,7 @@ Choices where the spec leaves room:
 
 ## Launcher
 
-Exists: `apps/launcher` with the libraries `libs/launcher/{server-data,server-domain,server-api}` and the API schemas in `libs/platform/launcher-contracts`, which the launcher and the server's launcher client share. The server's typed client is `libs/platform/launcher-client` (see below); the container control calls it, which the server does not wire yet. `docker-compose.yml` runs it (see [Images and Compose](#images-and-compose-exists)). The server imports only `launcher-contracts`; the import rules keep the Docker client in `libs/launcher/server-data` out of it (spec §1.1).
+`apps/launcher` with `libs/launcher/*` runs the Docker client; the API schemas live in `libs/platform/launcher-contracts`, which the launcher and the server's typed client (`libs/platform/launcher-client`) share. `docker-compose.yml` runs it (see [Images and Compose](#images-and-compose)). The server imports only `launcher-contracts`; the import rules keep the Docker client in `libs/launcher/server-data` out of it (spec §1.1).
 
 - API on port 9000 in the network `control`. Every request carries `Authorization: Bearer <launcher.secret>`; the launcher reads the secret from `TAUBE_BOT_SECRETS/launcher.secret` at start and compares in constant time. The secret has at least 32 characters, and a request body at most 1 MiB (`413` otherwise).
 - Operations, each a route in `LAUNCHER_ROUTES` of `@taube-bot/platform/launcher-contracts`: `host` (Docker's `MemTotal`, the agent budget, CPUs), `status` (every `agent-*` and `login-*` container), `events` (`create`, `start`, `die`, `oom` as JSON lines), `ensure`, `recreate`, `start`, `stop`, `remove`, `exec` (frames `started`, `output`, `exit` as JSON lines), `input` (more stdin for an exec with a TTY) and `kill`.
@@ -180,7 +178,7 @@ Exists: `apps/launcher` with the libraries `libs/launcher/{server-data,server-do
 - `exec` and `kill` reach only `agent-*` and `login-*` containers. Every exec gets `TAUBE_BOT_EXEC_ID=<container>.<uuid>` in its environment; `kill` runs a short script in the same container that signals every process with that ID, children included. The exec ID names the container, so `kill` needs no launcher state. `kill` is best effort: a hostile process in the container can clear its environment and so escape it; stopping the container ends it for sure.
 - Exec output waits in a queue of at most 8 MiB. When the caller does not read it in time, the exec ends with the frame `error` `launcher.exec-output-overflow` and the launcher closes the connection to Docker. After the output ends, the launcher asks Docker for the exit code a few times with a short backoff before it gives up with `error` `launcher.docker-failed`. Docker must answer an exec start within 10 s.
 - The launcher logs method, path and status of requests and the names of containers, never a request body, environment values or stdin.
-- Launcher client (`libs/platform/launcher-client`, `createLauncherClient({ baseUrl, secret })`): one method per operation, each answering with a `Result` whose code is a launcher code (`LAUNCHER_ERROR`) or one of the client's own (`unreachable`, `timeout`, `aborted`, `invalid-response`, `interrupted`, `secret-missing`; `LAUNCHER_CLIENT_ERROR`). It checks every answer with the schemas of `launcher-contracts` and never throws for a failure that can happen. `exec` resolves once the launcher sent `started` and gives a session with `frames` (an async iterable that ends with one `exit` or `error` frame, also for a bad frame or a broken connection), `input` and `kill`; an `AbortSignal` closes the connection and ends the iteration, but the process keeps running until `kill`. `events` is the same kind of stream; the client never reconnects, so the caller reconnects and reads `status` to catch up. The time limit (30 s) covers a plain answer or the opening of an exec stream, not an open stream; `events` has no time limit at all, because the launcher sends no headers before the first event, and ends only by abort. A line over 1 MiB ends a stream with `invalid-response`. The client logs nothing. The server reads the URL from `LAUNCHER_URL` (`loadConfig`) and the secret with `loadLauncherSecret(secretsDir)`.
+- Launcher client (`libs/platform/launcher-client`; API in its README): every answer is a `Result` and is checked against the `launcher-contracts` schemas; it never throws for a failure that can happen and logs nothing. An `AbortSignal` closes an `exec` or `events` stream, but an exec process keeps running until `kill`. The client never reconnects: the caller reconnects `events` and reads `status` to catch up. The time limit (30 s) covers a plain answer or opening an exec stream, not an open stream; `events` has none, because the launcher sends no headers before the first event. A line over 1 MiB ends a stream with `invalid-response`.
 
 | Host path (`DATA/…`) | Target           | `taube` | `agent` | `login-codex` | `login-grok` | `login-claude` |
 | -------------------- | ---------------- | ------- | ------- | ------------- | ------------ | -------------- |
@@ -192,11 +190,11 @@ Exists: `apps/launcher` with the libraries `libs/launcher/{server-data,server-do
 | `cred/grok`          | `/root/.grok`    | rw      | rw      | –             | rw           | –              |
 | tmpfs                | `/run/taube-bot` | rw      | rw      | –             | –            | –              |
 
-Bind sources are host paths: `TAUBE_BOT_DATA` of the launcher names `DATA` on the host, and the directories must exist before `ensure`, because Docker does not create bind sources given as mounts. The server creates `workspaces/<id>` and `homes/<id>` with the agent (see [Agent records](#agent-records-exists)); the launcher refuses a missing one with `launcher.mount-missing` (409).
+Bind sources are host paths: `TAUBE_BOT_DATA` of the launcher names `DATA` on the host, and the directories must exist before `ensure`, because Docker does not create bind sources given as mounts. The server creates `workspaces/<id>` and `homes/<id>` with the agent (see [Agent records](#agent-records)); the launcher refuses a missing one with `launcher.mount-missing` (409).
 
 The server can write below `DATA`, so a compromised server could replace `workspaces/<id>` with a symlink to `/` and have Docker mount the host root. Before `ensure`, `recreate` and `start`, the launcher therefore checks every bind source: each path component below `DATA` must be a real directory, not a symlink, and the resolved path must equal `DATA/<expected path>`. Otherwise it refuses with `launcher.mount-rejected` (403) and logs the container and the code. The launcher sees `DATA` read-only at the same path as on the host, so the paths it checks are the paths Docker mounts (the compose file mounts `DATA:DATA:ro`). The check runs right before Docker mounts; a swap in that short window is not covered.
 
-## Images and Compose (exists)
+## Images and Compose
 
 `docker-compose.yml` in the repository root runs `server` and `launcher` and builds the agent image; nginx runs in its own container. The host setup is in [Host setup](../host-setup.md). `tools/deploy-checks` parses the file and the Dockerfiles and fails when a rule below breaks; whether the images build and run is checked on a real Docker host.
 
@@ -229,8 +227,6 @@ An agent starts sub-agents itself with the Taube CLI in its own container. The s
 There is no proxy that injects secrets into requests.
 
 ## Auth
-
-> **Status:** exists (`libs/auth`); the login pages of the app are planned.
 
 One user, passkeys only (spec §11.4), through Better Auth with its passkey plugin. Its tables (`auth_*`) live only in the server's database; no agent reaches them (spec §8.5).
 
@@ -274,63 +270,32 @@ The vault key and the launcher secret live outside `DATA` and outside the backup
 
 ## Repository map
 
-Every Nx project has a row here with its path, status `exists` and its tags; the architecture test in `tools/workspace-rules` fails otherwise. Status values: `exists` is an Nx project in the repository, `folder` a plain folder in the repository that is no Nx project (the test checks that it exists), `planned` a part of the design that is not built yet. The tag scheme is explained in [Conventions](conventions.md#structure).
+One row per app, tool, domain or library group. A new library inside a listed group needs no edit here; a new domain, app or tool needs one row. The architecture test in `tools/workspace-rules` fails when a project matches no row or a row matches nothing. The path of a row is exact or ends in `/*` for every project directly below it. Status `exists` is an Nx project, `folder` a plain folder in the repository (the test checks that it exists), `planned` a part of the design that is not built yet (not checked). Each library has a `README.md` with its purpose, public API and tests; the tag scheme is in [Conventions](conventions.md#structure), the library types in [Dependency rules](#dependency-rules).
 
-| Path                               | Status  | Tags                                                    | Content                                                                                                                                 |
-| ---------------------------------- | ------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`                         | exists  | `scope:web` `type:app` `platform:web`                   | Angular PWA; top bar and placeholder routes `/`, `/agents/:id`, `/settings`                                                             |
-| `apps/web-e2e`                     | exists  | `scope:web` `type:e2e` `platform:server`                | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                                                        |
-| `apps/server`                      | exists  | `scope:server` `type:app` `platform:server`             | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both                               |
-| `apps/launcher`                    | exists  | `scope:launcher` `type:app` `platform:server`           | Launcher start: config, secret, Docker socket, Bun server on port 9000                                                                  |
-| `apps/ta`                          | planned | `scope:ta` `type:app` `platform:server`                 | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                                                          |
-| `tools/workspace-rules`            | exists  | `scope:tools` `type:tool` `platform:server`             | Tag scheme and import rules for ESLint, their tests, architecture test                                                                  |
-| `libs/auth/contracts`              | exists  | `scope:auth` `type:contracts` `platform:shared`         | Auth error codes, security log events, device and setup status schemas                                                                  |
-| `libs/auth/server-data`            | exists  | `scope:auth` `type:server-data` `platform:server`       | Better Auth schema (generated by its CLI), security log, setup token, auth secret; repositories                                         |
-| `libs/auth/server-domain`          | exists  | `scope:auth` `type:server-domain` `platform:server`     | Better Auth with the passkey plugin, setup tokens, security log, devices, passkey removal                                               |
-| `libs/auth/server-api`             | exists  | `scope:auth` `type:server-api` `platform:server`        | Routes below `/api/auth`, rate limit of the ceremonies, `requireSession` for other domains                                              |
-| `libs/launcher/server-data`        | exists  | `scope:launcher` `type:server-data` `platform:server`   | Docker Engine API client over the unix socket, exec hijack, event stream; fake Docker for tests                                         |
-| `libs/launcher/server-domain`      | exists  | `scope:launcher` `type:server-domain` `platform:server` | Fixed container template, mounts per role, limits and budget, config hash, launcher operations                                          |
-| `libs/launcher/server-api`         | exists  | `scope:launcher` `type:server-api` `platform:server`    | Hono routes of the launcher API with the shared secret                                                                                  |
-| `libs/<domain>/contracts`          | planned | `scope:<domain>` `type:contracts` `platform:shared`     | Zod schemas, types and error catalog of a domain (app, server, `ta`)                                                                    |
-| `libs/<domain>/server-api`         | planned | `scope:<domain>` `type:server-api` `platform:server`    | Hono routes: validate, call, answer                                                                                                     |
-| `libs/<domain>/server-domain`      | planned | `scope:<domain>` `type:server-domain` `platform:server` | Domain logic, without HTTP or SQL; its `index.ts` is the domain's API                                                                   |
-| `libs/<domain>/server-data`        | planned | `scope:<domain>` `type:server-data` `platform:server`   | Drizzle schema and repositories                                                                                                         |
-| `libs/<domain>/web-data-access`    | planned | `scope:<domain>` `type:web-data-access` `platform:web`  | NgRx Signal Store and API client                                                                                                        |
-| `libs/settings/web-data-access`    | exists  | `scope:settings` `type:web-data-access` `platform:web`  | Settings of this device: design (`ThemeStore`), language (`LanguageStore`); the others follow                                           |
-| `libs/<domain>/web-feature`        | planned | `scope:<domain>` `type:web-feature` `platform:web`      | Smart components and routes                                                                                                             |
-| `libs/<domain>/web-ui`             | planned | `scope:<domain>` `type:web-ui` `platform:web`           | Dumb components                                                                                                                         |
-| `libs/<domain>/util`               | planned | `scope:<domain>` `type:util` `platform:<side>`          | Pure helpers and constants                                                                                                              |
-| `libs/agents/contracts`            | exists  | `scope:agents` `type:contracts` `platform:shared`       | Agent schemas (backend, working mode, idle time 5–120 min, instruction ≤ 16 KB), error codes                                            |
-| `libs/agents/server-api`           | exists  | `scope:agents` `type:server-api` `platform:server`      | `/api/agents` routes behind an injected guard (the server passes `requireSession`)                                                      |
-| `libs/agents/server-domain`        | exists  | `scope:agents` `type:server-domain` `platform:server`   | ID slugs, create, change, delete to the trash, built-in agent Taube, agent folders in `DATA`, instruction files, setup scripts and runs |
-| `libs/agents/server-data`          | exists  | `scope:agents` `type:server-data` `platform:server`     | Tables `agents` and `agent_setup_hashes` and their repositories                                                                         |
-| `libs/audit/contracts`             | exists  | `scope:audit` `type:contracts` `platform:shared`        | Audit event types, payload schemas per type, list query and page, error codes                                                           |
-| `libs/audit/server-data`           | exists  | `scope:audit` `type:server-data` `platform:server`      | Table `audit_events` and its repository: insert, list, open runs, retention delete                                                      |
-| `libs/audit/server-domain`         | exists  | `scope:audit` `type:server-domain` `platform:server`    | `append` (the only write path), marking interrupted runs at start, retention, pages, "queried" bundles per turn                         |
-| `libs/audit/server-api`            | exists  | `scope:audit` `type:server-api` `platform:server`       | `GET /api/audit` behind an injected session guard; no route changes or deletes events                                                   |
-| `libs/runtime/contracts`           | exists  | `scope:runtime` `type:contracts` `platform:shared`      | Container states, events, effects, runtime settings, memory budget check, error codes                                                   |
-| `libs/runtime/server-domain`       | exists  | `scope:runtime` `type:server-domain` `platform:server`  | State machine, idle timer, start retries, slots with eviction, mutex per agent, container control (start, token, stop, launcher events) |
-| `libs/runtime/server-data`         | exists  | `scope:runtime` `type:server-data` `platform:server`    | Table `runtime_containers`: status, last activity, start ID, container ID, token hash; its repository                                   |
-| `libs/queue/contracts`             | exists  | `scope:queue` `type:contracts` `platform:shared`        | Queue entry schema, kinds, statuses, which kinds start a container, feedback limits, content caps, error codes                          |
-| `libs/queue/server-domain`         | exists  | `scope:queue` `type:server-domain` `platform:server`    | FIFO per agent with an atomic claim, status changes, discard, sub-agent feedback rules, content caps, delete hook                       |
-| `libs/queue/server-data`           | exists  | `scope:queue` `type:server-data` `platform:server`      | Table `queue` with CHECK constraints, one `sent` entry per agent, its repository                                                        |
-| `libs/platform/server-kit`         | exists  | `scope:platform` `type:platform` `platform:server`      | Server config, JSON-line logger, injectable clock, subnet guard, origin check, client address, rate limit                               |
-| `libs/platform/db`                 | exists  | `scope:platform` `type:platform` `platform:server`      | Drizzle on `bun:sqlite`, migration runner with pre-migration backup                                                                     |
-| `libs/platform/launcher-contracts` | exists  | `scope:platform` `type:platform` `platform:shared`      | Launcher API: strict request schemas, frames, events, status, routes, error catalog; launcher and client                                |
-| `libs/platform/launcher-client`    | exists  | `scope:platform` `type:platform` `platform:server`      | Typed launcher client for the server: every operation as a `Result`, exec and event streams                                             |
-| `libs/platform/{taube,realtime}`   | planned | `scope:platform` `type:platform` `platform:<side>`      | Taube calls, WebSocket                                                                                                                  |
-| `libs/shared/contracts`            | exists  | `scope:shared` `type:contracts` `platform:shared`       | Branded IDs, result type, errors, input parsing, format settings                                                                        |
-| `libs/shared/util`                 | exists  | `scope:shared` `type:util` `platform:shared`            | Domain-free helpers: `assertNever`, format functions                                                                                    |
-| `libs/shared/ui`                   | exists  | `scope:shared` `type:web-ui` `platform:web`             | Base UI components: `SelectRow` (choice from fixed values, E75)                                                                         |
-| `libs/shared/helm`                 | exists  | `scope:shared` `type:web-ui` `platform:web`             | Spartan helm components (Nx project `ui-helm`), generated by the Spartan CLI                                                            |
-| `libs/shared/i18n`                 | exists  | `scope:shared` `type:util` `platform:web`               | Transloco setup, root translations (German, English), error-code messages, `translateOptions`                                           |
-| `migrations/`                      | folder  | –                                                       | Drizzle migrations as SQL, checked in                                                                                                   |
-| `images/server`                    | folder  | –                                                       | Dockerfile of the server: builds the web app and the server, serves both, non-root                                                      |
-| `images/launcher`                  | folder  | –                                                       | Dockerfile of the launcher                                                                                                              |
-| `images/agent`                     | folder  | –                                                       | Dockerfile of the agent image (built on the host, never pulled), start script, `taube-bot-setup`                                        |
-| `tools/deploy-checks`              | exists  | `scope:tools` `type:tool` `platform:server`             | Static checks of `docker-compose.yml` and the Dockerfiles: rights, networks, pinned images                                              |
+| Path                    | Status  | Content                                                                                                   |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `apps/web`              | exists  | Angular PWA                                                                                               |
+| `apps/web-e2e`          | exists  | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                          |
+| `apps/server`           | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both |
+| `apps/launcher`         | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                    |
+| `apps/ta`               | planned | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                            |
+| `libs/agents/*`         | exists  | Agent records, instruction files, setup scripts                                                           |
+| `libs/audit/*`          | exists  | Append-only audit events and their API                                                                    |
+| `libs/auth/*`           | exists  | Passkey login with Better Auth, security log, sessions                                                    |
+| `libs/launcher/*`       | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                      |
+| `libs/queue/*`          | exists  | Turn queue per agent                                                                                      |
+| `libs/runtime/*`        | exists  | Container state machine and container control                                                             |
+| `libs/settings/*`       | exists  | Settings of this device (design, language)                                                                |
+| `libs/platform/*`       | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client             |
+| `libs/shared/*`         | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n                                 |
+| `migrations/`           | folder  | Drizzle migrations as SQL, checked in                                                                     |
+| `images/server`         | folder  | Dockerfile of the server                                                                                  |
+| `images/launcher`       | folder  | Dockerfile of the launcher                                                                                |
+| `images/agent`          | folder  | Dockerfile of the agent image, start script, `taube-bot-setup`                                            |
+| `tools/workspace-rules` | exists  | Tag scheme, import rules for ESLint, architecture test                                                    |
+| `tools/deploy-checks`   | exists  | Static checks of `docker-compose.yml` and the Dockerfiles                                                 |
 
-Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `search`, `push`, `settings`, `backup`, `logins`, `launcher`, `queue`, `runtime` (container state machine and control). A domain gets only the libraries it needs.
+A domain gets only the library types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util`.
 
 ### Dependency rules
 
