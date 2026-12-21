@@ -33,11 +33,13 @@ The server reads these variables once at start (`loadConfig` in `libs/platform/s
 | `TAUBE_BOT_DATA`       | `/srv/taube-bot`               | `DATA` directory on the host (spec §3.1); absolute path                                                                                                      |
 | `TAUBE_BOT_SECRETS`    | `/etc/taube-bot/secrets`       | Directory of the vault key and launcher secret, outside `DATA`; absolute path                                                                                |
 | `TAUBE_BOT_MIGRATIONS` | the repository's `migrations/` | Folder of the SQL migrations the server applies at start; absolute path; required when `NODE_ENV=production`, because the compiled binary has no source tree |
+| `TAUBE_BOT_WEB`        | none                           | Folder of the built web app (`dist/apps/web/browser`); when set, the app port serves it besides `/api`; the server image sets it                             |
 | `PORT`                 | `8080`                         | App API port (network `edge`)                                                                                                                                |
 | `AGENT_PORT`           | `8081`                         | Agent API port (network `agents`); must differ from `PORT`                                                                                                   |
 | `AGENT_SUBNET`         | none                           | CIDR of the `agents` network, e.g. `172.20.0.0/16`; required when `NODE_ENV=production`; without it only loopback may call the agent API                     |
 | `EDGE_SUBNET`          | none                           | CIDR of the `edge` network of nginx; required when `NODE_ENV=production`; only a peer in it may name the client in `X-Forwarded-For`                         |
 | `PUBLIC_ORIGIN`        | `http://localhost:4200`        | Public origin, e.g. `https://bot.example.com`; required when `NODE_ENV=production`; the only origin of state-changing requests; its host is the passkey rpID |
+| `LAUNCHER_URL`         | `http://launcher:9000`         | Origin of the launcher API (network `control`)                                                                                                               |
 | `LOG_LEVEL`            | `info`                         | `debug`, `info`, `warn` or `error`                                                                                                                           |
 | `NODE_ENV`             | `development`                  | `development`, `test` or `production`                                                                                                                        |
 

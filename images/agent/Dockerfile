@@ -1,0 +1,71 @@
+# Agent image (spec §10.3): Debian, tini, the Taube CLI, Claude Code, Codex and
+# Grok with their ACP adapters, Bun, the start script and taube-bot-setup.
+# Built on the host only, never pulled: docker compose build agent
+# Build context is the repository root, so the `ta` stage can build apps/ta.
+# Base images are pinned by version and by the digest of their multi-arch index
+# (linux/amd64 and linux/arm64); update both together.
+
+FROM oven/bun:1.4.4-debian@sha256:93d5032fe06d163427822dc1598f420363759bb18155c9cc90eb1be05a64a19e AS bun
+
+# ---------------------------------------------------------------------------
+# `ta` (task T60, not built yet). Add its build stage here, from the repository
+# root, for example:
+#   FROM bun AS ta
+#   WORKDIR /src
+#   COPY package.json bun.lock bunfig.toml ./
+#   RUN bun install --frozen-lockfile
+#   COPY . .
+#   RUN bun build apps/ta/src/main.ts --compile --outfile /out/ta
+# and the COPY of the binary at the marked point in the final stage.
+# ---------------------------------------------------------------------------
+
+FROM node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de
+
+# Versions of the CLIs and adapters (spec §10.3). Change one, then rebuild with
+# `docker compose build agent`; the launcher recreates each agent container on its
+# next start because the image ID changed (spec §3.3, §14.2).
+ARG TAUBE_VERSION=0.8.0
+ARG CLAUDE_CODE_VERSION=2.1.353
+ARG CLAUDE_AGENT_ACP_VERSION=0.118.1
+# codex-acp 2.15.0 depends on @openai/codex ^0.177.4; Taube points it at this `codex`.
+ARG CODEX_VERSION=0.177.4
+ARG CODEX_ACP_VERSION=2.15.0
+ARG GROK_VERSION=1.0.116
+
+RUN apt-get update \
+ && apt-get install --yes --no-install-recommends \
+      tini ca-certificates git openssh-client curl jq ripgrep procps less unzip \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx
+
+# Global installs land in /usr/local, outside the mounted /root, so a container
+# recreated from a new image gets the new versions (spec §10.3, U4).
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
+    NPM_CONFIG_FUND=false \
+    DISABLE_AUTOUPDATER=1
+RUN npm install --global --no-audit \
+      "@losoft/taube@${TAUBE_VERSION}" \
+      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+      "@agentclientprotocol/claude-agent-acp@${CLAUDE_AGENT_ACP_VERSION}" \
+      "@openai/codex@${CODEX_VERSION}" \
+      "@agentclientprotocol/codex-acp@${CODEX_ACP_VERSION}" \
+      "@xai-official/grok@${GROK_VERSION}" \
+ && npm cache clean --force \
+ && taube --version && claude --version && codex --version && grok --version
+
+# >>> T60: COPY --from=ta /out/ta /usr/local/bin/ta
+
+COPY images/agent/taube-bot-start images/agent/taube-bot-setup /usr/local/bin/
+COPY images/agent/running-sessions.mjs /usr/local/lib/taube-bot/running-sessions.mjs
+RUN chmod 0755 /usr/local/bin/taube-bot-start /usr/local/bin/taube-bot-setup
+
+# Agents are root in their own container (spec §1); the launcher alone creates
+# containers from this image, without capabilities or the Docker socket.
+WORKDIR /workspace
+# tini is PID 1 and reaps detached Taube workers (spec §2.2, §10.2, U10). The
+# launcher also sets `--init`; `-s` keeps tini reaping as a subreaper under it.
+ENTRYPOINT ["/usr/bin/tini", "-s", "--"]
+# Login containers replace this with `sleep infinity` (launcher template).
+CMD ["taube-bot-start"]

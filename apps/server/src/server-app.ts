@@ -9,7 +9,7 @@ import { createApp } from './app';
 export interface ServerAppStart {
   /** A migrated database. */
   readonly db: Database;
-  readonly config: Pick<ServerConfig, 'dataDir' | 'publicOrigin' | 'edgeSubnet'>;
+  readonly config: Pick<ServerConfig, 'dataDir' | 'publicOrigin' | 'edgeSubnet' | 'webDir'>;
   readonly clock: Clock;
   readonly logger: Logger;
 }
@@ -19,7 +19,7 @@ export interface ServerAppStart {
  * (spec §11.4); only `/api/health` and the login under `/api/auth` stay open.
  */
 export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
-  const { dataDir, publicOrigin, edgeSubnet } = config;
+  const { dataDir, publicOrigin, edgeSubnet, webDir } = config;
   const auth = createAuthDomain({ db, clock, publicOrigin, logger });
   auth.announceSetupToken();
   const guard = requireSession(auth.engine);
@@ -28,5 +28,6 @@ export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
   const routes = {
     [AGENTS_PATH]: startAgents({ db, dataDir, clock, logger, guard, deletionHooks }),
   };
-  return createApp({ auth, clock, publicOrigin, edgeSubnet, routes });
+  const web = webDir === undefined ? {} : { webDir };
+  return createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web });
 }

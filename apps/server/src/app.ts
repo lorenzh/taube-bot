@@ -1,7 +1,12 @@
 import { createAuthRoutes } from '@taube-bot/auth/server-api';
 import { AUTH_BASE_PATH, type AuthDomain } from '@taube-bot/auth/server-domain';
 import type { MigrationFailure } from '@taube-bot/platform/db';
-import { checkOrigin, type Clock, type RequestIpSource } from '@taube-bot/platform/server-kit';
+import {
+  checkOrigin,
+  serveWebApp,
+  type Clock,
+  type RequestIpSource,
+} from '@taube-bot/platform/server-kit';
 import { Hono } from 'hono';
 
 export const HEALTH_PATH = '/api/health';
@@ -20,6 +25,8 @@ export interface AppOptions {
   readonly edgeSubnet: string | undefined;
   /** Domain routes by mount path, e.g. `/api/agents`; each guards itself with `requireSession`. */
   readonly routes?: Readonly<Record<string, Hono>>;
+  /** Built web app (`TAUBE_BOT_WEB`); served last, after every API route. */
+  readonly webDir?: string;
 }
 
 /** While the database could not be migrated, only the health check answers (spec §10.4). */
@@ -32,7 +39,8 @@ export function createUnavailableApp({ code, migration, cause }: MigrationFailur
 }
 
 /** The app API behind nginx. Routes of other domains use `requireSession` of the auth API. */
-export function createApp({ auth, clock, publicOrigin, edgeSubnet, routes = {} }: AppOptions) {
+export function createApp(options: AppOptions) {
+  const { auth, clock, publicOrigin, edgeSubnet, routes = {}, webDir } = options;
   const app = new Hono<{ Bindings: RequestIpSource }>();
   app.use('/api/*', checkOrigin(publicOrigin));
   app.get(HEALTH_PATH, (c) => c.json<HealthResponse>({ status: 'ok' }));
@@ -40,5 +48,6 @@ export function createApp({ auth, clock, publicOrigin, edgeSubnet, routes = {} }
   for (const [path, domainRoutes] of Object.entries(routes)) {
     app.route(path, domainRoutes);
   }
+  if (webDir !== undefined) app.use(serveWebApp(webDir));
   return app;
 }
