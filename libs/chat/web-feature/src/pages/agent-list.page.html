@@ -1,0 +1,24 @@
+<section class="flex flex-col">
+  <h2 class="px-4 py-3 text-[22px] leading-7 font-bold">{{ 'chat.list.heading' | transloco }}</h2>
+  @switch (store.phase()) { @case ('ready') {
+  <ta-agent-list [rows]="rows()" [containersUnavailable]="store.containersUnavailable()" />
+  } @case ('failed') {
+  <div class="space-y-2 px-4" role="alert" data-testid="list-failure">
+    <p class="text-destructive text-sm">{{ store.failure() ?? '' | errorMessage }}</p>
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      data-testid="reload"
+      (click)="store.load()"
+    >
+      {{ 'chat.list.reload' | transloco }}
+    </button>
+  </div>
+  } @default {
+  <p class="text-muted-foreground px-4 text-sm" role="status">
+    {{ 'chat.list.loading' | transloco }}
+  </p>
+  } }
+</section>

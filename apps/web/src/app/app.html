@@ -8,10 +8,7 @@
       </h1>
       @if (signedIn()) {
       <a
-        hlmBtn
-        variant="ghost"
-        size="icon"
-        class="size-11"
+        class="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 inline-flex size-11 items-center justify-center rounded-md outline-none focus-visible:ring-3"
         routerLink="/settings"
         [attr.aria-label]="'app.settings' | transloco"
       >

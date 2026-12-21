@@ -24,7 +24,6 @@ test('§11.3: a stored English applies before the app renders', async ({ page })
   await page.reload();
 
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Agents');
-  await expect(page.getByTestId('server-status')).toHaveText('Server: reachable');
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Settings');
   await expect(page.getByRole('button', { name: /^Language/ })).toContainText('English');

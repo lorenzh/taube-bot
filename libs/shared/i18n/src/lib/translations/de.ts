@@ -6,19 +6,6 @@ export const de = {
     title: 'Taube Bot',
     settings: 'Einstellungen',
   },
-  startPage: {
-    heading: 'Agents',
-    serverStatus: 'Server: {{status}}',
-    status: {
-      checking: 'wird geprüft',
-      reachable: 'erreichbar',
-      unreachable: 'nicht erreichbar',
-    },
-  },
-  chatPage: {
-    heading: 'Chat',
-    agent: 'Agent {{id}}',
-  },
   settings: {
     heading: 'Einstellungen',
     device: {
@@ -65,6 +52,11 @@ export const de = {
       'already-registered': 'Dieses Gerät hat schon einen Passkey für Taube Bot.',
       network: 'Der Server antwortet nicht.',
       'rate-limited': 'Zu viele Versuche. Bitte warte kurz.',
+      failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
+    },
+    // Failures of the chat requests that have no code of the server (spec §11.1).
+    'chat-client': {
+      network: 'Der Server antwortet nicht.',
       failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
     },
     agents: {

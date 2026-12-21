@@ -6,19 +6,6 @@ export const en: Messages<typeof de> = {
     title: 'Taube Bot',
     settings: 'Settings',
   },
-  startPage: {
-    heading: 'Agents',
-    serverStatus: 'Server: {{status}}',
-    status: {
-      checking: 'checking',
-      reachable: 'reachable',
-      unreachable: 'unreachable',
-    },
-  },
-  chatPage: {
-    heading: 'Chat',
-    agent: 'Agent {{id}}',
-  },
   settings: {
     heading: 'Settings',
     device: {
@@ -64,6 +51,11 @@ export const en: Messages<typeof de> = {
       'already-registered': 'This device already has a passkey for Taube Bot.',
       network: 'The server does not answer.',
       'rate-limited': 'Too many attempts. Please wait a moment.',
+      failed: 'That did not work. Please try again.',
+    },
+    // Failures of the chat requests that have no code of the server (spec §11.1).
+    'chat-client': {
+      network: 'The server does not answer.',
       failed: 'That did not work. Please try again.',
     },
     agents: {

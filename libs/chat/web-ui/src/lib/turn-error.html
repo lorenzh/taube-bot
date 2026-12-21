@@ -1,0 +1,25 @@
+<div
+  role="alert"
+  class="space-y-2 rounded-xl border p-3 text-sm"
+  [class]="
+    kind() === 'uncertain'
+      ? 'border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40'
+      : 'border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40'
+  "
+  [attr.data-kind]="kind()"
+  data-testid="turn-error"
+>
+  <p>{{ shown() | errorMessage }}</p>
+  @if (canRetry()) {
+  <button
+    type="button"
+    hlmBtn
+    variant="outline"
+    class="h-11"
+    data-testid="retry-turn"
+    (click)="retry.emit()"
+  >
+    {{ 'chat.retry' | transloco }}
+  </button>
+  }
+</div>

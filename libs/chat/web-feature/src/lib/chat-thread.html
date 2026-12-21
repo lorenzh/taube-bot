@@ -1,0 +1,52 @@
+<div class="flex flex-1 flex-col gap-4 p-4">
+  <ta-chat-timeline
+    [messages]="store.messages()"
+    [format]="format()"
+    [streamed]="streamed()"
+    [retryId]="retryTarget()?.failed?.id ?? null"
+    [hasOlder]="store.nextBefore() !== null"
+    [loadingOlder]="store.loadingOlder()"
+    (loadOlder)="store.loadOlder()"
+    (retry)="retryFailed()"
+  />
+  @if (empty()) {
+  <p class="text-muted-foreground text-center text-sm" data-testid="empty-chat">
+    {{ 'chat.history.empty' | transloco }}
+  </p>
+  }
+  <ta-waiting-list
+    [entries]="store.waiting()"
+    [total]="waitingTotal()"
+    (discard)="store.discard($event)"
+  />
+  @if (chat(); as state) {
+  <ta-chat-notices
+    [container]="state.container"
+    [setupOutput]="state.setupOutput"
+    [hasWaiting]="state.waitingTotal > 0"
+    [paused]="state.paused"
+    [startsNewSession]="store.startsNewSession()"
+    [since]="since()"
+    [busy]="retrying()"
+    [(mode)]="mode"
+    (retryContainer)="retryContainer()"
+  />
+  }
+  <div #end></div>
+</div>
+<footer
+  class="bg-background sticky bottom-0 space-y-2 border-t pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+>
+  @if (store.actionFailure(); as code) {
+  <ta-chat-alert [code]="code" (dismissed)="store.dismissFailure()" />
+  }
+  <ta-chat-composer
+    [agentName]="store.agent()?.name ?? ''"
+    [(draft)]="draft"
+    [running]="store.runningRequestId() !== null"
+    [sending]="store.sending()"
+    [blocked]="blocked()"
+    (send)="send($event)"
+    (stop)="store.stop()"
+  />
+</footer>

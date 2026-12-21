@@ -1,0 +1,46 @@
+@if (blocked() !== null) {
+<p class="text-muted-foreground px-3 text-sm" role="status" data-testid="composer-blocked">
+  {{ blockedKey() | transloco }}
+</p>
+} @if (tooLong()) {
+<p class="text-destructive px-3 text-sm" data-testid="draft-too-long">
+  {{ 'chat.composer.tooLong' | transloco: { max: maxKib } }}
+</p>
+}
+<form class="flex items-end gap-2 px-3" (submit)="submit($event)">
+  <textarea
+    class="border-input bg-background field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-[10px] border px-3 py-2.5 text-[15px] leading-[22px] disabled:opacity-50"
+    rows="1"
+    name="message"
+    data-testid="message-input"
+    [attr.aria-label]="'chat.composer.label' | transloco: { name: agentName() }"
+    [placeholder]="'chat.composer.label' | transloco: { name: agentName() }"
+    [disabled]="blocked() !== null"
+    [value]="draft()"
+    (input)="edit($event)"
+    (keydown.control.enter)="submit($event)"
+    (keydown.meta.enter)="submit($event)"
+  ></textarea>
+  @if (running()) {
+  <button
+    type="button"
+    hlmBtn
+    variant="outline"
+    class="h-11"
+    data-testid="stop"
+    (click)="stop.emit()"
+  >
+    {{ 'chat.composer.stop' | transloco }}
+  </button>
+  }
+  <button
+    type="submit"
+    hlmBtn
+    class="size-11"
+    data-testid="send"
+    [attr.aria-label]="'chat.composer.send' | transloco"
+    [disabled]="!canSend()"
+  >
+    <span aria-hidden="true">↑</span>
+  </button>
+</form>

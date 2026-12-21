@@ -1,0 +1,25 @@
+# chat-web-data-access
+
+The browser's side of the chat and the agent list (spec §9.4, §11.1, §11.5): talks to
+`/api/chat` and `/api/agents`, follows the realtime stream and keeps what the pages show.
+No components, no texts.
+
+## Purpose
+
+- `ChatApi` calls the chat routes and checks every answer against `@taube-bot/chat/contracts`.
+- `ChatRealtime` is the app's one WebSocket. It opens with the first listener and closes with the
+  last, so nothing connects while no chat page is open. The app provides it in the lazy chat
+  route, next to `CHAT_SESSION`, so its code stays out of the initial bundle.
+- `ChatStore` is the open chat: history in pages of 50, state, streamed answer and actions.
+  `AgentListStore` is the agent list with container state and last message.
+
+## Public API
+
+`ChatApi`, `ChatRealtime`, `CHAT_SESSION` (the token the app fills with its session),
+`CHAT_SOCKET_FACTORY` (the token specs replace), `ChatStore`, `AgentListStore`, `CHAT_CLIENT_ERROR`
+and the types of rows, phases, streamed answers and retry targets.
+
+## Tests
+
+`bun nx test chat-web-data-access` runs Vitest specs next to the code with a fake `ChatApi` that
+follows the server's page rules and a fake socket. The browser flows are covered in `apps/web-e2e`.
