@@ -1,3 +1,4 @@
+import type { ExecSession, LauncherClientResult } from '@taube-bot/platform/launcher-client';
 import { ok } from '@taube-bot/shared/contracts';
 import type { TaubeResult } from '../result';
 import { openExec, type Command, type Launcher } from './execute';
@@ -7,10 +8,35 @@ import { parsedItems, type LineParser, type TaubeStreamItem } from './stream';
 export interface TaubeStream<Value> {
   readonly items: AsyncIterable<TaubeStreamItem<Value>>;
   /**
-   * Ends the Taube process in the container. Aborting the `signal` only closes the
-   * connection; the process keeps running until it ends by itself or is killed here.
+   * Ends the Taube process in the container and gives the launcher's answer. Aborting the
+   * `signal` only closes the connection; the process keeps running until it ends by itself
+   * or is killed.
    */
-  stop(): Promise<void>;
+  stop(): Promise<LauncherClientResult<undefined>>;
+}
+
+/**
+ * Kills the process on every abnormal end: an `invalid` item (its `kill` field carries the
+ * answer), or a reader that stops early or aborts, who no longer listens for an answer.
+ */
+async function* killedOnAbnormalEnd<Value>(
+  items: AsyncIterable<TaubeStreamItem<Value>>,
+  session: ExecSession,
+): AsyncGenerator<TaubeStreamItem<Value>> {
+  let ended = false;
+  try {
+    for await (const item of items) {
+      if (item.type === 'invalid') {
+        ended = true;
+        yield { ...item, kill: await session.kill() };
+        return;
+      }
+      ended = item.type !== 'value';
+      yield item;
+    }
+  } finally {
+    if (!ended) await session.kill();
+  }
 }
 
 /**
@@ -27,9 +53,7 @@ export async function openStream<Value>(
   if (!opened.ok) return opened;
   const session = opened.value;
   return ok({
-    items: parsedItems(stdoutLines(session.frames), parser),
-    stop: async () => {
-      await session.kill();
-    },
+    items: killedOnAbnormalEnd(parsedItems(stdoutLines(session.frames), parser), session),
+    stop: () => session.kill(),
   });
 }

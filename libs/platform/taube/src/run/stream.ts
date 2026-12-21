@@ -1,5 +1,8 @@
 import type { TurnDelta } from '@losoft/taube/contract';
-import type { LauncherClientErrorCode } from '@taube-bot/platform/launcher-client';
+import type {
+  LauncherClientErrorCode,
+  LauncherClientResult,
+} from '@taube-bot/platform/launcher-client';
 import { err, ok, type Result } from '@taube-bot/shared/contracts';
 import { TAUBE_ERROR } from '../error-codes.constants';
 import type { DeltaLine } from '../parse/deltas';
@@ -12,11 +15,16 @@ type StreamFailure = typeof TAUBE_ERROR.invalidOutput | typeof TAUBE_ERROR.delta
  * What a long-running Taube command yields. `invalid` ends the stream: a line that does
  * not parse, or a skipped sequence number, means the reader's state can no longer be
  * trusted, and Taube says to restart the command then (it opens with a full snapshot).
- * Otherwise the last item is `exit` or `error`.
+ * A line over the length cap is `invalid` too. Otherwise the last item is `exit` or `error`.
  */
 export type TaubeStreamItem<Value> =
   | { readonly type: 'value'; readonly value: Value }
-  | { readonly type: 'invalid'; readonly code: StreamFailure }
+  | {
+      readonly type: 'invalid';
+      readonly code: StreamFailure;
+      /** The kill of the Taube process, which `openStream` always sets; a failed kill is visible here. */
+      readonly kill?: LauncherClientResult<undefined>;
+    }
   | { readonly type: 'exit'; readonly exitCode: number; readonly stderr: string }
   | { readonly type: 'error'; readonly code: LauncherClientErrorCode };
 
@@ -28,6 +36,7 @@ export async function* parsedItems<Value>(
   parse: LineParser<Value>,
 ): AsyncGenerator<TaubeStreamItem<Value>> {
   for await (const item of items) {
+    if (item.type === 'too-long') return yield { type: 'invalid', code: TAUBE_ERROR.invalidOutput };
     if (item.type !== 'line') {
       yield item;
       continue;

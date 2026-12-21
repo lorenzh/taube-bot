@@ -5,6 +5,7 @@ import {
   streamResponse,
   useFakeLauncher,
 } from '@taube-bot/platform/launcher-client/testing';
+import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
 import { ExecId, LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
 import { AgentId, RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import { describe, expect, it } from 'bun:test';
@@ -20,6 +21,8 @@ import {
 } from './parse/fixtures';
 import { TESTED_TAUBE_VERSIONS } from './taube.constants';
 
+/** One frame is one NDJSON line, which the launcher client caps at 1 MiB. */
+const FRAME_CHARS = 512 * 1024;
 const EXEC_ID = ExecId.parse('agent-research.00000000-0000-4000-8000-000000000001');
 
 /** A fake exec that prints the chunks and exits. */
@@ -75,6 +78,54 @@ describe('Taube client through the launcher', () => {
       'dispatch',
       'codex',
     ]);
+  });
+
+  it('§10.4: the prompt goes to stdin, never into argv', async () => {
+    const { taube, fake } = setup(() => execAnswer([stdout(json(receipt()))]));
+
+    await taube.dispatchNew({
+      agentId: AGENT,
+      target: { backend: 'claude' },
+      requestId: REQUEST,
+      prompt: 'synthetic-secret-prompt',
+    });
+
+    const body = fake.calls[0]?.body as { argv: string[]; stdin: string };
+    expect(body.stdin).toBe('synthetic-secret-prompt');
+    expect(body.argv.join(' ')).not.toContain('synthetic-secret-prompt');
+  });
+
+  it('§8.1: a prompt over the launcher body limit is refused by the launcher, not cut', async () => {
+    const { taube, fake } = setup(() => execAnswer([stdout(json(receipt()))]));
+
+    const result = await taube.dispatchNew({
+      agentId: AGENT,
+      target: { backend: 'claude' },
+      requestId: REQUEST,
+      prompt: 'x'.repeat(2 * 1024 * 1024),
+    });
+
+    expect(result).toEqual({ ok: false, code: LAUNCHER_ERROR.invalidRequest });
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it('§10.2: aborting a wait ends it and kills the Taube process', async () => {
+    const { client, fake } = startFake({
+      exec: () => streamResponse(lines({ type: 'started', execId: EXEC_ID }), { hold: true }),
+      kill: () => noContent(),
+    });
+    const abort = new AbortController();
+
+    const waiting = createTaubeClient(client).waitForSession({
+      agentId: AGENT,
+      sessionId: SESSION,
+      signal: abort.signal,
+    });
+    await Bun.sleep(30);
+    abort.abort();
+
+    expect(await waiting).toEqual({ ok: false, code: LAUNCHER_CLIENT_ERROR.aborted });
+    expect(fake.calls.map((call) => call.operation)).toEqual(['exec', 'kill']);
   });
 
   it('§9.4: a follow-up gets a new Taube ID that names the session it continues', async () => {
@@ -139,6 +190,27 @@ describe('Taube client through the launcher', () => {
       ok: true,
       value: { version: '0.8.0', tested: false },
     });
+  });
+
+  it('§10.2: output over the buffer cap is refused and the process is killed', async () => {
+    const chunk = { stream: 'stdout' as const, data: 'x'.repeat(FRAME_CHARS) };
+    const { client, fake } = startFake({
+      exec: () =>
+        streamResponse(
+          lines(
+            { type: 'started', execId: EXEC_ID },
+            ...Array.from({ length: 64 }, () => ({ type: 'output', ...chunk })),
+          ),
+          { hold: true },
+        ),
+      kill: () => noContent(),
+    });
+
+    expect(await createTaubeClient(client).readVersion(AGENT)).toEqual({
+      ok: false,
+      code: TAUBE_ERROR.invalidOutput,
+    });
+    expect(fake.calls.map((call) => call.operation)).toEqual(['exec', 'kill']);
   });
 
   it('§10.2: output that is not the promised JSON is invalid-output', async () => {

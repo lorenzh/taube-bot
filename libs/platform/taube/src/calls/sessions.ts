@@ -14,6 +14,8 @@ export interface SessionCall {
   readonly agentId: AgentId;
   readonly sessionId: TaubeSessionId;
   readonly scope?: Scope;
+  /** Ends a wait that takes too long; `sessions wait` has no limit of its own. */
+  readonly signal?: AbortSignal;
 }
 
 export interface ListCall {
@@ -57,6 +59,7 @@ export function sessionCalls(launcher: Launcher): SessionCalls {
         launcher,
         { agentId: call.agentId, argv: waitArgv(call.sessionId, scopeOf(call)) },
         parseWaitedSessions,
+        call.signal,
       ),
     readTurns: (call) =>
       runParsed(

@@ -1,6 +1,6 @@
 import type { ExecClientFrame } from '@taube-bot/platform/launcher-client';
 import { describe, expect, it } from 'bun:test';
-import { stdoutLines, type LineItem } from './lines';
+import { MAX_LINE_CHARS, stdoutLines, type LineItem } from './lines';
 
 async function* frames(...items: ExecClientFrame[]): AsyncGenerator<ExecClientFrame> {
   for (const item of items) yield item;
@@ -57,5 +57,27 @@ describe('stdoutLines', () => {
     const items = await collect(stdoutLines(frames(out('\n\n{"a":1}\n\n'), exit(0))));
 
     expect(items.filter((item) => item.type === 'line')).toHaveLength(1);
+  });
+
+  it('§10.2: a line over the cap ends the iteration, and later frames are not read', async () => {
+    let read = 0;
+    async function* endless(): AsyncGenerator<ExecClientFrame> {
+      for (;;) {
+        read += 1;
+        yield out('x'.repeat(MAX_LINE_CHARS / 2));
+      }
+    }
+
+    const items = await collect(stdoutLines(endless()));
+
+    expect(items).toEqual([{ type: 'too-long' }]);
+    expect(read).toBe(3);
+  });
+
+  it('§10.2: many long lines are fine as long as each one ends', async () => {
+    const line = `${'x'.repeat(MAX_LINE_CHARS / 2)}\n`;
+    const items = await collect(stdoutLines(frames(out(line), out(line), out(line), exit(0))));
+
+    expect(items.map((item) => item.type)).toEqual(['line', 'line', 'line', 'exit']);
   });
 });

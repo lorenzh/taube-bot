@@ -7,7 +7,8 @@ export async function runParsed<Value>(
   launcher: Launcher,
   command: Command,
   parse: (stdout: string) => ParseResult<Value>,
+  signal?: AbortSignal,
 ): Promise<TaubeResult<Value>> {
-  const output = await runCommand(launcher, command);
+  const output = await runCommand(launcher, command, signal);
   return output.ok ? parse(output.value) : output;
 }
