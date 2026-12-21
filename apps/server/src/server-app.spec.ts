@@ -81,6 +81,27 @@ const until = async (check: () => boolean) => {
 };
 
 describe('startServerApp', () => {
+  it('§11.7: only the owner can inspect backend status or submit fixed commands', async () => {
+    const server = startServer();
+    const guest = createBrowser(server.app, { origin: PUBLIC_ORIGIN });
+    expect((await guest.get('/api/logins')).status).toBe(401);
+    const { browser } = await signedInBrowser(server);
+    const response = await browser.get('/api/logins');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toMatchObject([
+      { backend: 'claude', available: false },
+      { backend: 'codex' },
+      { backend: 'grok' },
+    ]);
+    expect(
+      (await browser.post('/api/logins', { action: 'start', backend: 'codex', argv: ['sh'] }))
+        .status,
+    ).toBe(400);
+    expect((await browser.post('/api/logins', { action: 'start', backend: 'claude' })).status).toBe(
+      409,
+    );
+  });
+
   it('§8.2: without a launcher no container token exists, so the agent API refuses every token', async () => {
     const { agentApi } = startServer();
 

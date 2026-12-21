@@ -101,6 +101,7 @@ export const ensureContainer: StartStep = async (env, context) => {
     ensured = await launcher.ensure(context.name, request);
   }
   if (!ensured.ok) return causeOf(ensured.code);
+  context.changed = ensured.value.action !== 'unchanged';
   context.containerId = ensured.value.containerId;
   repository.saveStart(context.agentId, context.startId, ensured.value.containerId);
   return undefined;

@@ -9,6 +9,7 @@ export const appRoutes: Route[] = [
     canActivate: [signedInGuard],
     children: [
       { path: 'settings', loadChildren: () => import('./settings.routes') },
+      { path: 'logins', loadChildren: () => import('./logins.routes') },
       // Last: its children match the start page and `agents/:id`.
       { path: '', loadChildren: () => import('./chat.routes') },
     ],

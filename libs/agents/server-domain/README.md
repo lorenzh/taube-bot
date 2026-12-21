@@ -6,6 +6,8 @@ Logic of the agents domain without HTTP: create, rename, change and delete agent
 
 ## Public API
 
+- `InstructionFiles.writeGlobalInstructions` updates the global instruction file after a probe and leaves the setup script unchanged.
+
 - `openAgents({ db, dataDir, … })` returns an `AgentsService` on the server's database; `createAgentsService` builds it from ports.
 - `AgentsService`: `list`, `get`, `create`, `update`, `delete`, `ensureTaube`, `onDelete(hook)`. Deleting runs the registered hooks first (`AgentDeletionHook`).
 - `slugFromName`, `createAgentFolders`: ID slug and the folders below `DATA`.

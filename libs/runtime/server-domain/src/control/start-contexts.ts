@@ -18,6 +18,7 @@ export interface StartContext {
   readonly signal: AbortSignal;
   /** Known once the launcher created or found the container. */
   containerId: string | undefined;
+  changed?: boolean;
   /** The setup script that runs or ran last, to name the cause of a failed setup. */
   setupKind: SetupKind | undefined;
 }

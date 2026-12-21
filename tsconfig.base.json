@@ -23,6 +23,10 @@
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
+      "@taube-bot/logins/web-feature": ["./libs/logins/web-feature/src/index.ts"],
+      "@taube-bot/logins/server-domain": ["./libs/logins/server-domain/src/index.ts"],
+      "@taube-bot/logins/server-data": ["./libs/logins/server-data/src/index.ts"],
+      "@taube-bot/logins/contracts": ["./libs/logins/contracts/src/index.ts"],
       "@taube-bot/audit/contracts": ["./libs/audit/contracts/src/index.ts"],
       "@taube-bot/audit/server-api": ["./libs/audit/server-api/src/index.ts"],
       "@taube-bot/audit/server-data": ["./libs/audit/server-data/src/index.ts"],

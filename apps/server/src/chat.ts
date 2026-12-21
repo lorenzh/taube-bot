@@ -1,3 +1,4 @@
+import type { StartedLogins } from './logins';
 import { observers } from './subagents';
 import type { Subagents } from '@taube-bot/subagents/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
@@ -16,6 +17,7 @@ import { startRuntime, type ServerRuntime } from './runtime';
 export const CHAT_PATH = CHAT_API_PATH;
 
 export interface ChatStart {
+  readonly logins: StartedLogins;
   readonly db: Database;
   readonly dataDir: string;
   readonly launcher: LauncherClient | undefined;
@@ -84,7 +86,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
 }
 
 function chatService(
-  { db, queue, clock, logger, settings, publish, agents, launcher }: ChatStart,
+  { db, queue, clock, logger, settings, publish, agents, launcher, logins }: ChatStart,
   late: { runtime?: ServerRuntime; subs?: Subagents },
   taube: ReturnType<typeof createTaubeClient>,
 ) {
@@ -106,7 +108,9 @@ function chatService(
       return agent.ok ? agent.value : undefined;
     },
     idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, settings.current().idleMinutes),
-    grokSessionMode: () => undefined,
+    grokSessionMode: logins.service.grokMode,
+    modeMissing: logins.service.modeMissing,
+    onAnswer: logins.answer,
     containersAvailable: () => launcher !== undefined,
   });
 }
@@ -124,6 +128,7 @@ function control(
     onStatusChange: (agentId, status) => {
       service.onContainerStatus(agentId, status);
       monitor.status(agentId, status);
+      rest.logins.status(agentId, status);
     },
     onEffect: (agentId, effect) => {
       if (effect.type === 'runNextTurn' || effect.type === 'abortRunningTurn') {

@@ -1,0 +1,36 @@
+import type { Messages } from '@taube-bot/shared/i18n';
+import type { de } from './de';
+export const en: Messages<typeof de> = {
+  title: 'Backend logins',
+  settings: 'Server settings',
+  preferred: 'Default backend',
+  refresh: 'Refresh',
+  offline: 'Offline. Sign-in is unavailable.',
+  error: 'Request failed. Refresh the status.',
+  lastSuccess: 'Last successful turn',
+  lastFailure: 'Last sign-in required',
+  mode: 'Grok session mode',
+  start: 'Sign in',
+  unavailable: 'The launcher or required vault key is unavailable.',
+  waiting: 'Sign-in expires after ten minutes. Keep your code private.',
+  open: 'Open sign-in page',
+  code: 'Sign-in code',
+  send: 'Send code',
+  invalid: 'Enter only the sign-in code.',
+  cancel: 'Cancel',
+  state: {
+    unknown: 'Not checked yet',
+    ready: 'Session mode confirmed',
+    expired: 'Login expired',
+    'missing-mode': 'Session mode missing',
+    'probe-failed': 'Backend check failed',
+    'key-lost': 'Key lost. Sign in again.',
+  },
+  result: {
+    success: 'Sign-in completed.',
+    failed: 'Sign-in failed.',
+    timeout: 'Sign-in timed out.',
+    cancelled: 'Sign-in cancelled.',
+    'cleanup-failed': 'Could not remove the login container.',
+  },
+};

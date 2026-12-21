@@ -9,6 +9,7 @@ import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
 import type { AgentId } from '@taube-bot/shared/contracts';
+import { startLogins } from './logins';
 import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
@@ -58,6 +59,7 @@ export interface ServerAppStart {
 
 type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
   Pick<ChatStart, 'settings' | 'guard' | 'publish'> & {
+    readonly secretsDir: string;
     readonly dataDir: string;
     readonly vault: StartedVault;
     readonly audit: AuditLog;
@@ -77,7 +79,18 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   const late: { runtime?: ServerRuntime } = {};
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
   const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
-  const chat = startChat({ ...rest, queue, launcher, agents: agents.service });
+  const logins = startLogins({
+    db,
+    clock,
+    logger,
+    dataDir,
+    secretsDir: rest.secretsDir,
+    guard,
+    agents: agents.service,
+    runtime: () => late.runtime,
+    ...(launcher ? { launcher } : {}),
+  });
+  const chat = startChat({ ...rest, queue, launcher, agents: agents.service, logins });
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
@@ -94,7 +107,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
     clock,
     logger,
   });
-  return { agents, chat, agentApi };
+  return { agents, chat, agentApi, logins };
 }
 
 /**
@@ -118,13 +131,14 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     hub: realtime.hub,
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
-  const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi } = startAgentsAndChat({
+  const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
+  const { agents, chat, agentApi, logins } = startAgentsAndChat({
     ...shared,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
+    '/api/logins': logins.routes,
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
     [CHAT_PATH]: chat.routes,

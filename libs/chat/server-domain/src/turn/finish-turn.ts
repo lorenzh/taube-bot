@@ -1,3 +1,4 @@
+import { CHAT_ERROR } from '@taube-bot/chat/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import type { NextEntry } from '@taube-bot/runtime/contracts';
 import type { ChatDependencies } from '../chat-dependencies';
@@ -38,7 +39,8 @@ export function closeEntry(deps: ChatDependencies, turn: ActiveTurn, outcome?: T
 export function finishTurn(deps: ChatDependencies, turn: ActiveTurn, outcome: TurnOutcome): void {
   turn.settled = true;
   cancelGrace(turn);
-  recordMessage(deps, turn, { role: 'agent', fields: answerFields(turn, outcome) });
+  const fields = answerFields(turn, outcome);
+  recordMessage(deps, turn, { role: 'agent', fields });
   closeEntry(deps, turn, outcome);
   const { agentId, entry } = turn;
   deps.publish('chat.turn', {
@@ -48,6 +50,9 @@ export function finishTurn(deps: ChatDependencies, turn: ActiveTurn, outcome: Tu
     state: 'ended',
   });
   if (turn.abortReason === undefined && !turn.deleted) {
+    if (fields.errorCode === CHAT_ERROR.loginExpired) deps.onAnswer?.(agentId, 'loginExpired');
+    else if (fields.status === 'complete' && entry.kind !== 'routine')
+      deps.onAnswer?.(agentId, 'finished');
     deps.runtime.dispatch(agentId, { type: 'turnEnded', nextEntry: nextEntryOf(deps, agentId) });
   }
 }

@@ -6,6 +6,8 @@ Builds and runs the Taube CLI calls of spec §10.2 through the launcher's `exec`
 
 ## Public API
 
+- `parseSurface` reads the model, effort and mode lists from a probe in a login or agent container.
+
 - `createTaubeClient(launcher)` returns a `TaubeClient`: `dispatchNew`, `dispatchFollowUp`, `stopSession`, `listSessions`, `waitForSession`, `readTurns`, `watchDeltas`, `watchSessions` (`TaubeStream`, with `stop()`), `readSurface`, `readVersion`, `applyConfig`, `readEffectiveConfig`. Calls return a `TaubeResult`: a launcher code, `taube.invalid-output`, `taube.delta-gap` (`Failure`, with the answer to a kill in `kill`) or a `CommandFailure` with the exit code, the end of stderr, `failureCode`, the `failure.code` Taube prints on stdout (such as `request_id_conflict`), and `deliveryUnknown` when stdout says `promptDelivered: null` (a follow-up sent without a receipt; `dispatchFollowUp` passes `--output json` so that Taube prints it).
 - `WaitedSession` (`waitForSession`): the record with `turnNumber` (null before the first turn) and `result`, a `WaitResult` (`text`, `source`, `turnNumber`) or null for a run that did not complete.
 - Argv builders (`newSessionArgv`, `followUpArgv`, `turnsWatchArgv`, `configArgvs`, …) and `Scope` (`mainScope`, `subagentScope`, `ALL_SCOPE`). One `--session-mode` per backend.
