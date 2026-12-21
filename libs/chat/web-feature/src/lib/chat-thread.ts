@@ -2,6 +2,9 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap, startWith } from 'rxjs';
 import { ChildView } from './child-view';
 import { cardsByMessage } from './child-cards';
+
+import { NgComponentOutlet } from '@angular/common';
+import { VAULT_REQUESTS } from './request-cards';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -10,6 +13,8 @@ import {
   ElementRef,
   inject,
   model,
+  input,
+  untracked,
   signal,
   viewChild,
 } from '@angular/core';
@@ -38,6 +43,8 @@ import { injectScrollToEnd } from './scroll-end';
   selector: 'ta-chat-thread',
   imports: [
     ChildView,
+
+    NgComponentOutlet,
     ChatAlert,
     ChatComposer,
     ChatNotices,
@@ -50,7 +57,11 @@ import { injectScrollToEnd } from './scroll-end';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatThread {
+  readonly request = input<string>();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(ChatStore);
+  protected readonly cards = inject(VAULT_REQUESTS, { optional: true });
+  protected readonly cardInputs = computed(() => ({ agent: this.store.agent()?.id }));
   protected readonly format = injectFormatSettings();
   private readonly online = injectOnline();
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
@@ -68,7 +79,7 @@ export class ChatThread {
       ),
     ),
   );
-  protected readonly cards = computed(() =>
+  protected readonly sessionCards = computed(() =>
     cardsByMessage(this.store.messages(), this.rows() ?? []),
   );
   protected readonly mode = signal<SendMode>('continue');
@@ -106,8 +117,10 @@ export class ChatThread {
 
   constructor() {
     const scrollToEnd = injectScrollToEnd();
+    this.followRequest();
     // A new message, a waiting entry or the first load: show the end of the chat.
     afterRenderEffect(() => {
+      if (this.request()) return;
       this.endKey();
       scrollToEnd(this.end()?.nativeElement, false);
     });
@@ -115,6 +128,36 @@ export class ChatThread {
     afterRenderEffect(() => {
       this.streamed();
       scrollToEnd(this.end()?.nativeElement, true);
+    });
+  }
+
+  /** An audit can point to an older turn. Fetch each cursor at most once per link. */
+  private followRequest() {
+    let lastPage = '';
+    const fetchNext = (request: string) => {
+      const cursor = this.store.nextBefore();
+      const page = request + ':' + cursor;
+      if (cursor === null || lastPage === page || this.store.loadingOlder()) return;
+      lastPage = page;
+      untracked(() => void this.store.loadOlder());
+    };
+    let highlighted: HTMLElement | undefined;
+    afterRenderEffect(() => {
+      const request = this.request();
+      this.store.messages();
+      if (request && highlighted?.dataset['turn'] === request && highlighted.isConnected) return;
+      highlighted?.removeAttribute('data-audit-target');
+      highlighted?.classList.remove('ring-2', 'ring-primary');
+      if (!request) return;
+      const nodes = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-turn]');
+      highlighted = Array.from(nodes).find((node) => node.dataset['turn'] === request);
+      if (highlighted) {
+        highlighted.dataset['auditTarget'] = '';
+        highlighted.classList.add('ring-2', 'ring-primary');
+        highlighted.scrollIntoView?.({ block: 'center' });
+        return;
+      }
+      fetchNext(request);
     });
   }
 

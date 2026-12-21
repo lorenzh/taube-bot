@@ -42,6 +42,7 @@ function queries(
   options: Setup,
 ) {
   return {
+    has: (agent: AgentId, id: TaubeSessionId) => records.get(agent, id) !== undefined,
     list(agent: AgentId, offset = 0, view: View = {}) {
       const since = view.cards
         ? (view.since ?? '')

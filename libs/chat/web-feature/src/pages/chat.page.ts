@@ -37,6 +37,7 @@ import { ChatThread } from '../lib/chat-thread';
 export default class ChatPage {
   /** Route parameter `:id`. */
   readonly id = input.required<string>();
+  readonly request = input<string>();
 
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly child = computed(() => this.params()?.get('subagent'));

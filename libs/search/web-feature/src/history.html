@@ -1,0 +1,23 @@
+@let chat = value();
+<h2 class="text-xl font-bold break-words">{{chat.target.name}}</h2>
+@if(chat.target.id<0){
+<aside data-match class="border-l-4 px-3">
+  <h3 class="font-semibold">{{'search.child'|transloco}}</h3>
+  <p class="whitespace-pre-wrap break-words">{{chat.target.excerpt}}</p>
+</aside>
+} @for(message of chat.messages;track message.id){
+<article
+  [attr.data-match]="message.id===chat.target.id ? true : null"
+  class="rounded-lg p-3 break-words"
+  [class.bg-muted]="message.id===chat.target.id"
+>
+  <header class="text-muted-foreground text-sm">
+    {{message.role==='user'?('search.user'|transloco):chat.target.name}} · {{date(message.at)}}
+  </header>
+  <p class="whitespace-pre-wrap">{{message.body}}</p>
+</article>
+} @if(!chat.target.archived){
+<a class="inline-flex min-h-11 items-center underline" [routerLink]="['/agents',chat.target.agent]"
+  >{{'search.open'|transloco}}</a
+>
+}

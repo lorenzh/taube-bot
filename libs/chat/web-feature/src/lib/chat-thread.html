@@ -1,6 +1,6 @@
 <div class="flex flex-1 flex-col gap-4 p-4">
   <ng-template #children let-message>
-    @for(row of cards().get(message.id);track row.id){
+    @for(row of sessionCards().get(message.id);track row.id){
     <ta-child-view
       [agent]="message.agentId"
       [id]="row.id"
@@ -45,6 +45,7 @@
     (retryContainer)="retryContainer()"
   />
   }
+  <ng-container *ngComponentOutlet="cards; inputs: cardInputs()" />
   <div #end></div>
 </div>
 <footer
