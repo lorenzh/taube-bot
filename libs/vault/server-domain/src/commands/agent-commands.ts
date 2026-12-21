@@ -22,7 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * An entry by name, but only if it is assigned to the agent (spec §5.1 rule 1). Leaves no
- * audit trace; `vault run` (T72) records its own rejections.
+ * audit trace; `vault run` records its own rejections.
  */
 export function assignedEntry(
   { repository }: VaultDependencies,

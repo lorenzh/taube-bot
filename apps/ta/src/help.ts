@@ -48,7 +48,7 @@ export function commandHelp(command: Command): string {
       ? ['', 'Options:', ...command.spec.options.map(optionLine)]
       : []),
     '',
-    ...OUTPUT_NOTE,
+    ...(command.outputNote ?? OUTPUT_NOTE),
   ].join('\n');
 }
 

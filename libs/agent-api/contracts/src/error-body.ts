@@ -41,6 +41,16 @@ export const ERROR_MESSAGES = {
   [VAULT_ERROR.dailyLimit]: 'This agent created the maximum number of entries within 24 hours.',
   [VAULT_ERROR.notRequested]: 'Only a requested entry can be rejected.',
   [VAULT_ERROR.agentNotFound]: 'The agent does not exist any more.',
+  [VAULT_ERROR.programNotAllowed]:
+    'The program is not on the program list of every vault entry the command uses.',
+  [VAULT_ERROR.commandBlocked]:
+    'The command is on the blocklist (printenv, env, set, gh auth token, /proc/).',
+  [VAULT_ERROR.hostNotAllowed]: 'An argument names a URL of a host the vault entry is not for.',
+  [VAULT_ERROR.commandTooLong]: 'The command is too long to be recorded in the audit.',
+  [VAULT_ERROR.runLimit]: 'This agent runs the maximum number of vault commands at once.',
+  [VAULT_ERROR.runUnavailable]: 'The command cannot run: the agent container is not available.',
+  [VAULT_ERROR.runFailed]: 'The command failed in the container; its exit code is unknown.',
+  [VAULT_ERROR.runTimeout]: 'The command was stopped at its time limit.',
 } as const satisfies Record<AgentApiResponseCode, string>;
 
 /** `{"error": "...", "code": "..."}`: what the server and `ta` print on a failure (spec §4.1). */

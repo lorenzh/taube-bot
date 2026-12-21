@@ -19,6 +19,7 @@ const INTERNAL_ERROR = 500;
 const NOT_IMPLEMENTED = 501;
 const BAD_GATEWAY = 502;
 const UNAVAILABLE = 503;
+const GATEWAY_TIMEOUT = 504;
 
 /** HTTP status of each code; the body carries the code, which `ta` prints (spec §4.1). */
 const STATUS = {
@@ -51,6 +52,15 @@ const STATUS = {
   [VAULT_ERROR.dailyLimit]: TOO_MANY_REQUESTS,
   [VAULT_ERROR.notRequested]: CONFLICT,
   [VAULT_ERROR.agentNotFound]: NOT_FOUND,
+  [VAULT_ERROR.programNotAllowed]: FORBIDDEN,
+  [VAULT_ERROR.commandBlocked]: FORBIDDEN,
+  [VAULT_ERROR.hostNotAllowed]: FORBIDDEN,
+  [VAULT_ERROR.commandTooLong]: PAYLOAD_TOO_LARGE,
+  [VAULT_ERROR.runLimit]: TOO_MANY_REQUESTS,
+  [VAULT_ERROR.runUnavailable]: UNAVAILABLE,
+  [VAULT_ERROR.runFailed]: BAD_GATEWAY,
+  // Sent only inside the answer stream, never as a status.
+  [VAULT_ERROR.runTimeout]: GATEWAY_TIMEOUT,
 } as const satisfies Record<AgentApiResponseCode, number>;
 
 export function errorResponse(c: Context, code: AgentApiResponseCode): Response {

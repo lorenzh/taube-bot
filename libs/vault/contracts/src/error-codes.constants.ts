@@ -36,6 +36,22 @@ export const VAULT_ERROR = {
   notRequested: 'vault.not-requested',
   /** An assignment names an agent that does not exist. */
   agentNotFound: 'vault.agent-not-found',
+  /** `vault run`: the base name of argv[0] is not on the program list of every entry used (§5.3). */
+  programNotAllowed: 'vault.program-not-allowed',
+  /** `vault run`: the command hits the blocklist, a guard against mistakes only (§5.3). */
+  commandBlocked: 'vault.command-blocked',
+  /** `vault run`: an argument names a URL whose host is not the host of an entry used. */
+  hostNotAllowed: 'vault.host-not-allowed',
+  /** `vault run`: the command is over `AUDIT_LIMITS`, so the audit could not record it whole. */
+  commandTooLong: 'vault.command-too-long',
+  /** `vault run`: the agent runs `VAULT_RUN_LIMITS.concurrentPerAgent` commands already. */
+  runLimit: 'vault.run-limit',
+  /** `vault run`: no launcher, or the agent's container does not run. */
+  runUnavailable: 'vault.run-unavailable',
+  /** `vault run`: the launcher failed while the program ran; its exit code is unknown. */
+  runFailed: 'vault.run-failed',
+  /** `vault run`: the server stopped the program at its time limit (§5.3). */
+  runTimeout: 'vault.run-timeout',
 } as const satisfies ErrorCatalog<'vault'>;
 
 export type VaultErrorCode = ErrorCode<typeof VAULT_ERROR>;
