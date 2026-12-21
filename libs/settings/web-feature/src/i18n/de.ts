@@ -3,6 +3,15 @@
 export const de = {
   heading: 'Einstellungen',
   logins: 'Backend-Logins',
+  backup: {
+    title: 'Datensicherung',
+    pending: 'Seit Serverstart noch keine Sicherung',
+    running: 'Sicherung läuft',
+    failed: 'Sicherung fehlgeschlagen',
+    success: 'Sicherung erfolgreich',
+    next: 'Nächste Sicherung',
+    unknown: 'Status nicht verfügbar',
+  },
   push: {
     title: 'Push auf diesem Gerät',
     hint: 'Sprache und Formate werden mit dem Abo gespeichert.',
