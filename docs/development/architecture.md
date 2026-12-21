@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design setting), `apps/server` (Hono with `GET /api/health`, migrates the database at start), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/settings/web-data-access` (design of this device), `libs/platform/server-kit`, `libs/platform/db` (Drizzle on `bun:sqlite`, migration runner), the agents domain (`libs/agents/*`, `/api/agents`), `migrations/` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
+> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design setting), `apps/server` (Hono with `GET /api/health`, migrates the database at start), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/settings/web-data-access` (design of this device), `libs/platform/server-kit`, `libs/platform/db` (Drizzle on `bun:sqlite`, migration runner), the agents domain (`libs/agents/*`, `/api/agents`), the container state machine (`libs/runtime/*`, pure logic without Docker or database), `migrations/` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
 
 ## Overview
 
@@ -99,6 +99,19 @@ stateDiagram-v2
 - Containers are disposable. The launcher recreates one when the image, the Claude token, the limits or the template change. All data lives on the host.
 - Resources: memory per agent container is a setting (default 3 GB, 1.5 GB up to the budget in 0.5 GB steps). Agent budget = host RAM − 2 GB. Settings only save when `maxRunning` × memory per container fits the budget. When `maxRunning` is reached, the server stops the container that has been idle longest.
 
+### State machine (exists)
+
+`libs/runtime` holds the state machine as pure logic; the container control (planned) wires it to the queue, the launcher and the database.
+
+- `transition(status, event)` in `@taube-bot/runtime/server-domain` returns the next status and the effects as data (`requestSlot`, `startContainer`, `stopContainer`, `runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `discardEntry`, `discardWaitingSubagentEntries`, `scheduleRetry`, `cancelRetry`, `notifyPush`, `resetIdle`). The spec's states `gestoppt`, `startet`, `bereit`, `arbeitet`, `fehler` are `stopped`, `starting`, `ready`, `working`, `error`. An event that does not apply in a state, such as the exit event of a container the server stopped, changes nothing.
+- The queue is an input: events carry the kind of the new entry or of the next waiting one (`message`, `routine`, `subagent`). A `subagent` entry never starts a container; one that falls due while the container is not `ready` or `working` is discarded. When a container fails during a turn, waiting `subagent` entries are discarded too.
+- `ready` and `working` keep the running or queued sub-agents (by Taube session ID, so a snapshot after a restart counts once) and the number of running `vault run` calls. Every start, end and new message is activity and resets the idle timer; the idle stop happens only from `ready` with neither.
+- A start error stops the container and retries after 30 s and after 2 min; the third failure sends a push and waits in `error`. A new `message` or `routine` entry or "Erneut versuchen" starts again with fresh retries. A runtime error (container exited, out of memory) aborts the turn and the sub-agents and never retries by itself.
+- "Stopp" and the turn time limit abort the turn; waiting entries stay and run next, sub-agents keep running.
+- `createContainerSupervisor` keeps the status of every agent, runs the idle and retry timers on the injected `Clock` and hands out the `maxRunning` slots. A start first waits in the sub-phase `waiting-for-slot`. With all slots taken it stops the `ready` agent idle longest that has no sub-agent and no `vault run`; if there is none, the start waits until a slot frees or an agent becomes idle. Waiting starts get slots in the order they asked. The stop that makes room is reported right before the start that needs it.
+- `createAgentMutex` serializes the lifecycle operations of one agent; a caller may give up waiting after a timeout on the injected clock.
+- `RuntimeSettings` validates idle time (5–120 min), `maxRunning` and memory per container (1.5 GiB and up in 0.5 GiB steps, in MiB). `checkMemoryBudget` and `largestMemoryPerContainerMib` (in `contracts`, so the app can show the largest value) take Docker's `MemTotal`, round it up to whole GiB and keep 2 GiB for the system: an 8 GB host has a budget of 6 GiB.
+
 ## Sub-agents
 
 An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It reads which sub-agents run and shows them in two lists, running and finished, each with a title and the last event. Details open a read-only chat.
@@ -155,6 +168,8 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `libs/agents/server-api`                         | exists  | `scope:agents` `type:server-api` `platform:server`      | `/api/agents` routes behind an injected guard                                                             |
 | `libs/agents/server-domain`                      | exists  | `scope:agents` `type:server-domain` `platform:server`   | ID slugs, create, change, delete to the trash, built-in agent Taube, agent folders in `DATA`              |
 | `libs/agents/server-data`                        | exists  | `scope:agents` `type:server-data` `platform:server`     | Table `agents` and its repository                                                                         |
+| `libs/runtime/contracts`                         | exists  | `scope:runtime` `type:contracts` `platform:shared`      | Container states, events, effects, runtime settings, memory budget check, error codes                     |
+| `libs/runtime/server-domain`                     | exists  | `scope:runtime` `type:server-domain` `platform:server`  | State machine, idle timer, start retries, slots with eviction, mutex per agent                            |
 | `libs/platform/server-kit`                       | exists  | `scope:platform` `type:platform` `platform:server`      | Server config from the environment, JSON-line logger, injectable clock, subnet guard for the agent API    |
 | `libs/platform/db`                               | exists  | `scope:platform` `type:platform` `platform:server`      | Drizzle on `bun:sqlite`, migration runner with pre-migration backup                                       |
 | `libs/platform/{taube,launcher-client,realtime}` | planned | `scope:platform` `type:platform` `platform:<side>`      | Taube calls, launcher client, WebSocket                                                                   |
@@ -166,7 +181,7 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `migrations/`                                    | folder  | –                                                       | Drizzle migrations as SQL, checked in                                                                     |
 | `images/{server,launcher,agent}`                 | planned | –                                                       | Dockerfiles; the agent image is built on the host, never pulled                                           |
 
-Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `search`, `push`, `settings`, `backup`, `logins`, `launcher`. A domain gets only the libraries it needs.
+Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `search`, `push`, `settings`, `backup`, `logins`, `launcher`, `runtime` (container state machine and control). A domain gets only the libraries it needs.
 
 ### Dependency rules
 
