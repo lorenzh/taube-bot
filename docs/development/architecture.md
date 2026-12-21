@@ -383,6 +383,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/agent-api/*`         | exists  | Agent API for `ta`: container token check, notify limit, vault calls, commands only Taube may use                                                                  |
 | `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                                                                                    |
 | `libs/audit/*`             | exists  | Append-only audit events and their API                                                                                                                             |
+| `libs/backup/*`            | exists  | Nightly database and file snapshots, rotation and failure reporting (§14.1)                                                                                        |
 | `libs/chat/*`              | exists  | Chat of a main agent: sessions, handover, turns, stop; agent list and chat pages of the app                                                                        |
 | `libs/auth/*`              | exists  | Passkey login with Better Auth, security log, sessions; login, setup and settings pages of the app                                                                 |
 | `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                                                                               |
@@ -395,7 +396,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                                                                        |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                                                                                     |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls                                                         |
-| `libs/<domain>/*`          | planned | Domains not built yet: `backup`, `logins`                                                                                                                          |
+| `libs/<domain>/*`          | planned | Domains not built yet: `logins`                                                                                                                                    |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n, `markdown` (worker, sanitizer, `ta-markdown`), `trusted-types` (Trusted Types policies) |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                                                                              |
 | `images/server`            | folder  | Dockerfile of the server                                                                                                                                           |

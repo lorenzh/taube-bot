@@ -1,0 +1,12 @@
+<div data-testid="backup-status" class="space-y-1 px-4 text-sm">
+  <h4 class="font-medium">{{'settings.backup.title'|transloco}}</h4>
+  @if(status();as item){
+  <p [class.text-destructive]="item.state==='failed'">
+    {{label(item.state)|transloco}} @if(item.last;as last){ · {{format(last)}} }
+  </p>
+  @if(item.next;as next){
+  <p class="text-muted-foreground">{{'settings.backup.next'|transloco}} · {{format(next)}}</p>
+  } } @else if(status()===null){
+  <p>{{'settings.backup.unknown'|transloco}}</p>
+  }
+</div>

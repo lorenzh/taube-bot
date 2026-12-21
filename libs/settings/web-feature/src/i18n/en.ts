@@ -6,6 +6,15 @@ import type { de } from './de';
 export const en: Messages<typeof de> = {
   heading: 'Settings',
   routines: 'Routines',
+  backup: {
+    title: 'Backup',
+    pending: 'No backup since server startup',
+    running: 'Backup in progress',
+    failed: 'Backup failed',
+    success: 'Backup successful',
+    next: 'Next backup',
+    unknown: 'Status unavailable',
+  },
   push: {
     title: 'Push on this device',
     hint: 'Language and formats are stored with the subscription.',
