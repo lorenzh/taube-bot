@@ -14,6 +14,9 @@ describe('isIconSvg', () => {
   });
 
   it.each([
+    ['CSS on the svg', '<svg style="background:url(/asset)"></svg>'],
+    ['a paint URL', '<svg><path fill="url(/asset)"></path></svg>'],
+    ['an element name', '<svg id="app"></svg>'],
     ['a script element', `${SVG_OPEN}<script>window.__xss = 1</script></svg>`],
     ['an event handler on the svg', '<svg onload="window.__xss = 1"></svg>'],
     [

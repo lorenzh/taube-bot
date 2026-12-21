@@ -22,10 +22,21 @@ describe('installDefaultPolicy', () => {
   it('§10.4: passes the address of a worker of this origin and refuses another origin', () => {
     const rules = install()[0]?.rules;
 
-    expect(rules?.createScriptURL?.('worker-ABC123.js')).toBe('worker-ABC123.js');
-    expect(rules?.createScriptURL?.(`${ORIGIN}/worker.js`)).toBe(`${ORIGIN}/worker.js`);
-    expect(() => rules?.createScriptURL?.('https://evil.example/worker.js')).toThrow(TypeError);
-    expect(() => rules?.createScriptURL?.('//evil.example/worker.js')).toThrow(TypeError);
+    const worker = (url: string) =>
+      rules?.createScriptURL?.(url, 'TrustedScriptURL', 'Worker constructor');
+    expect(worker('worker-ABC123.js')).toBe('worker-ABC123.js');
+    expect(worker(`${ORIGIN}/worker.js`)).toBe(`${ORIGIN}/worker.js`);
+    expect(() => worker('https://evil.example/worker.js')).toThrow(TypeError);
+    expect(() => worker('//evil.example/worker.js')).toThrow(TypeError);
+    expect(() => worker(`blob:${ORIGIN}/123`)).toThrow(TypeError);
+  });
+
+  it('§10.4: rejects same-origin script assignments outside the worker constructor', () => {
+    const rules = install()[0]?.rules;
+    expect(() =>
+      rules?.createScriptURL?.('/theme-init.js', 'TrustedScriptURL', 'HTMLScriptElement src'),
+    ).toThrow(TypeError);
+    expect(() => rules?.createScriptURL?.('/theme-init.js')).toThrow(TypeError);
   });
 
   it('§10.4: writes an icon as HTML and refuses every other string', () => {

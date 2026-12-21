@@ -5,7 +5,7 @@ export interface TrustedTypesFactory {
 
 export interface TrustedTypeRules {
   createHTML?(input: string): string;
-  createScriptURL?(input: string): string;
+  createScriptURL?(input: string, type?: string, sink?: string): string;
 }
 
 /** The factory of the page, or `undefined` in a browser without Trusted Types. */

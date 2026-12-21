@@ -197,7 +197,7 @@ Agent output is untrusted (spec §10.4): it may hold what an agent read on a hos
 - **Sanitize (main thread):** DOMPurify has no DOM in a worker, so the page runs it, loaded as a lazy chunk with the first answer. Only the tags Markdown produces and the attributes `href`, `title`, `start` and `align` pass; `href` only with `http`, `https` or `mailto`; every link gets `target="_blank"` and `rel="noopener noreferrer"`. The worker's answer is treated as untrusted too.
 - **Insert (Trusted Types):** `createHtmlPolicy` (`libs/shared/trusted-types`) makes the policy `taube-bot-markdown`, whose `createHTML` runs the sanitizer; `appendHtml` is the only place that writes HTML into the DOM, and `tools/workspace-rules` fails on `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` and `bypassSecurityTrust*` anywhere else. The streamed answer is plain text (`{{ }}` interpolation), so a delta is cheap; the saved message replaces it and is rendered once.
 - **Policy (CSP):** `CONTENT_SECURITY_POLICY` in `libs/shared/contracts`: `default-src 'none'`, scripts, workers, connections, images and fonts from this origin only, `require-trusted-types-for 'script'` and a `trusted-types` list of exactly the policy names the app creates. `style-src` keeps `'unsafe-inline'` because Angular inserts component styles at run time and a static host cannot send a nonce per response; scripts have no inline code (the theme script is the file `apps/web/public/theme-init.js`), no `eval` and no foreign origin. Three places carry it and `tools/workspace-rules` keeps them equal: the `<meta>` in `apps/web/src/index.html` (it also covers the dev server and the static server of the e2e build), the header of `serveWebApp` (plus `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`), and the nginx example in `docs/host-setup.md`. The Playwright fixture `violations` fails any test whose page logs a policy violation.
-- **Default policy:** two strings reach a sink without a policy of ours: the address of the Markdown worker (the Angular builder rewrites `new Worker(new URL(…))` only in that form) and the SVG of an icon (`ng-icon` writes it with `innerHTML`). `installDefaultPolicy` in `main.ts` passes a worker script of this origin and a plain icon (`isIconSvg`) and refuses everything else. Zod's `new Function` probe is switched off (`apps/web/src/zod-config.ts`, a polyfill entry so it runs before any schema loads), because the policy refuses and reports it.
+- **Default policy:** two strings reach a sink without a policy of ours: the address of the Markdown worker (the Angular builder rewrites `new Worker(new URL(…))` only in that form) and the SVG of an icon (`ng-icon` writes it with `innerHTML`). `installDefaultPolicy` in `main.ts` accepts a same-origin network URL only in the Worker constructor and accepts a plain icon (`isIconSvg`) and refuses everything else. Zod's `new Function` probe is switched off (`apps/web/src/zod-config.ts`, a polyfill entry so it runs before any schema loads), because the policy refuses and reports it.
 
 ## Launcher
 
@@ -359,33 +359,33 @@ The vault key and the launcher secret live outside `DATA` and outside the backup
 
 One row per app, tool, domain or library group. A new library inside a listed group needs no edit here; a new domain, app or tool needs one row. The architecture test in `tools/workspace-rules` fails when a project matches no row or a row matches nothing. The path of a row is exact or ends in `/*` for every project directly below it. Status `exists` is an Nx project, `folder` a plain folder in the repository (the test checks that it exists), `planned` a part of the design that is not built yet (not checked). Each library has a `README.md` with its purpose, public API and tests; the tag scheme is in [Conventions](conventions.md#structure), the library types in [Dependency rules](#dependency-rules).
 
-| Path                       | Status  | Content                                                                                                    |
-| -------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `apps/web`                 | exists  | Angular PWA                                                                                                |
-| `apps/web-e2e`             | exists  | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                           |
-| `apps/server`              | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both  |
-| `apps/launcher`            | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                     |
-| `apps/ta`                  | exists  | `ta` CLI, compiled with Bun for Linux on ARM64 and x64 (`vault run` follows)                               |
-| `libs/agent-api/*`         | exists  | Agent API for `ta`: container token check, notify limit, vault calls, commands only Taube may use          |
-| `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                            |
-| `libs/audit/*`             | exists  | Append-only audit events and their API                                                                     |
-| `libs/chat/*`              | exists  | Chat of a main agent: sessions, handover, turns, stop; agent list and chat pages of the app                |
-| `libs/auth/*`              | exists  | Passkey login with Better Auth, security log, sessions; login, setup and settings pages of the app         |
-| `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                       |
-| `libs/queue/*`             | exists  | Turn queue per agent                                                                                       |
-| `libs/runtime/*`           | exists  | Container state machine and container control                                                              |
-| `libs/settings/*`          | exists  | Server settings (idle time, memory budget) and settings of this device; the settings page of the app       |
-| `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                |
-| `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                             |
-| `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls |
-| `libs/<domain>/*`          | planned | Domains not built yet: `subagents`, `routines`, `search`, `push`, `backup`, `logins`                       |
+| Path                       | Status  | Content                                                                                                                                                            |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`                 | exists  | Angular PWA                                                                                                                                                        |
+| `apps/web-e2e`             | exists  | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                                                                                   |
+| `apps/server`              | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both                                                          |
+| `apps/launcher`            | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                                                                             |
+| `apps/ta`                  | exists  | `ta` CLI, compiled with Bun for Linux on ARM64 and x64 (`vault run` follows)                                                                                       |
+| `libs/agent-api/*`         | exists  | Agent API for `ta`: container token check, notify limit, vault calls, commands only Taube may use                                                                  |
+| `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                                                                                    |
+| `libs/audit/*`             | exists  | Append-only audit events and their API                                                                                                                             |
+| `libs/chat/*`              | exists  | Chat of a main agent: sessions, handover, turns, stop; agent list and chat pages of the app                                                                        |
+| `libs/auth/*`              | exists  | Passkey login with Better Auth, security log, sessions; login, setup and settings pages of the app                                                                 |
+| `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                                                                               |
+| `libs/queue/*`             | exists  | Turn queue per agent                                                                                                                                               |
+| `libs/runtime/*`           | exists  | Container state machine and container control                                                                                                                      |
+| `libs/settings/*`          | exists  | Server settings (idle time, memory budget) and settings of this device; the settings page of the app                                                               |
+| `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                                                                        |
+| `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                                                                                     |
+| `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls                                                         |
+| `libs/<domain>/*`          | planned | Domains not built yet: `subagents`, `routines`, `search`, `push`, `backup`, `logins`                                                                               |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n, `markdown` (worker, sanitizer, `ta-markdown`), `trusted-types` (Trusted Types policies) |
-| `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                      |
-| `images/server`            | folder  | Dockerfile of the server                                                                                   |
-| `images/launcher`          | folder  | Dockerfile of the launcher                                                                                 |
-| `images/agent`             | folder  | Dockerfile of the agent image, start script, `taube-bot-setup`                                             |
-| `tools/workspace-rules`    | exists  | Tag scheme, import rules for ESLint, architecture test                                                     |
-| `tools/deploy-checks`      | exists  | Static checks of `docker-compose.yml` and the Dockerfiles                                                  |
+| `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                                                                              |
+| `images/server`            | folder  | Dockerfile of the server                                                                                                                                           |
+| `images/launcher`          | folder  | Dockerfile of the launcher                                                                                                                                         |
+| `images/agent`             | folder  | Dockerfile of the agent image, start script, `taube-bot-setup`                                                                                                     |
+| `tools/workspace-rules`    | exists  | Tag scheme, import rules for ESLint, architecture test                                                                                                             |
+| `tools/deploy-checks`      | exists  | Static checks of `docker-compose.yml` and the Dockerfiles                                                                                                          |
 
 A domain gets only the library types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util`.
 

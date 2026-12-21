@@ -29,9 +29,10 @@ export function installDefaultPolicy({
       if (isIconSvg(input)) return input;
       throw new TypeError('Only an icon may be written as HTML without a policy.');
     },
-    createScriptURL(input) {
-      if (new URL(input, origin).origin !== origin) {
-        throw new TypeError('A script must come from this origin.');
+    createScriptURL(input, _type, sink) {
+      const url = new URL(input, origin);
+      if (sink !== 'Worker constructor' || url.origin !== origin || url.protocol === 'blob:') {
+        throw new TypeError('Only a worker from this origin may use a script URL string.');
       }
       return input;
     },

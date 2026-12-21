@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { answerEvent, mockChatSocket } from './support/chat-socket';
-import { createAgent, seedChat, type CreatedAgent } from './support/chat-data';
+import { createAgent, seedChat } from './support/chat-data';
 import { expect, test } from './support/signed-in';
 
 // What an agent could print after it read a hostile web page or file (spec §10.4). Every line is
@@ -204,6 +204,10 @@ test('§10.4: the browser enforces Trusted Types and the Content Security Policy
         script.textContent = 'window.__xss = 1';
         document.body.append(script);
       }),
+      localScript: await attempt(() => {
+        const script = document.createElement('script');
+        script.src = '/theme-init.js';
+      }),
       foreignScript: await attempt(() => {
         const script = document.createElement('script');
         script.src = 'https://evil.example/x.js';
@@ -218,6 +222,7 @@ test('§10.4: the browser enforces Trusted Types and the Content Security Policy
     innerHtml: 'TypeError',
     insertAdjacent: 'TypeError',
     inlineScript: 'TypeError',
+    localScript: 'TypeError',
     foreignScript: 'TypeError',
     foreignWorker: 'TypeError',
     stringHandler: 'TypeError',

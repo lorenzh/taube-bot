@@ -1,6 +1,9 @@
 const SHAPES = 'path|circle|rect|line|polyline|polygon|ellipse';
-/** `name="value"` without `on…` handlers, namespaces (`xlink:href`), `href`, and values that could open a tag or an entity. */
-const ATTRIBUTE = String.raw`(?: (?!on|href)[a-zA-Z][a-zA-Z-]*="[^"<>&]*")`;
+/** Lucide geometry, colors and its one static stroke-width declaration. */
+const GEOMETRY = String.raw`(?:viewBox|d|points|cx|cy|r|rx|ry|x[12]?|y[12]?|width|height|stroke-width)="[a-zA-Z0-9., +%-]*"`;
+const PAINT = String.raw`(?:stroke|fill|stroke-linecap|stroke-linejoin)="(?:none|currentColor|round)"`;
+const STYLE = String.raw`style="stroke-width:var\(--ng-icon__stroke-width, 2\)"`;
+const ATTRIBUTE = String.raw`(?: (?:${GEOMETRY}|${PAINT}|${STYLE}|xmlns="http://www.w3.org/2000/svg"))`;
 const SHAPE = String.raw`<(?:${SHAPES})${ATTRIBUTE}*></(?:${SHAPES})>`;
 // Case-insensitive on purpose: HTML reads `ONLOAD` as `onload`.
 const ICON = new RegExp(String.raw`^<svg${ATTRIBUTE}*>(?:${SHAPE})*</svg>$`, 'i');
