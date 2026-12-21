@@ -4,7 +4,8 @@
 // so a change here is a change to the rules. Explained in docs/development/conventions.md.
 
 /**
- * Domains of spec §10.4, plus `runtime` (container state machine and control, spec §2).
+ * Domains of spec §10.4, plus `runtime` (container state machine and control, spec §2)
+ * and `queue` (turn queue, spec §2.3).
  * A domain gets only the libraries it needs.
  */
 export const DOMAINS = [
@@ -22,6 +23,7 @@ export const DOMAINS = [
   'logins',
   'launcher',
   'runtime',
+  'queue',
 ];
 
 /**

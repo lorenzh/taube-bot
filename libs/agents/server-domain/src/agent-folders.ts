@@ -44,7 +44,7 @@ export interface FolderSystem {
 const NODE_FOLDER_SYSTEM: FolderSystem = { rename: renameSync };
 
 /** IDs come from the database; checking the shape keeps a bad caller out of other folders. */
-function assertSlug(id: AgentId): void {
+export function assertSlug(id: AgentId): void {
   if (!AGENT_ID_PATTERN.test(id)) throw new Error(`Not an agent ID: ${JSON.stringify(id)}`);
 }
 

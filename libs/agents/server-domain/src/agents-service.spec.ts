@@ -46,10 +46,16 @@ describe('create', () => {
     expect(result).toEqual({ ok: false, code: 'agents.reserved-id' });
   });
 
-  it('§9.2: creates workspace and home with notes, inbox, tasks and CLAUDE.md', () => {
+  it('§9.2: creates workspace and home with notes, inbox, tasks, CLAUDE.md and setup.sh', () => {
     const { id } = create('Mira');
 
-    expect(readdirSync(workspaceOf(id)).sort()).toEqual(['CLAUDE.md', 'inbox', 'notes', 'tasks']);
+    expect(readdirSync(workspaceOf(id)).sort()).toEqual([
+      'CLAUDE.md',
+      'inbox',
+      'notes',
+      'setup.sh',
+      'tasks',
+    ]);
     expect(readlinkSync(join(workspaceOf(id), 'CLAUDE.md'))).toBe('AGENTS.md');
     expect(existsSync(homeOf(id))).toBe(true);
   });
