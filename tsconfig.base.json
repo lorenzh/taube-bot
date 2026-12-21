@@ -31,6 +31,9 @@
       "@taube-bot/auth/contracts": ["./libs/auth/contracts/src/index.ts"],
       "@taube-bot/auth/web-data-access": ["./libs/auth/web-data-access/src/index.ts"],
       "@taube-bot/auth/web-feature": ["./libs/auth/web-feature/src/index.ts"],
+      "@taube-bot/auth/web-feature/settings": [
+        "./libs/auth/web-feature/src/settings-entry/index.ts"
+      ],
       "@taube-bot/auth/web-ui": ["./libs/auth/web-ui/src/index.ts"],
       "@taube-bot/auth/server-api": ["./libs/auth/server-api/src/index.ts"],
       "@taube-bot/auth/server-api/testing": ["./libs/auth/server-api/src/testing/index.ts"],
@@ -66,6 +69,7 @@
       "@taube-bot/shared/helm": ["./libs/shared/helm/src/index.ts"],
       "@taube-bot/shared/helm/sheet": ["./libs/shared/helm/sheet/src/index.ts"],
       "@taube-bot/shared/helm/utils": ["./libs/shared/helm/utils/src/index.ts"],
+      "@taube-bot/shared/helm/utils/overlay": ["./libs/shared/helm/utils/src/overlay/index.ts"],
       "@taube-bot/shared/helm/button": ["./libs/shared/helm/button/src/index.ts"],
       "@taube-bot/shared/helm/input": ["./libs/shared/helm/input/src/index.ts"],
       "@taube-bot/shared/i18n": ["./libs/shared/i18n/src/index.ts"],
