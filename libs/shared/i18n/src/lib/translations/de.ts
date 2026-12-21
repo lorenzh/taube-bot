@@ -91,6 +91,12 @@ export const de = {
       'invalid-memory-input': 'Die Speicherangabe ist keine brauchbare Zahl.',
       'lock-timeout': 'Der Agent war zu lange beschäftigt. Bitte erneut versuchen.',
     },
+    realtime: {
+      unauthenticated: 'Bitte melde dich an, um Live-Updates zu erhalten.',
+      'invalid-resume': 'Die Verbindung für Live-Updates ist ungültig.',
+      'session-ended': 'Die Sitzung ist beendet. Bitte melde dich erneut an.',
+      'invalid-event': 'Ein Live-Update war ungültig und wurde verworfen.',
+    },
     db: {
       'migration-failed': 'Die Datenbank konnte nicht aktualisiert werden.',
       'backup-failed': 'Die Sicherung vor dem Aktualisieren der Datenbank ist fehlgeschlagen.',

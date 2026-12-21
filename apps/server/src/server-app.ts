@@ -7,6 +7,7 @@ import { openQueue } from '@taube-bot/queue/server-domain';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
 import { createApp } from './app';
+import { REALTIME_PATH, startRealtime } from './realtime';
 
 export interface ServerAppStart {
   /** A migrated database. */
@@ -18,7 +19,8 @@ export interface ServerAppStart {
 
 /**
  * Wires the domains into the app API. Every domain route sits behind the session check
- * (spec §11.4); only `/api/health` and the login under `/api/auth` stay open.
+ * (spec §11.4); only `/api/health` and the login under `/api/auth` stay open. The WebSocket
+ * at `/ws` checks the session on upgrade and at every heartbeat (spec §11.5).
  */
 export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
   const { dataDir, publicOrigin, edgeSubnet, webDir } = config;
@@ -27,9 +29,11 @@ export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
   const guard = requireSession(auth.engine);
   const queue = openQueue({ db, clock });
   const deletionHooks = [queue.onAgentDeleted];
+  const realtime = startRealtime({ engine: auth.engine, clock, logger, publicOrigin });
   const routes = {
     [AGENTS_PATH]: startAgents({ db, dataDir, clock, logger, guard, deletionHooks }),
     [AUDIT_API_PATH]: startAudit({ db, clock, logger, guard }),
+    [REALTIME_PATH]: realtime.routes,
   };
   const web = webDir === undefined ? {} : { webDir };
   return createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web });

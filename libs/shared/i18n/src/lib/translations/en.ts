@@ -91,6 +91,12 @@ export const en: Messages<typeof de> = {
       'invalid-memory-input': 'The memory input is not a usable number.',
       'lock-timeout': 'The agent was busy for too long. Please try again.',
     },
+    realtime: {
+      unauthenticated: 'Please sign in to receive live updates.',
+      'invalid-resume': 'The connection for live updates is invalid.',
+      'session-ended': 'The session has ended. Please sign in again.',
+      'invalid-event': 'A live update was invalid and was dropped.',
+    },
     db: {
       'migration-failed': 'The database could not be updated.',
       'backup-failed': 'The backup before the database update failed.',
