@@ -80,6 +80,18 @@ export const en: Messages<typeof de> = {
       'setup-script-too-large': 'The setup script is larger than 1 MiB and does not run.',
       'setup-timed-out': 'The setup script ran longer than 15 minutes.',
     },
+    chat: {
+      'agent-not-found': 'This agent no longer exists.',
+      'message-not-found': 'This chat message no longer exists.',
+      'no-turn-running': 'The agent is not working on anything right now.',
+      'dispatch-failed': 'The message could not be handed to the agent.',
+      'run-failed': 'The agent could not finish this answer.',
+      'run-lost': 'The end of this answer could not be read.',
+      'session-mode-missing': 'Choose a session mode for Grok in the settings first.',
+      'answer-too-large': 'The answer is too long to store.',
+      'continue-failed':
+        'Continuing the conversation failed, so a new session started with the last messages.',
+    },
     queue: {
       'not-found': 'This message no longer exists.',
       'content-too-large': 'The message is too long.',

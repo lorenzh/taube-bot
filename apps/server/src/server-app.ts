@@ -2,11 +2,15 @@ import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
 import { requireSession } from '@taube-bot/auth/server-api';
 import { createAuthDomain } from '@taube-bot/auth/server-domain';
 import type { Database } from '@taube-bot/platform/db';
+import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
+import type { AgentId } from '@taube-bot/shared/contracts';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
 import { createApp } from './app';
+import { CHAT_PATH, startChat } from './chat';
+import type { ServerRuntime } from './runtime';
 import { REALTIME_PATH, startRealtime } from './realtime';
 
 export interface ServerAppStart {
@@ -15,6 +19,8 @@ export interface ServerAppStart {
   readonly config: Pick<ServerConfig, 'dataDir' | 'publicOrigin' | 'edgeSubnet' | 'webDir'>;
   readonly clock: Clock;
   readonly logger: Logger;
+  /** `undefined` without the launcher secret: no agent container starts (dev mode, e2e). */
+  readonly launcher?: LauncherClient;
 }
 
 /**
@@ -22,17 +28,38 @@ export interface ServerAppStart {
  * (spec §11.4); only `/api/health` and the login under `/api/auth` stay open. The WebSocket
  * at `/ws` checks the session on upgrade and at every heartbeat (spec §11.5).
  */
-export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
+export function startServerApp({ db, config, clock, logger, launcher }: ServerAppStart) {
   const { dataDir, publicOrigin, edgeSubnet, webDir } = config;
   const auth = createAuthDomain({ db, clock, publicOrigin, logger });
   auth.announceSetupToken();
   const guard = requireSession(auth.engine);
   const queue = openQueue({ db, clock });
-  const deletionHooks = [queue.onAgentDeleted];
   const realtime = startRealtime({ engine: auth.engine, clock, logger, publicOrigin });
+  // The control answers once it exists; no turn runs before.
+  const late: { runtime?: ServerRuntime } = {};
+  const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
+  const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
+  const publish = realtime.hub.publish.bind(realtime.hub);
+  const chat = startChat({
+    db,
+    dataDir,
+    launcher,
+    clock,
+    logger,
+    guard,
+    queue,
+    publish,
+    agents: agents.service,
+  });
+  late.runtime = chat.runtime;
+  // Containers first, the chat's turns next, the queue entries last (spec §9.1).
+  agents.service.onDelete(chat.runtime.onAgentDeleted);
+  agents.service.onDelete(chat.service.onAgentDeleted);
+  agents.service.onDelete(queue.onAgentDeleted);
   const routes = {
-    [AGENTS_PATH]: startAgents({ db, dataDir, clock, logger, guard, deletionHooks }),
+    [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ db, clock, logger, guard }),
+    [CHAT_PATH]: chat.routes,
     [REALTIME_PATH]: realtime.routes,
   };
   const web = webDir === undefined ? {} : { webDir };

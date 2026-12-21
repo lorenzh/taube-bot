@@ -135,7 +135,7 @@ Choices where the spec leaves room:
 
 ### Container control
 
-`createContainerControl` (`openContainerControl` on the database) in `@taube-bot/runtime/server-domain` runs the supervisor for every agent and carries out its effects (spec §2, §3.3, §8.2). Other domains send their events through `dispatch` (a new queue entry, turn end, "Stopp", sub-agents, `vault run`, "Erneut versuchen"); the effects it does not carry out itself (`runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `notifyPush`) go to the port `onEffect`, in effect order. The server does not wire it yet: `apps/server` neither starts the control nor registers its delete hook.
+`createContainerControl` (`openContainerControl` on the database) in `@taube-bot/runtime/server-domain` runs the supervisor for every agent and carries out its effects (spec §2, §3.3, §8.2). Other domains send their events through `dispatch` (a new queue entry, turn end, "Stopp", sub-agents, `vault run`, "Erneut versuchen"); the effects it does not carry out itself (`runNextTurn`, `abortRunningTurn`, `abortSubagents`, `stopSubagent`, `notifyPush`) go to the port `onEffect`, in effect order. `apps/server/src/runtime.ts` starts it with the launcher client and registers its delete hook first; `runNextTurn` and `abortRunningTurn` go to the chat, the other forwarded effects are only logged until their domains exist. Without the launcher secret (dev mode, E2E) a stub answers instead: every container stays `stopped` and queued turns wait. Settings and start values are defaults until the settings domain stores them.
 
 - Starts, stops and forwarded effects of one agent run one after another under its mutex; queue changes (`discardEntry`, `discardWaitingSubagentEntries`) happen at once. Every change stores status and last activity in `runtime_containers` (`libs/runtime/server-data`, no foreign key to `agents`).
 - A start, step by step, each while the start is still the agent's current one: render and write `DATA/global/AGENTS.md`, `setup.sh` and `/workspace/AGENTS.md`; `ensure` (an outdated container that still runs is stopped first) with role, memory of the settings, 2 CPUs, the server time zone and the Claude token once there is one; `start`; wait for `init-done` in `/run/taube-bot/phases.jsonl` (2 min) and pass the report (shared files for the audit, Taube version) to `onInitReport`; write the token; `taube config set …` (spec §10.2); the setup runs of `libs/agents`; then `setupDone` with the kind of the next due queue entry. A failed step ends the start with its cause: `container` (also a failed file write), `memory` for `launcher.budget-exceeded`, `taube-config`, `setup-global` or `setup-agent` (the script that ran last; an agent script over 1 MiB is `setup-agent`). Login and session-mode checks (`login-missing`, `session-mode-missing`) come with the backend logins and the Taube calls.
@@ -152,7 +152,7 @@ Choices where the spec leaves room:
 
 ### Queue
 
-`libs/queue` keeps the turns of the main agents in the table `queue` (spec §2.3). There are no routes yet; the chat and the container control use the service.
+`libs/queue` keeps the turns of the main agents in the table `queue` (spec §2.3). It has no routes of its own; the chat and the container control use the service.
 
 - Kinds `message`, `routine` and `subagent`; statuses `waiting`, `sent` (the turn was claimed; Taube registers its run), `done`, `failed` (Taube reported the run as failed, or its dispatch failed) and `discarded`. Allowed changes: `waiting` → `sent` (only through `claimNext`) or `discarded`, `sent` → `done` or `failed`; every other change is rejected with `queue.invalid-transition`. A `sent` entry is never discarded.
 - Each agent has its own FIFO in the order entries fall due. `claimNext(agentId, { containerRunning })` takes the next due entry and sets it to `sent` in one synchronous step; it takes nothing while one of the agent's entries is `sent`, so at most one main-agent turn runs per agent. The partial unique index `queue_one_sent_per_agent_idx` guards the same rule in the database.
@@ -161,6 +161,19 @@ Choices where the spec leaves room:
 - `enqueueFeedback` handles a sub-agent's end. An end within the 30 s of the pending entry of its session (chat chain or routine session) joins that entry, even while a turn runs or a message waits. A new entry is made only while no turn runs and no `message` or `routine` entry waits, and at most 10 per agent within a rolling hour, counting discarded and failed ones.
 - Caps: content at most 64 KiB in UTF-8 (`QUEUE_CONTENT_MAX_BYTES`; else `queue.content-too-large`). A joined report that does not fit is left out: the entry keeps its first part and ends with one marker line. A feedback session ID has at most 200 characters (`FEEDBACK_SESSION_MAX_LENGTH`). `enqueue` takes only `message` and `routine`. CHECK constraints keep kind and status to their values and allow a feedback session only on `subagent` entries.
 - The queue does not check that an agent exists (no foreign key between domains); its callers do, e.g. the chat. Deleting an agent deletes all of its entries through the hook `onAgentDeleted`, which the server registers with the agents domain's `onDelete`: a new agent may get the same ID and must not inherit a `sent` turn or the feedback count.
+
+## Chat
+
+`libs/chat/{contracts,server-data,server-domain,server-api}` is the chat of a main agent (spec §9.4): routes at `/api/chat/:agentId`, events over the realtime hub, and the turns that the container control's effects `runNextTurn` and `abortRunningTurn` start.
+
+- **Sessions:** `chat_sessions` is the chain of one conversation; `chat_runs` holds each Taube run of it (Taube request and session ID, the container's start ID, whether its end was confirmed). A follow-up continues the chain's last Taube session. "Neu beginnen", a backend change or a failed continuation opens a new session whose prompt starts with a handover of the last 10 messages, at most 4,000 characters; the failed continuation adds a notice `chat.continue-failed` and retries once under a fresh request ID, because Taube refuses a request ID for another job.
+- **Hard rule:** a follow-up goes out with `--request-id` only after the previous run of the session is confirmed ended (`chat_runs.ended`, or a bounded `sessions wait` of 30 s). A follow-up to a running session would be queued by Taube without its request ID, so an unconfirmed end falls back to a new session with handover.
+- **Pause:** the state reports `paused` when the idle time passed since the last message, the container is not running, or it was restarted since the last run (start ID differs).
+- **Turn flow:** the user message is stored when the turn is dispatched; the reader follows `watchDeltas` (restarted on a gap, at most 3 times) and publishes `chat.delta` in pieces of at most 8,000 characters; `sessions wait` gives the end. The answer is saved once: unique indexes on (request ID, role) and (Taube session, turn) make a second save a no-op. The queue entry ends `done` for a completed or interrupted run and `failed` otherwise.
+- **Stop:** "Stopp" and the 2 h time limit dispatch `turnAborted`, stop the Taube session and halt the reader after 30 s at the latest; the answer keeps its text with status `aborted` ("abgebrochen") and the reason `user` or `time-limit`.
+- **Events:** `chat.delta`, `chat.message` (text over 8,000 characters is omitted; the app loads it with `GET /:agentId/messages/:id`), `chat.turn` and `chat.entry`, in `CHAT_EVENTS`, which `apps/server/src/realtime.ts` adds to the hub's catalog.
+- **Deletion:** the server registers the delete hooks in the order container control, chat, queue. The chat halts the agent's turn; its messages stay under the agent's ID.
+- **Restart:** `runsOfEntry(requestId)` lists the runs of a queue entry with their Taube request IDs for the restart reconcile (spec §2.4).
 
 ## Launcher
 
@@ -263,7 +276,7 @@ The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the serv
 
 ## Realtime
 
-The server pushes domain events to the app over one WebSocket at `/ws` on the app port (spec §11.5): `libs/platform/realtime/{contracts,server,web}`. No domain publishes events yet, and the app does not open the socket yet.
+The server pushes domain events to the app over one WebSocket at `/ws` on the app port (spec §11.5): `libs/platform/realtime/{contracts,server,web}`. The chat publishes its events; the app does not open the socket yet.
 
 - **Upgrade:** needs `Origin: PUBLIC_ORIGIN`, a valid session cookie and a free place: at most 8 connections per session and 32 in all (503 `realtime.too-many-connections`). Clients send nothing but pongs; a message over 1 KiB closes the socket.
 - **Events:** the hub checks each payload against the event catalog and a 64 KiB size cap before it numbers it with `seq`; an invalid or oversized event is dropped and logged by type, never by payload. The client checks again.
@@ -300,6 +313,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `apps/ta`                  | planned | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                             |
 | `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                            |
 | `libs/audit/*`             | exists  | Append-only audit events and their API                                                                     |
+| `libs/chat/*`              | exists  | Chat of a main agent: sessions, handover, turns, stop                                                      |
 | `libs/auth/*`              | exists  | Passkey login with Better Auth, security log, sessions; login, setup and settings pages of the app         |
 | `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                       |
 | `libs/queue/*`             | exists  | Turn queue per agent                                                                                       |
@@ -307,7 +321,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/settings/*`          | exists  | Settings of this device (design, language)                                                                 |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                             |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls |
-| `libs/<domain>/*`          | planned | Domains not built yet: `chat`, `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`      |
+| `libs/<domain>/*`          | planned | Domains not built yet: `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`              |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n                                  |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                      |
 | `images/server`            | folder  | Dockerfile of the server                                                                                   |
@@ -328,13 +342,13 @@ A domain gets only the library types it needs: `contracts`, `server-api`, `serve
 - Apps, E2E and tools (`type:app`, `type:e2e`, `type:tool`) may import every library they wire, within their platform.
 - `libs/launcher/*` holds the Docker client and is private to the launcher: only `apps/launcher` and the launcher libraries import it (`PRIVATE_SCOPES` in `tag-scheme.mjs`). The server and every other app use `libs/platform/launcher-contracts` and the launcher API (spec §1.1).
 
-| Domain      | May depend on       |
-| ----------- | ------------------- |
-| `chat`      | `agents`            |
-| `subagents` | `agents`, `chat`    |
-| `routines`  | `agents`, `chat`    |
-| `vault`     | `audit`             |
-| `runtime`   | `agents`, `queue`   |
-| `search`    | `chat`, `subagents` |
+| Domain      | May depend on                |
+| ----------- | ---------------------------- |
+| `chat`      | `agents`, `queue`, `runtime` |
+| `subagents` | `agents`, `chat`             |
+| `routines`  | `agents`, `chat`             |
+| `vault`     | `audit`                      |
+| `runtime`   | `agents`, `queue`            |
+| `search`    | `chat`, `subagents`          |
 
 Add a row here and in `DOMAIN_DEPENDENCIES` of `tools/workspace-rules/src/tag-scheme.mjs` in the same change; the architecture test fails when they differ.

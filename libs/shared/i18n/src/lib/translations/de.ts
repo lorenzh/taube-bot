@@ -81,6 +81,18 @@ export const de = {
       'setup-script-too-large': 'Das Setup-Skript ist größer als 1 MiB und wird nicht ausgeführt.',
       'setup-timed-out': 'Das Setup-Skript lief länger als 15 Minuten.',
     },
+    chat: {
+      'agent-not-found': 'Diesen Agenten gibt es nicht mehr.',
+      'message-not-found': 'Diese Chat-Nachricht gibt es nicht mehr.',
+      'no-turn-running': 'Der Agent arbeitet gerade an nichts.',
+      'dispatch-failed': 'Die Nachricht konnte dem Agenten nicht übergeben werden.',
+      'run-failed': 'Der Agent konnte diese Antwort nicht beenden.',
+      'run-lost': 'Das Ende dieser Antwort konnte nicht gelesen werden.',
+      'session-mode-missing': 'Wähle zuerst in den Einstellungen einen Sitzungsmodus für Grok.',
+      'answer-too-large': 'Die Antwort ist zu lang zum Speichern.',
+      'continue-failed':
+        'Das Fortsetzen ist fehlgeschlagen, daher begann eine neue Sitzung mit den letzten Nachrichten.',
+    },
     queue: {
       'not-found': 'Diese Nachricht gibt es nicht mehr.',
       'content-too-large': 'Die Nachricht ist zu lang.',

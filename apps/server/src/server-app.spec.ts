@@ -115,6 +115,33 @@ describe('startServerApp', () => {
     expect(await response.json()).toEqual({ events: [], nextCursor: null });
   });
 
+  it('§11.4: the chat routes refuse a request without a session', async () => {
+    const { app } = startServer();
+
+    const response = await createBrowser(app, { origin: PUBLIC_ORIGIN }).get('/api/chat/taube');
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ code: 'auth.unauthenticated' });
+  });
+
+  it('§9.4: a sent message waits without a launcher and reaches the WebSocket', async () => {
+    const started = startServer();
+    const { browser, cookie } = await signedInBrowser(started);
+    const client = openSocket(listen(started.app), cookie);
+    await until(() => client.messages.length === 1);
+
+    const sent = await browser.post('/api/chat/taube/messages', { content: 'Hallo' });
+    const state = await (await browser.get('/api/chat/taube')).json();
+
+    expect(sent.status).toBe(201);
+    expect(state).toMatchObject({ runningRequestId: null, waiting: [{ content: 'Hallo' }] });
+    await until(() => client.messages.length === 2);
+    expect(client.messages[1]).toMatchObject({
+      type: 'chat.entry',
+      payload: { agentId: 'taube', status: 'waiting' },
+    });
+  });
+
   it('§11.4: the health check stays open', async () => {
     const { app } = startServer();
 

@@ -32,7 +32,7 @@ export const DOMAINS = [
  * A domain that is missing here depends on no other domain.
  */
 export const DOMAIN_DEPENDENCIES = {
-  chat: ['agents'],
+  chat: ['agents', 'queue', 'runtime'],
   subagents: ['agents', 'chat'],
   routines: ['agents', 'chat'],
   vault: ['audit'],

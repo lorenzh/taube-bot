@@ -1,0 +1,90 @@
+import {
+  ChatMessageId,
+  ChatPageQuery,
+  SendMessageInput,
+  type ChatMessage,
+  type ChatPage,
+  type ChatState,
+  type WaitingEntry,
+} from '@taube-bot/chat/contracts';
+import type { ChatService } from '@taube-bot/chat/server-domain';
+import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
+import { AgentId, parseInput, RequestId } from '@taube-bot/shared/contracts';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { errorResponse } from './error-status';
+import { readBody } from './read-input';
+
+/** Mount path of the chat routes in the app API. */
+export const CHAT_API_PATH = '/api/chat';
+
+const CREATED = 201;
+const NO_CONTENT = 204;
+
+/**
+ * Largest request body of a message. The content itself is capped at 64 KiB of UTF-8 by the
+ * queue; JSON escapes may make the body larger than that.
+ */
+export const SEND_BODY_MAX_BYTES = 512 * 1024;
+
+export interface ChatRoutesOptions {
+  readonly service: ChatService;
+  /** Runs before every route; the server passes the session check here. */
+  readonly guard: MiddlewareHandler;
+}
+
+const agentOf = (c: Context) => AgentId.parse(c.req.param('agentId'));
+
+const sendLimit = bodyLimit({
+  maxSize: SEND_BODY_MAX_BYTES,
+  onError: (c) => errorResponse(c, QUEUE_ERROR.contentTooLarge),
+});
+
+function historyRoutes(routes: Hono, service: ChatService) {
+  routes.get('/:agentId/messages', (c) => {
+    const query = parseInput(ChatPageQuery, c.req.query());
+    if (!query.ok) return errorResponse(c, query.code);
+    return c.json<ChatPage>(service.page(agentOf(c), query.value));
+  });
+  routes.get('/:agentId/messages/:id', (c) => {
+    const id = parseInput(ChatMessageId, Number(c.req.param('id')));
+    if (!id.ok) return errorResponse(c, id.code);
+    const message = service.message(agentOf(c), id.value);
+    return message.ok ? c.json<ChatMessage>(message.value) : errorResponse(c, message.code);
+  });
+}
+
+function turnRoutes(routes: Hono, service: ChatService) {
+  routes.post('/:agentId/messages', sendLimit, async (c) => {
+    const input = await readBody(c, SendMessageInput);
+    if (!input.ok) return errorResponse(c, input.code);
+    const sent = service.send(agentOf(c), input.value);
+    return sent.ok ? c.json<WaitingEntry>(sent.value, CREATED) : errorResponse(c, sent.code);
+  });
+  routes.delete('/:agentId/waiting/:requestId', (c) => {
+    const requestId = RequestId.parse(c.req.param('requestId'));
+    const discarded = service.discard(agentOf(c), requestId);
+    return discarded.ok ? c.body(null, NO_CONTENT) : errorResponse(c, discarded.code);
+  });
+  routes.post('/:agentId/stop', (c) => {
+    const stopped = service.stop(agentOf(c));
+    return stopped.ok ? c.body(null, NO_CONTENT) : errorResponse(c, stopped.code);
+  });
+  routes.post('/:agentId/sessions', (c) => {
+    const started = service.startNewSession(agentOf(c));
+    return started.ok ? c.body(null, NO_CONTENT) : errorResponse(c, started.code);
+  });
+}
+
+/** `/api/chat` (spec §9.4, §11.1): history, state, messages, "Stopp" and "Neue Session". */
+export function createChatRoutes({ service, guard }: ChatRoutesOptions): Hono {
+  const routes = new Hono();
+  routes.use(guard);
+  routes.get('/:agentId', (c) => {
+    const state = service.state(agentOf(c));
+    return state.ok ? c.json<ChatState>(state.value) : errorResponse(c, state.code);
+  });
+  historyRoutes(routes, service);
+  turnRoutes(routes, service);
+  return routes;
+}

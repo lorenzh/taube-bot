@@ -22,15 +22,16 @@ function startServer() {
   if (!config.ok) throw new Error(config.issues.join('\n'));
   const { db } = startDatabase({ ...config.value, clock: systemClock });
   const queue = openQueue({ db, clock: systemClock });
-  const agents = startAgents({
+  const { service, routes } = startAgents({
     db,
     dataDir,
     clock: systemClock,
     logger: createLogger({ level: 'error', clock: systemClock, write: () => undefined }),
     guard: allowAll,
-    deletionHooks: [queue.onAgentDeleted],
+    isTurnRunning: () => false,
   });
-  return { db, queue, agents };
+  service.onDelete(queue.onAgentDeleted);
+  return { db, queue, agents: routes };
 }
 
 describe('startAgents', () => {
