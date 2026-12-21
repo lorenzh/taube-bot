@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideI18n } from '@taube-bot/shared/i18n';
+import { appConfig } from './app.config';
 import { appRoutes } from './app.routes';
 
 describe('settings route', () => {
@@ -35,8 +36,18 @@ describe('settings route', () => {
       usePopover: false,
     });
   });
+});
 
-  it('§10.4: the overlay defaults are not provided at the root, which keeps the CDK out of the initial bundle', () => {
+describe('app config', () => {
+  it('§10.4: provides no overlay defaults at the root, which keeps the CDK out of the initial bundle', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    TestBed.configureTestingModule({ providers: appConfig.providers });
+
     expect(TestBed.inject(OVERLAY_DEFAULT_CONFIG, null)).toBeNull();
+    vi.unstubAllGlobals();
   });
 });
