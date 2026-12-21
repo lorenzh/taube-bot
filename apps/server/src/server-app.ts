@@ -126,7 +126,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
   });
   const routes = {
     [AGENTS_PATH]: agents.routes,
-    [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
+    [AUDIT_API_PATH]: startAudit({ audit, logger, guard, hasSubagent: chat.subagents.has }),
     [CHAT_PATH]: chat.routes,
     '/api/subagents': routesFor(chat.subagents, guard),
     [SETTINGS_API_PATH]: settings.routes,

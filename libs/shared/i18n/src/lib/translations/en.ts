@@ -12,6 +12,7 @@ export const en: Messages<typeof de> = {
     noMatches: 'No matches',
   },
   errors: {
+    'vault-client': { failed: 'The request failed. Please try again.' },
     unknown: 'Unknown error ({{code}})',
     shared: {
       'invalid-input': 'The input is invalid.',

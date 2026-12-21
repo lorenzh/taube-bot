@@ -1,0 +1,21 @@
+<form
+  #secrets
+  autocomplete="off"
+  class="space-y-3"
+  (submit)="$event.preventDefault();save(secrets)"
+>
+  <h3 class="font-semibold">{{'vault.values'|transloco}}</h3>
+  <p class="text-sm text-muted-foreground">{{'vault.notice'|transloco}}</p>
+  @for(field of entry().secretFields;track field.name){
+  <label
+    ><span>{{field.name}} · {{(field.isSet?'vault.replace':'vault.missing')|transloco}}</span>
+    @if(field.keyLost){<span class="text-destructive">{{'vault.lost'|transloco}}</span>}
+    <input type="password" autocomplete="new-password" [name]="field.name" (input)="check(secrets)"
+  /></label>
+  } @if(short()){
+  <p role="status" class="text-destructive">{{'vault.short'|transloco}}</p>
+  } @if(invalid()){
+  <p role="alert">{{'vault.empty'|transloco}}</p>
+  }
+  <button type="submit" class="h-11" hlmBtn>{{'vault.saveValues'|transloco}}</button>
+</form>

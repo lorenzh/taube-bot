@@ -12,6 +12,7 @@ export const de = {
     noMatches: 'Keine Treffer',
   },
   errors: {
+    'vault-client': { failed: 'Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.' },
     unknown: 'Unbekannter Fehler ({{code}})',
     shared: {
       'invalid-input': 'Die Eingabe ist ungültig.',
