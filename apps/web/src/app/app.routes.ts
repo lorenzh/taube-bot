@@ -8,6 +8,10 @@ export const appRoutes: Route[] = [
     path: '',
     canActivate: [signedInGuard],
     children: [
+      {
+        path: 'search',
+        loadComponent: () => import('@taube-bot/search/web-feature').then((m) => m.SearchPage),
+      },
       { path: 'settings', loadChildren: () => import('./settings.routes') },
       // Last: its children match the start page and `agents/:id`.
       { path: '', loadChildren: () => import('./chat.routes') },

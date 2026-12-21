@@ -1,6 +1,7 @@
 import { createPush } from '@taube-bot/push/server-domain';
 import { createPushRoutes } from '@taube-bot/push/server-api';
 import { PUSH_PATH } from '@taube-bot/push/contracts';
+import { searchRoutes } from './search';
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import type { AuditLog } from '@taube-bot/audit/server-domain';
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
@@ -146,6 +147,7 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
   });
   const routes = {
     [PUSH_PATH]: createPushRoutes(push, guard),
+    '/api/search': searchRoutes(db, guard),
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
     [CHAT_PATH]: chat.routes,

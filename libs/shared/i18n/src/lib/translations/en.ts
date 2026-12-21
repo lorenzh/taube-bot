@@ -4,6 +4,7 @@ import type { Messages } from './messages';
 export const en: Messages<typeof de> = {
   app: {
     title: 'Taube Bot',
+    search: 'Search',
     settings: 'Settings',
   },
   selectRow: {
