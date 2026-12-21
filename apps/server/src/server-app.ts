@@ -2,6 +2,7 @@ import { requireSession } from '@taube-bot/auth/server-api';
 import { createAuthDomain } from '@taube-bot/auth/server-domain';
 import type { Database } from '@taube-bot/platform/db';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
+import { openQueue } from '@taube-bot/queue/server-domain';
 import { AGENTS_PATH, startAgents } from './agents';
 import { createApp } from './app';
 
@@ -22,6 +23,10 @@ export function startServerApp({ db, config, clock, logger }: ServerAppStart) {
   const auth = createAuthDomain({ db, clock, publicOrigin, logger });
   auth.announceSetupToken();
   const guard = requireSession(auth.engine);
-  const routes = { [AGENTS_PATH]: startAgents({ db, dataDir, clock, logger, guard }) };
+  const queue = openQueue({ db, clock });
+  const deletionHooks = [queue.onAgentDeleted];
+  const routes = {
+    [AGENTS_PATH]: startAgents({ db, dataDir, clock, logger, guard, deletionHooks }),
+  };
   return createApp({ auth, clock, publicOrigin, edgeSubnet, routes });
 }

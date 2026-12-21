@@ -2,10 +2,12 @@ import type { AgentRepository } from '@taube-bot/agents/server-data';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import type { AgentFolders } from './agent-folders';
+import type { AgentSetupScripts } from './setup/agent-setup-scripts';
 
 export interface AgentsDependencies {
   readonly repository: AgentRepository;
   readonly folders: AgentFolders;
+  readonly setupScripts: AgentSetupScripts;
   readonly clock: Clock;
   readonly logger: Logger;
   /** Whether a turn of the main agent runs; the container state machine answers it (spec §2.1). */
