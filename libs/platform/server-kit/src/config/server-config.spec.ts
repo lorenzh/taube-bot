@@ -6,7 +6,9 @@ import { loadConfig } from './server-config';
 const PRODUCTION_ENV = {
   NODE_ENV: 'production',
   AGENT_SUBNET: '172.20.0.0/16',
+  EDGE_SUBNET: '172.21.0.0/16',
   TAUBE_BOT_MIGRATIONS: '/app/migrations',
+  PUBLIC_ORIGIN: 'https://bot.example.com',
 };
 const REPO_MIGRATIONS = join(import.meta.dir, '../../../../../migrations');
 
@@ -23,6 +25,7 @@ describe('loadConfig', () => {
         migrationsDir: REPO_MIGRATIONS,
         port: 8080,
         agentPort: 8081,
+        publicOrigin: 'http://localhost:4200',
         launcherUrl: 'http://launcher:9000',
         logLevel: 'info',
       },
@@ -51,6 +54,7 @@ describe('loadConfig', () => {
         port: 9000,
         agentPort: 9001,
         agentSubnet: '172.20.0.0/16',
+        edgeSubnet: '172.21.0.0/16',
         publicOrigin: 'https://bot.example.com',
         launcherUrl: 'http://127.0.0.1:9100',
         logLevel: 'debug',
@@ -86,21 +90,53 @@ describe('loadConfig', () => {
     expect(!result.ok && result.issues).toEqual(['AGENT_SUBNET: not a CIDR such as 172.20.0.0/16']);
   });
 
-  it('§8.1: rejects a launcher URL with a path', () => {
-    const result = loadConfig({ LAUNCHER_URL: 'http://launcher:9000/api' });
-
-    expect(!result.ok && result.issues).toEqual(['LAUNCHER_URL: must be an origin without a path']);
-  });
-
   it('§8.2: rejects equal app and agent ports', () => {
     const result = loadConfig({ PORT: '8080', AGENT_PORT: '8080' });
 
     expect(!result.ok && result.issues).toEqual(['AGENT_PORT: must differ from PORT']);
   });
 
+  it('§8.1: rejects a launcher URL with a path', () => {
+    const result = loadConfig({ LAUNCHER_URL: 'http://launcher:9000/api' });
+
+    expect(!result.ok && result.issues).toEqual(['LAUNCHER_URL: must be an origin without a path']);
+  });
+
   it('§8.2: rejects a port out of range and names the variable', () => {
     const result = loadConfig({ PORT: '70000' });
 
     expect(!result.ok && result.issues.map((issue) => issue.split(':')[0])).toEqual(['PORT']);
+  });
+
+  it('§11.4: refuses to start in production without PUBLIC_ORIGIN', () => {
+    const result = loadConfig({ ...PRODUCTION_ENV, PUBLIC_ORIGIN: undefined });
+
+    expect(!result.ok && result.issues).toEqual(['PUBLIC_ORIGIN: required in production']);
+  });
+
+  it('§11.5: refuses to start in production without EDGE_SUBNET', () => {
+    const result = loadConfig({ ...PRODUCTION_ENV, EDGE_SUBNET: undefined });
+
+    expect(!result.ok && result.issues).toEqual(['EDGE_SUBNET: required in production']);
+  });
+
+  it('§11.5: rejects an edge subnet that is not a CIDR', () => {
+    const result = loadConfig({ EDGE_SUBNET: 'edge' });
+
+    expect(!result.ok && result.issues).toEqual(['EDGE_SUBNET: not a CIDR such as 172.20.0.0/16']);
+  });
+
+  it('§11.5: accepts plain HTTP only for localhost outside production', () => {
+    const dev = loadConfig({ PUBLIC_ORIGIN: 'http://localhost:8080' });
+    const remote = loadConfig({ PUBLIC_ORIGIN: 'http://bot.example.com' });
+    const production = loadConfig({ ...PRODUCTION_ENV, PUBLIC_ORIGIN: 'http://localhost:8080' });
+
+    expect(dev.ok && dev.value.publicOrigin).toBe('http://localhost:8080');
+    expect(!remote.ok && remote.issues).toEqual([
+      'PUBLIC_ORIGIN: must use https unless it is http://localhost outside production',
+    ]);
+    expect(!production.ok && production.issues).toEqual([
+      'PUBLIC_ORIGIN: must use https unless it is http://localhost outside production',
+    ]);
   });
 });

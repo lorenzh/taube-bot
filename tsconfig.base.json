@@ -23,6 +23,11 @@
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
+      "@taube-bot/auth/contracts": ["./libs/auth/contracts/src/index.ts"],
+      "@taube-bot/auth/server-api": ["./libs/auth/server-api/src/index.ts"],
+      "@taube-bot/auth/server-api/testing": ["./libs/auth/server-api/src/testing/index.ts"],
+      "@taube-bot/auth/server-data": ["./libs/auth/server-data/src/index.ts"],
+      "@taube-bot/auth/server-domain": ["./libs/auth/server-domain/src/index.ts"],
       "@taube-bot/agents/contracts": ["./libs/agents/contracts/src/index.ts"],
       "@taube-bot/agents/server-api": ["./libs/agents/server-api/src/index.ts"],
       "@taube-bot/agents/server-data": ["./libs/agents/server-data/src/index.ts"],

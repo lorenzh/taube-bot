@@ -147,3 +147,33 @@ describe('§10.4, E74: later restrictions keep the format rules', () => {
     ESLINT_TIMEOUT_MS,
   );
 });
+
+describe('test helpers only in spec files', () => {
+  const testHelperImport = "export { createHarness } from '@taube-bot/auth/server-api/testing';";
+  const importRules = new ESLint({
+    cwd: WORKSPACE_ROOT,
+    ruleFilter: ({ ruleId }) => ruleId === 'no-restricted-imports',
+  });
+  const rulesAt = async (file: string): Promise<string[]> => {
+    const [result] = await importRules.lintText(testHelperImport, {
+      filePath: join(WORKSPACE_ROOT, file),
+    });
+    return (result?.messages ?? []).map((message) => message.ruleId ?? 'parse-error');
+  };
+
+  it(
+    'fails on a test helper import in production code',
+    async () => {
+      expect(await rulesAt('apps/server/src/helper-probe.ts')).toEqual(['no-restricted-imports']);
+    },
+    ESLINT_TIMEOUT_MS,
+  );
+
+  it(
+    'allows it in a spec file',
+    async () => {
+      expect(await rulesAt('apps/server/src/helper-probe.spec.ts')).toEqual([]);
+    },
+    ESLINT_TIMEOUT_MS,
+  );
+});

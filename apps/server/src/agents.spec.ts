@@ -4,8 +4,7 @@ import type { MiddlewareHandler } from 'hono';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AGENTS_PATH, startAgents } from './agents';
-import { createApp } from './app';
+import { startAgents } from './agents';
 import { startDatabase } from './database';
 
 const allowAll: MiddlewareHandler = (_c, next) => next();
@@ -20,7 +19,7 @@ describe('startAgents', () => {
     dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-server-'));
     const config = loadConfig({ TAUBE_BOT_DATA: dataDir });
     if (!config.ok) throw new Error(config.issues.join('\n'));
-    const { db, migration } = startDatabase({ ...config.value, clock: systemClock });
+    const { db } = startDatabase({ ...config.value, clock: systemClock });
     const agents = startAgents({
       db,
       dataDir,
@@ -29,9 +28,7 @@ describe('startAgents', () => {
       guard: allowAll,
     });
 
-    const response = await createApp({ migration, routes: { [AGENTS_PATH]: agents } }).request(
-      AGENTS_PATH,
-    );
+    const response = await agents.request('/');
 
     expect(await response.json()).toMatchObject([{ id: 'taube', workingMode: 'orchestrator' }]);
     db.$client.close();
