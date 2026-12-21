@@ -8,7 +8,7 @@ import type { Admission, RunRequest } from './admission';
 import { outputModeOf, valuesOf } from './exec-request';
 import { createFrameChannel } from './frame-channel';
 import { createOutputGate, type OutputGate } from './output-gate';
-import { finishedEvent, startedEvent } from './run-audit';
+import { finishedEvent, startedEvent, type RunEnd } from './run-audit';
 import { runSession, type SessionEnd } from './run-session';
 import type { RunTracker } from './run-tracker';
 
@@ -57,22 +57,32 @@ function lastFrame({ exitCode, timedOut }: SessionEnd, outputTruncated: boolean)
   return { type: 'exit', exitCode: exitCode ?? UNKNOWN_EXIT_CODE, timedOut, outputTruncated };
 }
 
+/** An open start is recovered as interrupted on the next server start (§6). */
+function writeFinish({ deps, started }: RunContext, end: RunEnd): boolean {
+  const { runId } = started.payload;
+  try {
+    const written = deps.audit.append(finishedEvent(started, end));
+    if (written.ok) return true;
+    deps.logger.error('vault run not audited as finished', { runId, code: written.code });
+  } catch {
+    deps.logger.error('vault run not audited as finished', { runId });
+  }
+  return false;
+}
+
 /**
  * Audit "finished" with exit code, duration and truncation (spec §5.3 step 5). The run's count
  * drops first, so a refused audit write cannot keep the container from its idle stop.
  */
-export function finishRun(
-  { deps, request, started, startedAt, gate }: RunContext,
-  end: SessionEnd,
-) {
+export function finishRun(run: RunContext, end: SessionEnd): VaultRunFrame {
+  const { deps, request, started, startedAt, gate } = run;
   deps.tracker.ended(request.agentId);
   const exitCode = end.exitCode ?? UNKNOWN_EXIT_CODE;
   const durationMs = Math.max(0, deps.clock.now().getTime() - startedAt.getTime());
   const outputTruncated = gate.truncated();
-  const written = deps.audit.append(
-    finishedEvent(started, { exitCode, durationMs, outputTruncated }),
-  );
-  if (!written.ok) deps.logger.error('vault run not audited as finished', { code: written.code });
+  if (!writeFinish(run, { exitCode, durationMs, outputTruncated })) {
+    return { type: 'error', code: VAULT_ERROR.runFailed };
+  }
   const { runId } = started.payload;
   deps.logger.info('vault run finished', { agentId: request.agentId, runId, exitCode, durationMs });
   return lastFrame(end, outputTruncated);
@@ -81,7 +91,7 @@ export function finishRun(
 /** A started run: the masked output and the end, as the agent API streams them to `ta`. */
 export interface VaultRunStream {
   readonly frames: AsyncIterable<VaultRunFrame>;
-  /** Settles once "finished" is in the audit; it never rejects. */
+  /** Settles after the final audit attempt and stream closure. */
   readonly done: Promise<void>;
 }
 

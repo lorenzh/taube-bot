@@ -121,7 +121,30 @@ describe('end of a vault run (spec §5.3)', () => {
     expect(runtime).toEqual(['started:research', 'ended:research']);
   });
 
-  it('§5.3: a kill without an answer ends the run after the wait, exit code unknown', async () => {
+  it('§5.3: a stalled kill hits the client deadline before the exit wait', async () => {
+    const program = runningExec();
+    const response = Promise.withResolvers<Response>();
+    const { client, fake } = startFake(
+      { exec: program.exec, kill: () => response.promise },
+      { clock: t.clock },
+    );
+    const { runner, logged } = createTestRunner(t, client, KILL_WAIT_MS);
+    const agent = new AbortController();
+    const run = started(await runner.start(requestOf(runInput(['gh'])), agent.signal));
+    try {
+      agent.abort();
+      await eventually(() => kills(fake.calls).length === 1);
+      t.clock.advance(30_000);
+      await eventually(() => logged.some((line) => line.includes('launcher-client.timeout')));
+      t.clock.advance(KILL_WAIT_MS);
+      await run.done;
+      expect(runEvents().at(-1)).toMatchObject({ payload: { exitCode: -1, durationMs: 31_000 } });
+    } finally {
+      response.resolve(noContent());
+    }
+  });
+
+  it('§5.3: a refused kill ends the run after the wait, exit code unknown', async () => {
     const program = runningExec();
     const { client, fake } = startFake({
       exec: program.exec,
@@ -153,6 +176,23 @@ describe('end of a vault run (spec §5.3)', () => {
     await run.done;
 
     expect(await collect(run.frames)).toEqual([{ type: 'error', code: VAULT_ERROR.runFailed }]);
+  });
+
+  it('§6: a failed finish write closes the stream and leaves the run recoverable', async () => {
+    const program = runningExec();
+    const { client } = startFake({ exec: program.exec });
+    const { runner, logged } = createTestRunner(t, client);
+    const run = started(
+      await runner.start(requestOf(runInput(['gh'])), new AbortController().signal),
+    );
+    t.db.run('PRAGMA query_only = ON');
+    program.exit(0);
+    await run.done;
+    expect(await collect(run.frames)).toEqual([{ type: 'error', code: VAULT_ERROR.runFailed }]);
+    expect(logged.join(' ')).toContain('vault run not audited as finished');
+    t.db.run('PRAGMA query_only = OFF');
+    expect(t.audit.markInterruptedRuns()).toHaveLength(1);
+    expect(t.audit.markInterruptedRuns()).toHaveLength(0);
   });
 
   it('§6: a run cut off by a server stop is "interrupted" at the next start', async () => {

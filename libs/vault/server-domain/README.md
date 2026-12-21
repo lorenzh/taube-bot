@@ -21,6 +21,14 @@ The vault as the server sees it (spec §5.1 to §5.4): entries and their assignm
 - Key loss (§5.4): values sealed under another key count as unset and mark their field and entry `keyLost`; the user sets them again.
 - Entry point `@taube-bot/vault/server-domain/testing`: `createTestVault()`, `turnOf()`, `githubEntry()`, `setValuesAsApp()`, `databaseContains()`, `CANARY`. `src/testing/process-launcher.ts` runs each exec as a real local process for the canary spec.
 
+## Execution limits
+
+The child uses the image PATH. Forwarding an agent-controlled search path would let a workspace executable shadow an approved command. An agent with root access can still replace programs inside its container.
+
+On disconnect or timeout the runner requests KILL. The launcher client allows 30 seconds for the request, then the runner waits up to 10 seconds for the exit status. Dropping the stream after a failed kill cannot guarantee process termination. A missing exit status is recorded as -1.
+
+If the final audit write fails, the caller receives a failure and the server logs the run ID. Startup recovery marks the open run interrupted. The original exit status and duration cannot be recovered.
+
 ## Tests
 
 `bun nx test vault-server-domain`: crypto with tamper cases (wrong AAD, swapped fields, wrong key, truncated or flipped ciphertext), key loading, user and agent commands with their audit events, assignments, limits, release and key loss. `run/*.spec.ts`: checks, masking across chunks and encodings, output cap, time limit, abort mid-way, concurrency, audit pairs, and a canary across 20 real commands that must not show up in output, audit, logs or argv.
