@@ -82,6 +82,11 @@ export const de = {
       'entry-waiting': 'Eine Nachricht wartet noch.',
       'feedback-limit': 'Zu viele Rückmeldungen von Sub-Agents in der letzten Stunde.',
     },
+    runtime: {
+      'memory-over-budget': 'Der Speicher der Container übersteigt das Budget der Agents.',
+      'invalid-memory-input': 'Die Speicherangabe ist keine brauchbare Zahl.',
+      'lock-timeout': 'Der Agent war zu lange beschäftigt. Bitte erneut versuchen.',
+    },
     db: {
       'migration-failed': 'Die Datenbank konnte nicht aktualisiert werden.',
       'backup-failed': 'Die Sicherung vor dem Aktualisieren der Datenbank ist fehlgeschlagen.',

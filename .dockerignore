@@ -1,0 +1,11 @@
+# Build context of the images in images/ is the repository root.
+.git
+.nx
+.angular
+**/node_modules
+dist
+tmp
+coverage
+test-output
+test-results
+playwright-report

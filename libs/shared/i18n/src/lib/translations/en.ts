@@ -82,6 +82,11 @@ export const en: Messages<typeof de> = {
       'entry-waiting': 'A message is still waiting.',
       'feedback-limit': 'Too many sub-agent reports in the last hour.',
     },
+    runtime: {
+      'memory-over-budget': 'The container memory exceeds the agent budget.',
+      'invalid-memory-input': 'The memory input is not a usable number.',
+      'lock-timeout': 'The agent was busy for too long. Please try again.',
+    },
     db: {
       'migration-failed': 'The database could not be updated.',
       'backup-failed': 'The backup before the database update failed.',

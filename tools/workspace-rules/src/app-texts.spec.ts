@@ -2,9 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { AGENTS_ERROR } from '@taube-bot/agents/contracts';
 import { AUTH_ERROR } from '@taube-bot/auth/contracts';
 import { DB_ERROR } from '@taube-bot/platform/db';
+import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
 import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
 import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
+import { RUNTIME_ERROR } from '@taube-bot/runtime/contracts';
 import { LANGUAGES, SHARED_ERROR } from '@taube-bot/shared/contracts';
 import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
@@ -23,6 +25,8 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/agents/contracts/src/error-codes.constants.ts': AGENTS_ERROR,
   'libs/auth/contracts/src/error-codes.constants.ts': AUTH_ERROR,
   'libs/queue/contracts/src/error-codes.constants.ts': QUEUE_ERROR,
+  // Memory settings of the runtime are checked while the user edits them.
+  'libs/runtime/contracts/src/error-codes.constants.ts': RUNTIME_ERROR,
   // A failed migration stops the server, and /health reports the code (spec §10.4).
   'libs/platform/db/src/error-codes.constants.ts': DB_ERROR,
 };
@@ -33,6 +37,8 @@ const HIDDEN_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/platform/server-kit/src/error-codes.constants.ts': SERVER_KIT_ERROR,
   // Internal: only the server calls the launcher API and answers the app with its own codes.
   'libs/platform/launcher-contracts/src/error-codes.constants.ts': LAUNCHER_ERROR,
+  // Internal: the client's own codes stay between server and launcher.
+  'libs/platform/launcher-client/src/error-codes.constants.ts': LAUNCHER_CLIENT_ERROR,
 };
 
 async function loadTranslation(language: string): Promise<unknown> {
