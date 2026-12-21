@@ -1,3 +1,7 @@
+import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ChildPanel } from '../lib/child-panel';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,6 +9,7 @@ import {
   effect,
   inject,
   input,
+  signal,
   untracked,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -23,7 +28,7 @@ import { ChatThread } from '../lib/chat-thread';
  */
 @Component({
   selector: 'ta-chat-page',
-  imports: [ChatHeader, ChatThread, ErrorMessagePipe, HlmButton, TranslocoPipe],
+  imports: [ChildPanel, ChatHeader, ChatThread, ErrorMessagePipe, HlmButton, TranslocoPipe],
   providers: [provideChatTexts(), ChatStore],
   templateUrl: './chat.page.html',
   host: { class: 'flex min-h-[calc(100dvh-3.5rem)] flex-col' },
@@ -33,6 +38,10 @@ export default class ChatPage {
   /** Route parameter `:id`. */
   readonly id = input.required<string>();
 
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
+  protected readonly child = computed(() => this.params()?.get('subagent'));
+  protected readonly listing = computed(() => this.params()?.has('subagents'));
+  protected readonly draft = signal('');
   protected readonly store = inject(ChatStore);
   protected readonly name = computed(() => this.store.agent()?.name ?? this.id());
   protected readonly container = computed(() => this.store.chat()?.container ?? null);
@@ -41,6 +50,7 @@ export default class ChatPage {
     this.store.listen();
     effect(() => {
       const id = this.id();
+      this.draft.set('');
       untracked(() => void this.open(id));
     });
   }

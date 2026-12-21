@@ -1,3 +1,7 @@
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { of, switchMap, startWith } from 'rxjs';
+import { ChildView } from './child-view';
+import { cardsByMessage } from './child-cards';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -5,12 +9,13 @@ import {
   computed,
   ElementRef,
   inject,
+  model,
   signal,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { SendMode } from '@taube-bot/chat/contracts';
-import { ChatStore } from '@taube-bot/chat/web-data-access';
+import { ChatStore, SubagentApi } from '@taube-bot/chat/web-data-access';
 import {
   ChatAlert,
   ChatComposer,
@@ -31,7 +36,15 @@ import { injectScrollToEnd } from './scroll-end';
  */
 @Component({
   selector: 'ta-chat-thread',
-  imports: [ChatAlert, ChatComposer, ChatNotices, ChatTimeline, TranslocoPipe, WaitingList],
+  imports: [
+    ChildView,
+    ChatAlert,
+    ChatComposer,
+    ChatNotices,
+    ChatTimeline,
+    TranslocoPipe,
+    WaitingList,
+  ],
   templateUrl: './chat-thread.html',
   host: { class: 'flex flex-1 flex-col' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,7 +55,22 @@ export class ChatThread {
   private readonly online = injectOnline();
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
 
-  protected readonly draft = signal('');
+  readonly draft = model('');
+  private readonly api = inject(SubagentApi);
+  private readonly window = computed(
+    () => ({ id: this.store.agent()?.id, since: this.store.messages()[0]?.createdAt ?? '' }),
+    { equal: (a, b) => a.id === b.id && a.since === b.since },
+  );
+  private readonly rows = toSignal(
+    toObservable(this.window).pipe(
+      switchMap(({ id, since }) =>
+        id && since ? this.api.list(id, 'cards', since).pipe(startWith([])) : of([]),
+      ),
+    ),
+  );
+  protected readonly cards = computed(() =>
+    cardsByMessage(this.store.messages(), this.rows() ?? []),
+  );
   protected readonly mode = signal<SendMode>('continue');
   protected readonly retrying = signal(false);
 

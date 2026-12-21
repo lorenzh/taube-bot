@@ -13,6 +13,8 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 
 ## Public API
 
+The chat menu opens the agent's sub-agent list with `?subagents=1`. A detail link uses `?subagent=<session-id>`. The main draft survives switching views.
+
 `chatRoutes`: `''` (agent list) and `agents/:id` (chat), both lazy `loadComponent`.
 
 ## Tests

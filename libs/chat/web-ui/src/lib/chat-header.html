@@ -36,6 +36,16 @@
 </button>
 @if (menuOpen()) {
 <div role="menu" class="bg-popover mx-2 mb-1 w-full rounded-lg border p-1" data-testid="menu">
+  <a
+    hlmBtn
+    variant="ghost"
+    class="h-11 w-full justify-start"
+    role="menuitem"
+    [routerLink]="[]"
+    [queryParams]="{subagents:1}"
+    data-testid="children"
+    >{{ "chat.children.title" | transloco }}</a
+  >
   <button
     type="button"
     role="menuitem"

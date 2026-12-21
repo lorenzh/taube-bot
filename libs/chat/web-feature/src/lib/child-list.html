@@ -1,0 +1,28 @@
+<h2 class="text-xl font-semibold">{{'chat.children.title'|transloco}}</h2>
+@for(group of groups();track group.key){
+<section>
+  <h3 class="text-muted-foreground mb-2 text-sm font-medium">
+    {{prefix+group.key|transloco}} · {{group.rows.length}}
+  </h3>
+  <div class="divide-y rounded-xl border">
+    @for(row of group.rows;track row.id){
+    <a
+      class="hover:bg-muted flex min-h-11 items-center gap-3 p-3"
+      [routerLink]="[]"
+      [queryParams]="{subagent:row.id}"
+    >
+      <span class="text-primary" role="img" [attr.aria-label]="prefix+row.status|transloco"
+        >{{icons[row.status]}}</span
+      >
+      <span class="min-w-0 flex-1"
+        ><strong class="block truncate text-sm">{{row.title}}</strong>
+        <span class="text-muted-foreground block truncate text-xs">{{row.lastEvent}}</span></span
+      >
+      <span class="text-muted-foreground text-right text-xs tabular-nums">{{time(row)}}</span>
+    </a>
+    }
+  </div>
+</section>
+} @if(groups()===null){
+<p role="alert">{{'chat.children.error'|transloco}}</p>
+}

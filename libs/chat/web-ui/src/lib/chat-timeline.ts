@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import type { TemplateRef } from '@angular/core';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { ChatMessage, ChatMessageId } from '@taube-bot/chat/contracts';
@@ -13,13 +15,14 @@ import { TimelineRow } from './timeline-row';
  */
 @Component({
   selector: 'ta-chat-timeline',
-  imports: [HlmButton, TimelineRow, TranslocoPipe],
+  imports: [NgTemplateOutlet, HlmButton, TimelineRow, TranslocoPipe],
   templateUrl: './chat-timeline.html',
   // A log that the screen reader announces politely: new messages, not the whole history.
   host: { role: 'log', 'aria-live': 'polite' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatTimeline {
+  readonly cards = input<TemplateRef<{ $implicit: ChatMessage }> | null>(null);
   readonly messages = input.required<readonly ChatMessage[]>();
   readonly format = input.required<FormatSettings>();
   /** The text of the answer that streams in; `null` when none does. */
