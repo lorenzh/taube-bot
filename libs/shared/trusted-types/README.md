@@ -12,6 +12,8 @@ The Trusted Types policies of the web app (spec §10.4). `require-trusted-types-
 
 The policy names are `TRUSTED_TYPES_POLICY` in `@taube-bot/shared/contracts`, next to the Content Security Policy that lists them.
 
+Only the literal path /ngsw-worker.js is accepted at service worker registration.
+
 ## Tests
 
 `bun nx test shared-trusted-types`: specs for the icon check, the default policy and the HTML policy. Whether the browser enforces them runs in the Playwright suite (`apps/web-e2e/src/markdown.spec.ts`).

@@ -1,0 +1,19 @@
+{
+  "name": "push-server-api",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/push/server-api/src",
+  "tags": ["scope:push", "type:server-api", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": {
+        "cwd": "libs/push/server-api"
+      },
+      "inputs": ["default", "^production", "{workspaceRoot}/migrations/**/*"]
+    },
+    "typecheck": {
+      "command": "tsc -p libs/push/server-api/tsconfig.lib.json --noEmit && tsc -p libs/push/server-api/tsconfig.json --noEmit"
+    }
+  }
+}
