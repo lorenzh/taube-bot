@@ -37,6 +37,7 @@ export async function createAgent(page: Page, label: string): Promise<CreatedAge
 }
 
 export interface SeedMessage {
+  readonly kind?: 'message' | 'routine';
   readonly role: 'user' | 'agent';
   readonly text: string;
   readonly createdAt: string;
@@ -65,14 +66,14 @@ db.run('PRAGMA busy_timeout = 5000');
 const session = db.prepare('INSERT INTO chat_sessions (agent_id, backend, started_at, closed_at) VALUES (?, ?, ?, ?)');
 const message = db.prepare(
   'INSERT INTO chat_messages (agent_id, chat_session_id, role, kind, request_id, text, status, error_code, tools, omitted_tools, created_at, taube_session_id) ' +
-  "VALUES (?, ?, ?, 'message', ?, ?, ?, ?, '[]', 0, ?, ?)");
+  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, '[]', 0, ?, ?)");
 let n = 0;
 db.transaction(() => {
   for (const s of sessions) {
     const id = session.run(agentId, 'claude', s.startedAt, s.closed ? s.messages.at(-1).createdAt : null).lastInsertRowid;
     for (const m of s.messages) {
       n += 1;
-      message.run(agentId, id, m.role, agentId + '-' + (m.requestId ?? 'seed-' + n), m.text, m.status ?? 'complete', m.errorCode ?? null, m.createdAt, m.sessionId ?? null);
+      message.run(agentId, id, m.role, m.kind ?? 'message', agentId + '-' + (m.requestId ?? 'seed-' + n), m.text, m.status ?? 'complete', m.errorCode ?? null, m.createdAt, m.sessionId ?? null);
     }
   }
 })();

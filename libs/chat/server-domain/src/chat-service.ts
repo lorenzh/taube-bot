@@ -61,6 +61,8 @@ export interface ChatService {
    * Runs of a queue entry, oldest first, for the restart reconcile (spec §2.4): each names
    * Taube's request ID, which finds a run whose receipt never arrived.
    */
+  routineRoot(id: number): RequestId | null;
+  routineAnswer(request: RequestId): { text: string; ok: boolean };
   latestChain(agent: AgentId, parent: string | null): number | null;
   runsOfEntry(requestId: RequestId): ChatRunRow[];
   /**
@@ -190,6 +192,7 @@ export function createChatService(ports: ChatDependencies): ChatService {
     message: (agentId, id) => chatMessage(deps, agentId, id),
     state: (agentId) => withAgent(deps, agentId, (agent) => chatState(deps, turns, agent)),
     onRuntimeEffect: (agentId, effect) => onEffect(control, agentId, effect),
+    ...routineMethods(deps),
     latestChain: (agent, parent) => resolveChain(deps, agent, parent),
     runsOfEntry: (requestId) => deps.sessions.runsOfEntry(requestId),
     reconcile: (containers) => reconcile(control, containers),
@@ -200,4 +203,16 @@ export function createChatService(ports: ChatDependencies): ChatService {
 function resolveChain(deps: ChatDependencies, agent: AgentId, parent: string | null) {
   const original = parent ? deps.sessions.chainOf(agent, TaubeSessionId.parse(parent)) : undefined;
   return original ?? deps.sessions.latestSession(agent)?.id ?? null;
+}
+
+function routineMethods(
+  deps: ChatDependencies,
+): Pick<ChatService, 'routineRoot' | 'routineAnswer'> {
+  return {
+    routineRoot: deps.sessions.routineRoot,
+    routineAnswer(request) {
+      const row = deps.messages.findOfRequest(request, 'agent');
+      return { text: row?.text.slice(0, 2000) ?? '', ok: row?.status === 'complete' };
+    },
+  };
 }

@@ -18,6 +18,7 @@ import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
   submitProposal: Proposals['submit'];
+  routines?: Parameters<typeof createAgentApiRoutes>[0]['routines'];
   readonly notify: PushNotify;
   subagents?: Subagents['summary'];
   readonly agents: AgentsService;
@@ -83,5 +84,10 @@ export function startAgentApi(start: AgentApiStart): Hono {
   });
   turns.onEnded(service.onTurnEnded);
   agents.onDelete(service.onAgentDeleted);
-  return createAgentApiRoutes({ service, logger, subagents: start.subagents });
+  return createAgentApiRoutes({
+    service,
+    logger,
+    subagents: start.subagents,
+    routines: start.routines,
+  });
 }

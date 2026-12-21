@@ -41,6 +41,15 @@ export function openNewSession(
   agent: ChatAgent,
   entry: QueueEntry,
 ): SessionPlan {
+  if (entry.kind === 'routine' || entry.feedbackSession?.startsWith('routine:')) {
+    const session = deps.sessions.insertSession({
+      agentId: agent.id,
+      backend: agent.backend,
+      startedAt: deps.clock.now().toISOString(),
+      routineRequestId: entry.requestId,
+    });
+    return { kind: 'new', chatSessionId: session.id, handover: undefined };
+  }
   const handover = handoverFor(deps, entry);
   const now = deps.clock.now().toISOString();
   deps.sessions.closeSessions(agent.id, now);
@@ -62,6 +71,14 @@ export function planSession(
   agent: ChatAgent,
   entry: QueueEntry,
 ): SessionPlan {
+  if (entry.kind === 'routine') return openNewSession(deps, agent, entry);
+  if (entry.feedbackSession?.startsWith('routine:')) {
+    const chatSessionId = Number(entry.feedbackSession.slice('routine:'.length));
+    const from = deps.sessions.lastRun(chatSessionId);
+    if (from?.agentId === agent.id && from.taubeSessionId !== null)
+      return { kind: 'continue', chatSessionId, from };
+    return openNewSession(deps, agent, entry);
+  }
   // "Neu beginnen" of this very message; the mark is used up here (spec §9.4).
   if (deps.newSessionRequests.take(entry.requestId)) return openNewSession(deps, agent, entry);
   const session = deps.sessions.latestSession(agent.id);

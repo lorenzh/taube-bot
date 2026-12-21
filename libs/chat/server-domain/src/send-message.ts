@@ -6,7 +6,10 @@ import type { ChatDependencies } from './chat-dependencies';
 import { toWaiting } from './to-chat-message';
 
 export type SendError =
-  typeof CHAT_ERROR.agentNotFound | typeof CHAT_ERROR.agentDeleting | EnqueueError;
+  | typeof CHAT_ERROR.agentNotFound
+  | typeof CHAT_ERROR.agentDeleting
+  | typeof CHAT_ERROR.messageNotFound
+  | EnqueueError;
 export type DiscardError = ChangeStatusError;
 
 /**
@@ -17,9 +20,21 @@ export type DiscardError = ChangeStatusError;
 export function sendMessage(
   deps: ChatDependencies,
   agentId: AgentId,
-  { content, mode }: SendMessageInput,
+  { content, mode, replyTo }: SendMessageInput,
 ): Result<WaitingEntry, SendError> {
   if (deps.findAgent(agentId) === undefined) return err(CHAT_ERROR.agentNotFound);
+  if (replyTo) {
+    const source = deps.messages.findOfRequest(replyTo, 'agent');
+    if (source?.agentId !== agentId || source.kind !== 'routine')
+      return err(CHAT_ERROR.messageNotFound);
+    content =
+      source.text
+        .split(/\r?\n/)
+        .map((line) => '> ' + line)
+        .join('\n') +
+      '\n\n' +
+      content;
+  }
   const entry = deps.queue.enqueue({ agentId, kind: 'message', content });
   if (!entry.ok) return entry;
   const { requestId, createdAt } = entry.value;

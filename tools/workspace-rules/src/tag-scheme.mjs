@@ -40,7 +40,7 @@ export const DOMAIN_DEPENDENCIES = {
   runtime: ['agents', 'queue'],
   settings: ['runtime', 'push'],
   search: ['chat', 'subagents'],
-  'agent-api': ['agents', 'audit', 'chat', 'queue', 'runtime', 'vault'],
+  'agent-api': ['agents', 'audit', 'chat', 'queue', 'routines', 'runtime', 'vault'],
 };
 
 /** Scopes of libraries that belong to no domain; every domain may use them. */

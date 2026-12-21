@@ -85,6 +85,8 @@ export const de = {
     title: 'Der Container ist ausgefallen',
     output: 'Ausgabe des Setups',
   },
+  reply: 'Antworten',
+  cancelQuote: 'Zitat entfernen',
   retry: 'Erneut versuchen',
   dismiss: 'Schließen',
   tools: {

@@ -46,7 +46,7 @@ function runFields(turn: ActiveTurn, outcome: TurnOutcome, end: RunEnd): Message
     ...status,
     ...toolsOf(end.answer),
     chatSessionId: outcome.chatSessionId,
-    kind: turn.entry.kind,
+    kind: turn.entry.feedbackSession?.startsWith('routine:') ? 'routine' : turn.entry.kind,
     text: text ?? '',
     taubeSessionId: outcome.sessionId ?? null,
     turnNumber: end.record?.turnNumber ?? end.answer.turn ?? null,
@@ -63,7 +63,7 @@ export function answerFields(turn: ActiveTurn, outcome: TurnOutcome): MessageFie
   return {
     ...status,
     chatSessionId: outcome.chatSessionId,
-    kind: turn.entry.kind,
+    kind: turn.entry.feedbackSession?.startsWith('routine:') ? 'routine' : turn.entry.kind,
     text: '',
     taubeSessionId: null,
     turnNumber: null,
