@@ -6,6 +6,8 @@ const { server = {}, launcher = {}, agent = {} } = compose.services;
 const DOCKER_SOCKET = '/var/run/docker.sock';
 const SECRETS_ON_HOST = '/etc/taube-bot/secrets/';
 const RUNNING = { server, launcher };
+/** Agents run as root and leave 0600 files in 0700 folders (spec §1.1: the server reads and writes them). */
+const SERVER_CAPABILITIES = ['DAC_OVERRIDE', 'DAC_READ_SEARCH', 'FOWNER'];
 
 const env = (service: ComposeService, name: string) => service.environment?.[name];
 const subnetOf = (network: string) => compose.networks[network]?.ipam?.config?.[0]?.subnet;
@@ -67,12 +69,23 @@ describe('docker-compose.yml: rights (§1.1, §8.5)', () => {
     }
   });
 
-  it('§8.5: adds no capability and forbids new privileges', () => {
+  it('§8.5: drops every capability and forbids new privileges', () => {
     for (const service of Object.values(RUNNING)) {
-      expect(service.cap_add).toBeUndefined();
       expect(service.cap_drop).toEqual(['ALL']);
       expect(service.security_opt).toContain('no-new-privileges:true');
     }
+  });
+
+  it('§1.1: gives back only the server the file capabilities it needs for root-owned agent files', () => {
+    expect([...(server.cap_add ?? [])].sort()).toEqual(SERVER_CAPABILITIES);
+  });
+
+  it('§8.5: adds no capability to any other service', () => {
+    const withCapabilities = Object.entries(compose.services)
+      .filter(([name, service]) => name !== 'server' && service.cap_add !== undefined)
+      .map(([name]) => name);
+
+    expect(withCapabilities).toEqual([]);
   });
 
   it('§1.1: runs the server as a non-root user', () => {
