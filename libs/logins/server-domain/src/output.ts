@@ -18,6 +18,8 @@ function displayLine(line: string) {
 }
 const TOKEN = /(?:^|\s)(sk-ant-oat\d{2}-[a-zA-Z0-9_-]{32,512})(?=\s|$)/;
 const clean = (input: string) => stripVTControlCharacters(input).replaceAll('\r', '');
+// The TUI may move the cursor instead of printing spaces between words.
+export const loginRejected = (output: string) => /OAuth\s*Error:/i.test(clean(output));
 export const tokenFrom = (output: string) => clean(output).match(TOKEN)?.[1];
 
 /** Only completed lines enter the fallback. Opaque values and terminal controls stay private. */

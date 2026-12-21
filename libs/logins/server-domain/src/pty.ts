@@ -3,7 +3,7 @@ import type { LoginRecords } from '@taube-bot/logins/server-data';
 import type { ExecSession } from '@taube-bot/platform/launcher-client';
 import { loginContainerName } from '@taube-bot/platform/launcher-contracts';
 import { getSystemTimeZone } from '@taube-bot/shared/util';
-import { loginPrompt, tokenFrom } from './output';
+import { loginPrompt, loginRejected, tokenFrom } from './output';
 import type { LoginLauncher, LoginOptions } from './ports';
 import { probe } from './probe';
 
@@ -54,6 +54,7 @@ async function transcript(attempt: Attempt, terminal: ExecSession) {
     if (frame.type === 'exit') return frame.exitCode === 0 ? text : undefined;
     text += frame.data;
     if (text.length > MAX_OUTPUT) return;
+    if (attempt.submitted && loginRejected(text)) return;
     if (!attempt.submitted) Object.assign(attempt.session, loginPrompt(attempt.backend, text));
   }
   return undefined;
@@ -138,7 +139,9 @@ async function sendCode(attempt: Attempt, code: string) {
   attempt.submitted = true;
   attempt.session.acceptsCode = false;
   attempt.session.output = '';
-  const sent = await attempt.terminal.input(code + '\r');
+  // The CLI treats a multi-character write as a paste, swallowing a trailing Enter.
+  // Frame the validated code as a bracketed paste and send Enter outside it.
+  const sent = await attempt.terminal.input(`\x1b[200~${code}\x1b[201~\r`);
   if (!sent.ok) stop(attempt, 'failed');
   return sent.ok;
 }
