@@ -19,6 +19,12 @@ export const WAIT_ATTEMPTS = 3;
 /** Pause between two of those attempts. */
 export const WAIT_RETRY_DELAY_MS = 5000;
 
+/**
+ * The restart reconcile looks for a run by its request ID this often, this far apart (about
+ * 30 s): a dispatch of the old process may register only after the first `sessions list`.
+ */
+export const REQUEST_LOOKUP = { attempts: 7, delayMs: 5000 } as const;
+
 /** Times a broken delta stream is opened again; each opens with a full snapshot. */
 export const STREAM_RESTARTS = 3;
 

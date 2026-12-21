@@ -1,5 +1,5 @@
 import { openDatabase, runMigrations, type Database } from '@taube-bot/platform/db';
-import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
 import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import { AgentId, ok } from '@taube-bot/shared/contracts';
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import type { ChatAgent } from '../chat-dependencies';
 import { openChat } from '../open-chat';
 import { createFakeRuntime } from './fake-runtime';
-import { createFakeTaube, type FakeTaubeOptions } from './fake-taube';
+import { createFakeTaube, type FakeTaube, type FakeTaubeOptions } from './fake-taube';
 
 const MIGRATIONS = join(import.meta.dir, '../../../../../migrations');
 export const START = new Date('2026-12-21T09:00:00.000Z');
@@ -35,14 +35,17 @@ export interface ChatTestOptions {
   readonly containersAvailable?: boolean;
 }
 
-/** The chat on a migrated database with the real queue, a fake Taube and a fake runtime. */
-export function setupChat(options: ChatTestOptions = {}) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-chat-'));
-  const db = migratedDatabase(dataDir);
-  const clock = createManualClock(START);
+interface ChatParts {
+  readonly dataDir: string;
+  readonly db: Database;
+  readonly clock: ManualClock;
+  readonly fake: FakeTaube;
+}
+
+/** The chat on `parts` with the real queue and a fake runtime. */
+function openChatTest({ dataDir, db, clock, fake }: ChatParts, options: ChatTestOptions) {
   const logger = createLogger({ level: 'error', clock, write: () => undefined });
   const queue = openQueue({ db, clock });
-  const fake = createFakeTaube(options.taube);
   const runtime = createFakeRuntime(options.status ?? READY);
   const agents = new Map<AgentId, ChatAgent>([
     [
@@ -69,12 +72,31 @@ export function setupChat(options: ChatTestOptions = {}) {
   });
   runtime.connect(chat.onRuntimeEffect);
   return {
-    ...{ chat, queue, clock, fake, runtime, agents, published },
+    ...{ chat, queue, clock, fake, runtime, agents, published, dataDir, db },
     close() {
       db.$client.close();
       rmSync(dataDir, { recursive: true, force: true });
     },
   };
+}
+
+/** The chat on a migrated database with the real queue, a fake Taube and a fake runtime. */
+export function setupChat(options: ChatTestOptions = {}) {
+  const dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-chat-'));
+  const db = migratedDatabase(dataDir);
+  const fake = createFakeTaube(options.taube);
+  return openChatTest({ dataDir, db, clock: createManualClock(START), fake }, options);
+}
+
+/**
+ * The server restarts: the old process's Taube calls end without an answer, and a new chat
+ * opens on the same database with a clock that goes on from the old one. Taube's runs live
+ * on in the container (spec §2.4).
+ */
+export function restartChat(old: ChatTest, options: Omit<ChatTestOptions, 'taube'> = {}) {
+  old.fake.disconnect();
+  const clock = createManualClock(old.clock.now());
+  return openChatTest({ dataDir: old.dataDir, db: old.db, clock, fake: old.fake }, options);
 }
 
 export type ChatTest = ReturnType<typeof setupChat>;

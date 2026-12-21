@@ -64,6 +64,13 @@
       "when": 1797831249447,
       "tag": "0008_deleted_agent_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797833235678,
+      "tag": "0009_settings",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideX } from '@ng-icons/lucide';
@@ -25,7 +25,14 @@ import { MAX_OPTIONS_WITHOUT_SEARCH } from './select-row.constants';
 export class SelectRow<T extends string> {
   readonly label = input.required<string>();
   readonly options = input.required<readonly SelectOption<T>[]>();
-  readonly value = model.required<T>();
+  /**
+   * The value the row shows. The row never changes it itself: a choice is only announced with
+   * `valueChange`, so a parent that refuses it (e.g. a failed save) keeps the old value on screen.
+   */
+  readonly value = input.required<T>();
+  readonly valueChange = output<T>();
+  /** Shows the value but opens no sheet, e.g. for settings that are read-only offline (E73). */
+  readonly disabled = input(false);
 
   protected readonly query = signal('');
   protected readonly currentLabel = computed(
@@ -37,7 +44,7 @@ export class SelectRow<T extends string> {
   protected readonly shownOptions = computed(() => filterOptions(this.options(), this.query()));
 
   protected choose(value: T): void {
-    this.value.set(value);
+    this.valueChange.emit(value);
   }
 
   protected search(event: Event): void {

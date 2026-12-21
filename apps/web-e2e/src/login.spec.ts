@@ -36,6 +36,8 @@ test('§11.4: a new setup token registers a passkey on a device that was locked 
   await page.getByRole('button', { name: 'Passkey anlegen' }).click();
 
   await expect(page).toHaveURL(/\/settings$/);
+  // The logins belong to the area "Server" of the settings.
+  await page.getByRole('tab', { name: 'Server' }).click();
   await expect(page.getByTestId('passkey-name')).toHaveText(['Pixel 7', 'Ersatzgerät']);
   // Leaves the owner with the one passkey the other tests expect. Removing the passkey this
   // device signed in with ends its session (spec §11.4).

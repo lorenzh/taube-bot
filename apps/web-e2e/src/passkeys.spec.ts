@@ -2,7 +2,7 @@ import { expect, test } from './support/signed-in';
 import { addAuthenticator, removeAuthenticator } from './support/webauthn';
 
 test('§11.4: the only passkey is recommended a partner and cannot be removed', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings?area=server');
 
   await expect(page.getByTestId('passkey')).toHaveCount(1);
   await expect(page.getByTestId('recommend-second')).toBeVisible();
@@ -14,7 +14,7 @@ test('§11.4: adds a second passkey, renames it and removes it again', async ({
   page,
   authenticator,
 }) => {
-  await page.goto('/settings');
+  await page.goto('/settings?area=server');
   // A second device: the first authenticator already holds a passkey for the app, so it cannot
   // register another one.
   await removeAuthenticator(authenticator);

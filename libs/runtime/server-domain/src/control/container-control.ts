@@ -16,6 +16,9 @@ import { removeContainer } from './delete-container';
 import { runEffects, type EffectEnv } from './effect-runner';
 import { createStartContexts, type StartContexts } from './start-contexts';
 import { createStartTracker } from './start-tracker';
+import { reconcileContainers, type ReconcileEnv } from './reconcile-containers';
+import { restoreAgents, type RestoredAgent } from './restore-agents';
+import { resumeAgent } from './resume-queue';
 import { createStopLedger } from './stop-ledger';
 
 /**
@@ -36,6 +39,14 @@ export interface ContainerControl {
   reevaluate(): void;
   /** Starts reading the launcher's container events (`die`, `oom`). */
   listen(): void;
+  /**
+   * The restart reconcile of the containers (spec §2.4 steps 1 and 5): once the launcher
+   * answers, sets each agent's state from its container, goes on with the queues and runs
+   * the idle timers from the stored activity. The stored states were put back when the
+   * control was created. Call it once, after `listen`; it settles early on `close`.
+   */
+  reconcile(): Promise<void>;
+  /** Stops listening and waiting, and cancels the idle and retry timers. */
   close(): void;
   /**
    * Hook for the agents domain's `onDelete`: drops the agent from the state machine without
@@ -85,6 +96,27 @@ function starterOf({ deps, contexts, outputs, ...parts }: StarterParts): Starter
   };
 }
 
+/** Spec §2.4 steps 1 and 5: states from the launcher, then the queues and idle timers. */
+async function reconcile(env: ReconcileEnv, restored: RestoredAgent[], signal: AbortSignal) {
+  const { effects, supervisor } = env;
+  const checked = await reconcileContainers(env, restored, signal);
+  if (checked === undefined) return;
+  const resume = (agentId: AgentId) => resumeAgent({ deps: effects.deps, supervisor }, agentId);
+  checked.unchanged.forEach(resume);
+  // A `working` agent that got an event meanwhile has a `runNextTurn` on its way already.
+  checked.unverified
+    .filter((agentId) => supervisor.status(agentId).state !== 'working')
+    .forEach(resume);
+  supervisor.reevaluate();
+}
+
+/** Saves a status change, then tells the port that follows the statuses (the chat). */
+function storeChange(deps: ControlDependencies, change: RuntimeChange): void {
+  const lastActivityAt = change.lastActivityAt?.toISOString() ?? null;
+  deps.repository.saveStatus(change.agentId, change.status, lastActivityAt);
+  deps.onStatusChange?.(change.agentId, change.status);
+}
+
 export function createContainerControl(deps: ControlDependencies): ContainerControl {
   const tracker = createStartTracker();
   const tokens = createContainerTokens(deps.repository);
@@ -92,9 +124,7 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
   const contexts = createStartContexts();
   const outputs = new Map<AgentId, readonly string[]>();
   const supervisor = supervise(deps, (change) => {
-    const lastActivityAt = change.lastActivityAt?.toISOString() ?? null;
-    deps.repository.saveStatus(change.agentId, change.status, lastActivityAt);
-    deps.onStatusChange?.(change.agentId, change.status);
+    storeChange(deps, change);
     runEffects(effectEnv, change.agentId, change.effects);
   });
   const starter = starterOf({ deps, tracker, stops, tokens, contexts, supervisor, outputs });
@@ -103,6 +133,8 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
     mutex: createAgentMutex(deps.clock),
   };
   const events = containerEvents({ deps, tracker, dispatch: supervisor.dispatch });
+  const restored = restoreAgents({ deps, tracker, stops, supervisor });
+  const closing = new AbortController();
   return {
     dispatch: supervisor.dispatch,
     status: supervisor.status,
@@ -111,7 +143,12 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
     verifyToken: tokens.verify,
     reevaluate: supervisor.reevaluate,
     listen: events.listen,
-    close: events.close,
+    reconcile: () => reconcile({ effects: effectEnv, supervisor }, restored, closing.signal),
+    close() {
+      closing.abort();
+      events.close();
+      supervisor.close();
+    },
     async onAgentDeleted(agentId) {
       supervisor.forget(agentId);
       outputs.delete(agentId);

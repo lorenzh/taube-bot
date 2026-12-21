@@ -17,6 +17,8 @@ test('§11.4: the first owner registers a passkey with the setup token', async (
   await page.getByRole('button', { name: 'Passkey anlegen' }).click();
 
   await expect(page).toHaveURL(/\/settings$/);
+  // The logins belong to the area "Server" of the settings.
+  await page.getByRole('tab', { name: 'Server' }).click();
   await expect(page.getByTestId('passkey-name')).toHaveText('Pixel 7');
   const [credential] = await exportCredentials(authenticator);
   expect(credential).toBeDefined();

@@ -4,7 +4,7 @@ import type { Database } from '@taube-bot/platform/db';
 import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { QueueService } from '@taube-bot/queue/server-domain';
-import { RuntimeSettings, type ContainerStatus } from '@taube-bot/runtime/contracts';
+import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import {
   DEFAULT_MAX_SESSIONS,
   openContainerControl,
@@ -12,12 +12,13 @@ import {
   type ForwardedEffect,
   type StartConfig,
 } from '@taube-bot/runtime/server-domain';
+import type { ServerSettingsService } from '@taube-bot/settings/server-domain';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { getSystemTimeZone } from '@taube-bot/shared/util';
 
 /** The container control as the server uses it; a stub stands in without a launcher. */
 export type ServerRuntime = ChatRuntime &
-  Pick<ContainerControl, 'isTurnRunning' | 'onAgentDeleted' | 'close'>;
+  Pick<ContainerControl, 'isTurnRunning' | 'onAgentDeleted' | 'close' | 'reconcile'>;
 
 export interface RuntimeStart {
   readonly db: Database;
@@ -26,16 +27,17 @@ export interface RuntimeStart {
   readonly launcher: LauncherClient | undefined;
   readonly agents: AgentsService;
   readonly queue: QueueService;
+  /** Idle time, `maxRunning` and memory come from here, and every change is re-evaluated. */
+  readonly settings: Pick<ServerSettingsService, 'current' | 'onChange'>;
   readonly clock: Clock;
   readonly logger: Logger;
+  /** The control to start; a spec swaps it for a fake. */
+  readonly openControl?: typeof openContainerControl;
   /** Turn effects go to the chat (spec §2.1). */
   onEffect(agentId: AgentId, effect: ForwardedEffect): void;
   /** The chat shows the container's state live (spec §11.1). */
   onStatusChange(agentId: AgentId, status: ContainerStatus): void;
 }
-
-/** Defaults until the settings domain stores them (spec §8.4). */
-export const RUNTIME_SETTINGS = RuntimeSettings.parse({});
 
 function startConfig(): StartConfig {
   return {
@@ -56,25 +58,37 @@ const stoppedRuntime: ServerRuntime = {
   isTurnRunning: () => false,
   onAgentDeleted: async () => undefined,
   close: () => undefined,
+  reconcile: async () => undefined,
 };
 
-/** Starts the container control and listens to the launcher's events (spec §2.1). */
-export function startRuntime({ launcher, agents, ...rest }: RuntimeStart): ServerRuntime {
+/**
+ * Starts the container control and listens to the launcher's events (spec §2.1). The control
+ * reads the server settings at every use, and a saved change makes it re-evaluate at once: a
+ * lowered idle time stops idle containers, a raised `maxRunning` lets waiting starts go.
+ */
+export function startRuntime({
+  launcher,
+  agents,
+  settings,
+  openControl = openContainerControl,
+  ...rest
+}: RuntimeStart): ServerRuntime {
   const { logger } = rest;
   // `main.ts` logged why there is no launcher; the chat state shows it to the user.
   if (launcher === undefined) return stoppedRuntime;
-  const control = openContainerControl({
+  const control = openControl({
     ...rest,
     launcher,
     findAgent: (agentId) => {
       const agent = agents.get(agentId);
       return agent.ok ? agent.value : undefined;
     },
-    settings: () => RUNTIME_SETTINGS,
+    settings: settings.current,
     startConfig,
     onInitReport: (agentId, report) =>
       logger.info('container init report', { agentId, taubeVersion: report.taubeVersion }),
   });
+  settings.onChange(() => control.reevaluate());
   control.listen();
   return control;
 }

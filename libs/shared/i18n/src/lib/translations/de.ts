@@ -6,28 +6,6 @@ export const de = {
     title: 'Taube Bot',
     settings: 'Einstellungen',
   },
-  settings: {
-    heading: 'Einstellungen',
-    device: {
-      heading: 'Dieses Gerät',
-      hint: 'Gespeichert nur auf diesem Gerät.',
-    },
-    server: {
-      heading: 'Server',
-      hint: 'Gilt für alle Geräte.',
-    },
-    theme: {
-      label: 'Design',
-      system: { label: 'System', description: 'Folgt der Einstellung dieses Geräts' },
-      light: { label: 'Hell', description: 'Immer helle Farben' },
-      dark: { label: 'Dunkel', description: 'Immer dunkle Farben' },
-    },
-    language: {
-      label: 'Sprache',
-      de: { label: 'Deutsch', description: 'Oberfläche auf Deutsch' },
-      en: { label: 'English', description: 'Oberfläche auf Englisch' },
-    },
-  },
   selectRow: {
     search: 'Suchen',
     close: 'Schließen',
@@ -52,6 +30,16 @@ export const de = {
       'already-registered': 'Dieses Gerät hat schon einen Passkey für Taube Bot.',
       network: 'Der Server antwortet nicht.',
       'rate-limited': 'Zu viele Versuche. Bitte warte kurz.',
+      failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
+    },
+    // Server settings of the settings page (spec §11.3).
+    settings: {
+      'host-unavailable':
+        'Der Arbeitsspeicher des Hosts ist gerade nicht bekannt. Anzahl und Speicher der Container lassen sich erst ändern, wenn der Launcher antwortet.',
+      'save-failed': 'Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.',
+    },
+    'settings-client': {
+      network: 'Der Server antwortet nicht.',
       failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
     },
     // Failures of the chat requests that have no code of the server (spec §11.1).

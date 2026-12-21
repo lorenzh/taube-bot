@@ -66,9 +66,17 @@ function createCodexAgent(agents: ReturnType<typeof openAgents>, name: string): 
   return created.value.id;
 }
 
-export function createControlTest(launcher: LauncherClient, clock: ManualClock): ControlTest {
-  const dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-control-'));
-  const db = openTestDatabase(dataDir);
+interface StoredParts {
+  readonly dataDir: string;
+  readonly db: Database;
+}
+
+/** A control on the database and folders of `stored`: a new server process on old data. */
+function openControlTest(
+  launcher: LauncherClient,
+  clock: ManualClock,
+  { dataDir, db }: StoredParts,
+): ControlTest {
   const logger = createLogger({ level: 'error', clock, write: () => undefined });
   const settings = { maxRunning: 2, idleMinutes: 20 };
   const forwardedEffects: ControlTest['forwardedEffects'] = [];
@@ -103,6 +111,24 @@ export function createControlTest(launcher: LauncherClient, clock: ManualClock):
     },
     createAgent: (name) => createCodexAgent(agents, name),
   };
+}
+
+export function createControlTest(launcher: LauncherClient, clock: ManualClock): ControlTest {
+  const dataDir = mkdtempSync(join(tmpdir(), 'taube-bot-control-'));
+  return openControlTest(launcher, clock, { dataDir, db: openTestDatabase(dataDir) });
+}
+
+/**
+ * The server restarts: the old control ends without stopping anything, and a new one opens
+ * on the same database; the containers keep running behind the launcher (spec §2.4).
+ */
+export function restartControlTest(
+  old: ControlTest,
+  launcher: LauncherClient,
+  clock: ManualClock,
+): ControlTest {
+  old.control.close();
+  return openControlTest(launcher, clock, old);
 }
 
 export function removeControlTest({ control, db, dataDir }: ControlTest): void {

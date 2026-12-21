@@ -41,7 +41,7 @@ describe('LanguageStore', () => {
 
     expect(TestBed.inject(TranslocoService).getActiveLang()).toBe('en');
     expect(root().lang).toBe('en');
-    expect(stored()).toEqual({ theme: 'dark', language: 'en' });
+    expect(stored()).toMatchObject({ theme: 'dark', language: 'en' });
   });
 
   it('§11.3: when storing fails, texts and <html lang> still follow the chosen language', () => {

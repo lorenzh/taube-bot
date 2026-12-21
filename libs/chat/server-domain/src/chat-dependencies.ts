@@ -25,10 +25,15 @@ export interface ChatRuntime {
   setupOutput(agentId: AgentId): readonly string[];
 }
 
-/** The Taube calls of a main-agent turn (spec §10.2). */
+/** The Taube calls of a main-agent turn and of the restart reconcile (spec §2.4, §10.2). */
 export type ChatTaube = Pick<
   TaubeClient,
-  'dispatchNew' | 'dispatchFollowUp' | 'watchDeltas' | 'waitForSession' | 'stopSession'
+  | 'dispatchNew'
+  | 'dispatchFollowUp'
+  | 'watchDeltas'
+  | 'waitForSession'
+  | 'stopSession'
+  | 'listSessions'
 >;
 
 /**

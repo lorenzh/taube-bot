@@ -9,6 +9,7 @@ import {
   START,
   startIdOf,
   startWorking,
+  stored,
   SUB_A,
 } from './supervisor-test-setup';
 
@@ -137,7 +138,7 @@ describe('restart and removal', () => {
     const context = setup();
     const status = { state: 'ready', startId: 3, subagents: [], vaultRuns: 0 } as const;
 
-    context.supervisor.restore(MIRA, status, new Date(START.getTime() - 15 * MINUTE));
+    context.supervisor.restore(MIRA, stored(status, new Date(START.getTime() - 15 * MINUTE)));
     context.supervisor.reevaluate();
     context.clock.advance(5 * MINUTE - 1);
     expect(context.supervisor.status(MIRA).state).toBe('ready');
@@ -157,9 +158,9 @@ describe('restart and removal', () => {
     const ready = { state: 'ready', startId: 2, subagents: [], vaultRuns: 0 } as const;
     const working = { state: 'working', startId: 4, subagents: [], vaultRuns: 0 } as const;
 
-    context.supervisor.restore(OTTO, waiting, START);
-    context.supervisor.restore(MIRA, ready, new Date(START.getTime() - 30 * MINUTE));
-    context.supervisor.restore(LENA, working, START);
+    context.supervisor.restore(OTTO, stored(waiting, START));
+    context.supervisor.restore(MIRA, stored(ready, new Date(START.getTime() - 30 * MINUTE)));
+    context.supervisor.restore(LENA, stored(working, START));
     expect(context.changes).toEqual([]);
 
     context.supervisor.reevaluate();
@@ -176,7 +177,7 @@ describe('restart and removal', () => {
     const context = setup();
     const status = { state: 'ready', startId: 3, subagents: [], vaultRuns: 0 } as const;
 
-    context.supervisor.restore(MIRA, status, null);
+    context.supervisor.restore(MIRA, stored(status, null));
     context.supervisor.reevaluate();
     context.clock.advance(20 * MINUTE - 1);
     expect(context.supervisor.status(MIRA).state).toBe('ready');
@@ -187,21 +188,28 @@ describe('restart and removal', () => {
 
   it('§2.4: a restart after restore gets a start ID of its own', () => {
     const context = setup();
-    context.supervisor.restore(MIRA, { state: 'stopped' }, null);
+    context.supervisor.restore(MIRA, stored({ state: 'stopped' }, null));
     context.supervisor.restore(
       OTTO,
-      { state: 'error', cause: 'memory', during: 'run', nextAttempt: null },
-      null,
+      stored({ state: 'error', cause: 'memory', during: 'run', nextAttempt: null }, null),
     );
     context.supervisor.restore(
       LENA,
-      { state: 'ready', startId: 9, subagents: [], vaultRuns: 0 },
-      START,
+      stored({ state: 'ready', startId: 9, subagents: [], vaultRuns: 0 }, START),
     );
 
     context.supervisor.dispatch(MIRA, { type: 'entryQueued', kind: 'message' });
 
     expect(startIdOf(context.supervisor, MIRA)).toBeGreaterThan(9);
+  });
+
+  it('§2.4: the stored start ID of a stopped container is never handed out again', () => {
+    const context = setup();
+    context.supervisor.restore(MIRA, { ...stored({ state: 'stopped' }, null), lastStartId: 12 });
+
+    context.supervisor.dispatch(MIRA, { type: 'entryQueued', kind: 'message' });
+
+    expect(startIdOf(context.supervisor, MIRA)).toBe(13);
   });
 
   it('§9.1: a deleted agent that waited for a slot neither gets one nor evicts another', () => {

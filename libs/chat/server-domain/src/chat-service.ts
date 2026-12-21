@@ -14,6 +14,7 @@ import { err, ok, type AgentId, type RequestId, type Result } from '@taube-bot/s
 import type { ChatAgent, ChatDependencies } from './chat-dependencies';
 import { chatPage } from './chat-page';
 import { checkedPublish } from './checked-publish';
+import { reconcileSent } from './chat-reconcile';
 import { chatState } from './chat-state';
 import { toChatContainer } from './container-view';
 import { discardEntry, sendMessage, type DiscardError, type SendError } from './send-message';
@@ -53,6 +54,13 @@ export interface ChatService {
    */
   runsOfEntry(requestId: RequestId): ChatRunRow[];
   /**
+   * The restart reconcile of the chat (spec §2.4 step 3): once `containers` settled (the
+   * container control's reconcile), every `sent` entry gets its turn back: a run Taube has is
+   * followed and its answer stored once, a run whose container is gone shows "abgebrochen".
+   * Until then no new turn is claimed. Call it once, right after the server built the chat.
+   */
+  reconcile(containers: Promise<void>): Promise<void>;
+  /**
    * Hook for the agents domain's `onDelete`, registered first: from now on the chat takes no
    * message of the agent and runs no turn, so no container starts while the control removes
    * it; the running turn is aborted and the sessions close. The mark stays: an agent ID is
@@ -74,7 +82,10 @@ function requestAbort(control: TurnControl, agentId: AgentId, reason: 'user' | '
 
 function onEffect(control: TurnControl, agentId: AgentId, effect: ChatEffect) {
   if (effect.type === 'runNextTurn') {
-    void control.turns.schedule(agentId, () => runNext(control, agentId));
+    void control.turns.schedule(agentId, async () => {
+      await control.reconciled.promise;
+      await runNext(control, agentId);
+    });
     return;
   }
   const turn = control.turns.active(agentId);
@@ -113,6 +124,27 @@ function agentAction(deps: ChatDependencies, agentId: AgentId, act: () => void) 
   return ok(undefined);
 }
 
+/** "Neue Session": the agent's open sessions close; the next turn starts a new one. */
+function closeSessions(deps: ChatDependencies, agentId: AgentId): undefined {
+  deps.sessions.closeSessions(agentId, deps.clock.now().toISOString());
+  return undefined;
+}
+
+/**
+ * Recovers the `sent` entries once the container reconcile settled, also when it failed: a
+ * failure is logged, and the entries are recovered all the same, so none stays `sent`.
+ */
+function reconcile(control: TurnControl, containers: Promise<void>): Promise<void> {
+  const { logger } = control.deps;
+  control.reconciled.promise = containers
+    .catch((error: unknown) =>
+      logger.error('the container reconcile failed', { cause: String(error) }),
+    )
+    .then(() => reconcileSent(control))
+    .catch((error: unknown) => logger.error('the chat reconcile failed', { cause: String(error) }));
+  return control.reconciled.promise;
+}
+
 export function createChatService(ports: ChatDependencies): ChatService {
   const deps = { ...ports, publish: checkedPublish(ports.publish, ports.logger) };
   const turns = createTurnRegistry((agentId, error) =>
@@ -123,6 +155,7 @@ export function createChatService(ports: ChatDependencies): ChatService {
     turns,
     deleting: new Set(),
     requestAbort: (agentId, reason) => requestAbort(control, agentId, reason),
+    reconciled: { promise: Promise.resolve() },
   };
   return {
     send: (agentId, input) =>
@@ -132,10 +165,7 @@ export function createChatService(ports: ChatDependencies): ChatService {
     discard: (agentId, requestId) => discardEntry(deps, agentId, requestId),
     stop: (agentId) =>
       requestAbort(control, agentId, 'user') ? ok(undefined) : err(CHAT_ERROR.noTurnRunning),
-    startNewSession: (agentId) =>
-      agentAction(deps, agentId, () =>
-        deps.sessions.closeSessions(agentId, deps.clock.now().toISOString()),
-      ),
+    startNewSession: (agentId) => agentAction(deps, agentId, () => closeSessions(deps, agentId)),
     // A start while the agent is deleted would race the removal of its container.
     retry: (agentId) =>
       control.deleting.has(agentId)
@@ -150,6 +180,7 @@ export function createChatService(ports: ChatDependencies): ChatService {
     state: (agentId) => withAgent(deps, agentId, (agent) => chatState(deps, turns, agent)),
     onRuntimeEffect: (agentId, effect) => onEffect(control, agentId, effect),
     runsOfEntry: (requestId) => deps.sessions.runsOfEntry(requestId),
+    reconcile: (containers) => reconcile(control, containers),
     onAgentDeleted: (agentId) => onAgentDeleted(control, agentId),
   };
 }

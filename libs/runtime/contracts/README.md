@@ -13,6 +13,7 @@ Types and rules of the container runtime (spec §2.1, §2.2, §8.4): the status 
 - `agentBudgetMib`, `checkMemoryBudget`, `largestMemoryPerContainerMib`: the memory budget (host RAM minus 2 GiB).
 - Constants: `CONTAINER_STATES`, `START_PHASES`, `FAILURE_CAUSES`, `TURN_ABORT_REASONS`, `START_RETRY_DELAYS_MS` (30 s, 2 min), `DEFAULT_MAX_RUNNING`, `MEMORY_PER_CONTAINER_MIB`, …
 - `RUNTIME_ERROR`, `RuntimeErrorCode`: error catalog.
+- Entry `@taube-bot/runtime/contracts/settings`: only the settings, the memory budget, their constants and the error catalog, for lazy pages of the app. Without it the status schema (`z.discriminatedUnion`) would stay in the initial bundle.
 
 ## Tests
 

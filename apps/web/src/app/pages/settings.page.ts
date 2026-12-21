@@ -1,32 +1,58 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
+import { TranslocoPipe, translateSignal } from '@jsverse/transloco';
 import { DeviceSettings, PasskeySettings } from '@taube-bot/auth/web-feature/settings';
-import { LanguageStore, type Theme, THEMES, ThemeStore } from '@taube-bot/settings/web-data-access';
-import { type Language, LANGUAGES } from '@taube-bot/shared/contracts';
-import { translateOptions } from '@taube-bot/shared/i18n';
-import { SelectRow } from '@taube-bot/shared/ui';
+import { AreaTabs, type SettingsArea } from '@taube-bot/settings/web-ui';
+import {
+  provideSettingsTexts,
+  ServerSettings,
+  ThisDeviceSettings,
+} from '@taube-bot/settings/web-feature';
 
-/** Settings with the areas "This device" and "Server" (§11.3). Placeholder until T83. */
+type AreaId = 'device' | 'server';
+
+const AREA_IDS: readonly AreaId[] = ['device', 'server'];
+
+/**
+ * Settings with the areas "This device" and "Server" (spec §11.3, E73, E75). The area is the
+ * query parameter `area`, so a link opens one and the back button leaves it; anything else shows
+ * "This device". The account sections (logins and devices) apply to all devices and sit under
+ * "Server".
+ */
 @Component({
   selector: 'ta-settings-page',
-  imports: [SelectRow, TranslocoPipe, PasskeySettings, DeviceSettings],
+  imports: [
+    AreaTabs,
+    DeviceSettings,
+    PasskeySettings,
+    ServerSettings,
+    ThisDeviceSettings,
+    TranslocoPipe,
+  ],
+  providers: [provideSettingsTexts()],
   templateUrl: './settings.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SettingsPage {
-  private readonly themeStore = inject(ThemeStore);
-  private readonly languageStore = inject(LanguageStore);
+  private readonly router = inject(Router);
 
-  protected readonly themeOptions = translateOptions('settings.theme', THEMES);
-  protected readonly theme = this.themeStore.theme;
-  protected readonly languageOptions = translateOptions('settings.language', LANGUAGES);
-  protected readonly language = this.languageStore.language;
+  /** The query parameter `area`, bound by the router. */
+  readonly area = input<string | undefined>();
 
-  protected setTheme(theme: Theme): void {
-    this.themeStore.setTheme(theme);
-  }
+  protected readonly active = computed<AreaId>(() => {
+    const requested = this.area();
+    return AREA_IDS.find((id) => id === requested) ?? 'device';
+  });
+  private readonly areaTexts = translateSignal(['areas.device', 'areas.server']); // relative to the scope, unlike the pipe
+  protected readonly areas = computed<readonly SettingsArea<AreaId>[]>(() => {
+    const [device = '', server = ''] = this.areaTexts();
+    return [
+      { id: 'device', label: device },
+      { id: 'server', label: server },
+    ];
+  });
 
-  protected setLanguage(language: Language): void {
-    this.languageStore.setLanguage(language);
+  protected select(area: AreaId): void {
+    void this.router.navigate([], { queryParams: { area }, replaceUrl: true });
   }
 }
