@@ -55,6 +55,24 @@ describe('PasskeyList', () => {
     expect(within(1, 'passkey-name')?.textContent).toContain('Laptop');
   });
 
+  it('§11.4: a new name over the limit shows a hint and cannot be saved', async () => {
+    const { fixture, within } = await render();
+
+    within(1, 'rename')?.click();
+    await fixture.whenStable();
+    const input = within<HTMLInputElement>(1, 'rename-input');
+    if (input) {
+      input.value = 'n'.repeat(65);
+      input.dispatchEvent(new Event('input'));
+    }
+    await fixture.whenStable();
+    within<HTMLButtonElement>(1, 'save-name')?.click();
+
+    expect(within(1, 'name-too-long')?.textContent).toContain('auth.limits.nameTooLong');
+    expect(within<HTMLButtonElement>(1, 'save-name')?.disabled).toBe(true);
+    expect(fixture.componentInstance.renames).toEqual([]);
+  });
+
   it('§11.4: removing a passkey asks first and removes only after the confirmation', async () => {
     const { fixture, within } = await render();
 

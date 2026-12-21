@@ -9,7 +9,8 @@ from the keys `auth.*` that `auth-web-feature` registers as a Transloco scope.
 - `SetupForm`: setup token and passkey name (also used for a recovery token).
 - `PasskeyAdd`, `PasskeyList`: add, rename and remove passkeys; the last one has no remove button.
 - `DeviceList`: signed-in devices with "Abmelden" and "Alle abmelden".
-- Name and token inputs have a length limit; longer input is refused, not cut.
+- Name and token inputs have a length limit; longer input is refused with a hint, not cut
+  (no `maxlength`, which would cut a paste silently).
 
 ## Public API
 

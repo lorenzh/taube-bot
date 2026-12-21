@@ -73,7 +73,11 @@ describe('SetupForm', () => {
     submit?.click();
 
     expect(submit?.disabled).toBe(true);
-    expect(name.getAttribute('maxlength')).toBe('64');
+    const hint = (id: string) =>
+      element.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.textContent;
+    expect(hint('name-too-long')).toContain('auth.limits.nameTooLong');
+    expect(hint('token-too-long')).toBeUndefined();
+    expect(name.hasAttribute('maxlength')).toBe(false);
     expect(fixture.componentInstance.submissions).toEqual([]);
   });
 });

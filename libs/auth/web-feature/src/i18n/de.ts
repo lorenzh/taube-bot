@@ -33,6 +33,10 @@ export const de = {
       submit: 'Passkey hinzufügen',
     },
   },
+  limits: {
+    nameTooLong: 'Der Name darf höchstens {{max}} Zeichen haben.',
+    tokenTooLong: 'Der Token darf höchstens {{max}} Zeichen haben.',
+  },
   devices: {
     heading: 'Geräte',
     hint: 'Diese Geräte sind angemeldet. Eine Anmeldung endet nach 30 Tagen ohne Nutzung.',

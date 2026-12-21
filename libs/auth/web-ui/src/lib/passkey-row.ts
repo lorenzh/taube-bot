@@ -28,11 +28,12 @@ export class PasskeyRow {
   protected readonly nameMax = PASSKEY_NAME_MAX_LENGTH;
   protected readonly mode = signal<RowMode>('view');
   protected readonly draft = signal('');
+  protected readonly nameTooLong = computed(() => this.draft().length > PASSKEY_NAME_MAX_LENGTH);
   protected readonly canSave = computed(
     () =>
       !this.busy() &&
       this.draft().trim() !== '' &&
-      this.draft().length <= PASSKEY_NAME_MAX_LENGTH &&
+      !this.nameTooLong() &&
       this.draft().trim() !== this.passkey().name,
   );
 

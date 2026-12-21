@@ -7,10 +7,14 @@
       name="new-passkey-name"
       autocomplete="off"
       data-testid="new-passkey-name"
-      [attr.maxlength]="nameMax"
       [value]="name()"
       (input)="setName($event)"
     />
+    @if (nameTooLong()) {
+    <p class="text-destructive text-sm" data-testid="name-too-long">
+      {{ 'auth.limits.nameTooLong' | transloco: { max: nameMax } }}
+    </p>
+    }
   </label>
   <button type="submit" hlmBtn class="h-11" data-testid="add-passkey" [disabled]="!canAdd()">
     {{ 'auth.passkeys.add.submit' | transloco }}

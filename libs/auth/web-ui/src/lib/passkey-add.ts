@@ -17,9 +17,9 @@ export class PasskeyAdd {
 
   protected readonly nameMax = PASSKEY_NAME_MAX_LENGTH;
   protected readonly name = signal('');
+  protected readonly nameTooLong = computed(() => this.name().length > PASSKEY_NAME_MAX_LENGTH);
   protected readonly canAdd = computed(
-    () =>
-      !this.busy() && this.name().trim() !== '' && this.name().length <= PASSKEY_NAME_MAX_LENGTH,
+    () => !this.busy() && this.name().trim() !== '' && !this.nameTooLong(),
   );
 
   protected setName(event: Event): void {

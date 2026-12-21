@@ -34,13 +34,15 @@ export class SetupForm {
   protected readonly nameMax = PASSKEY_NAME_MAX_LENGTH;
   protected readonly tokenValue = this.token.asReadonly();
   protected readonly name = computed(() => this.typedName() ?? this.defaultName());
+  protected readonly tokenTooLong = computed(() => this.token().length > SETUP_TOKEN_MAX_LENGTH);
+  protected readonly nameTooLong = computed(() => this.name().length > PASSKEY_NAME_MAX_LENGTH);
   protected readonly canSubmit = computed(
     () =>
       !this.busy() &&
       this.token().trim() !== '' &&
-      this.token().length <= SETUP_TOKEN_MAX_LENGTH &&
+      !this.tokenTooLong() &&
       this.name().trim() !== '' &&
-      this.name().length <= PASSKEY_NAME_MAX_LENGTH,
+      !this.nameTooLong(),
   );
 
   protected setToken(event: Event): void {

@@ -56,6 +56,34 @@ test('§11.4: a setup token that is not valid registers nothing', async ({ page 
   await expect(page).toHaveURL(/\/setup$/);
 });
 
+test('§11.4: a pasted name or token over the limit is refused with a hint, not cut', async ({
+  page,
+}) => {
+  await page.goto('/setup');
+  const token = page.getByLabel('Einrichtungs-Token');
+  const name = page.getByLabel('Name des Passkeys');
+  const submit = page.getByRole('button', { name: 'Passkey anlegen' });
+
+  // `insertText` is a real paste-like insert; Chrome cuts it at a `maxlength`.
+  await token.focus();
+  await page.keyboard.insertText('t'.repeat(129));
+  await name.fill('');
+  await name.focus();
+  await page.keyboard.insertText('n'.repeat(65));
+
+  await expect(token).toHaveValue('t'.repeat(129));
+  await expect(name).toHaveValue('n'.repeat(65));
+  await expect(page.getByTestId('token-too-long')).toContainText('128');
+  await expect(page.getByTestId('name-too-long')).toContainText('64');
+  await expect(submit).toBeDisabled();
+
+  await token.fill('token-1');
+  await name.fill('Handy');
+  await expect(page.getByTestId('token-too-long')).toBeHidden();
+  await expect(page.getByTestId('name-too-long')).toBeHidden();
+  await expect(submit).toBeEnabled();
+});
+
 test('§11.4: without PIN or fingerprint the passkey does not sign in', async ({
   page,
   authenticator,

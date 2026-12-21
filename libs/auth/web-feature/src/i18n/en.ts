@@ -35,6 +35,10 @@ export const en: Messages<typeof de> = {
       submit: 'Add passkey',
     },
   },
+  limits: {
+    nameTooLong: 'The name can have at most {{max}} characters.',
+    tokenTooLong: 'The token can have at most {{max}} characters.',
+  },
   devices: {
     heading: 'Devices',
     hint: 'These devices are signed in. A sign-in ends after 30 days without use.',
