@@ -50,6 +50,8 @@ type Started = ReturnType<typeof startAgentApi>;
 /** Runs `ta` as the agent's container does: its token file, the server address. */
 async function ta({ t, url, folder }: Started, agent: AgentId, ...args: string[]) {
   const tokenFile = join(folder, `token-${agent}`);
+  // The file is read-only, as in the container, so a second call replaces it.
+  rmSync(tokenFile, { force: true });
   writeFileSync(tokenFile, `${t.tokenOf(agent)}\n`, { mode: 0o400 });
   const process = Bun.spawn(['bun', TA_MAIN, ...args], {
     env: { PATH: Bun.env['PATH'] ?? '', TAUBE_BOT_API: url, TAUBE_BOT_TOKEN_FILE: tokenFile },
