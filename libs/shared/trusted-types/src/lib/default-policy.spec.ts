@@ -31,6 +31,18 @@ describe('installDefaultPolicy', () => {
     expect(() => worker(`blob:${ORIGIN}/123`)).toThrow(TypeError);
   });
 
+  it('§11.6: only the app service worker can register', () => {
+    const register = (url: string) =>
+      install()[0]?.rules.createScriptURL?.(
+        url,
+        'TrustedScriptURL',
+        'ServiceWorkerContainer register',
+      );
+    expect(register('/ngsw-worker.js')).toBe('/ngsw-worker.js');
+    expect(() => register('/other.js')).toThrow(TypeError);
+    expect(() => register('https://other.example/ngsw-worker.js')).toThrow(TypeError);
+  });
+
   it('§10.4: rejects same-origin script assignments outside the worker constructor', () => {
     const rules = install()[0]?.rules;
     expect(() =>

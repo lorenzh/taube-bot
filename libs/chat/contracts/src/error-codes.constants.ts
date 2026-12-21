@@ -10,6 +10,7 @@ export const CHAT_ERROR = {
   /** "Stopp" while no turn of the main agent runs. */
   noTurnRunning: 'chat.no-turn-running',
   /** Taube or the launcher refused the dispatch of the turn. */
+  loginExpired: 'chat.login-expired',
   dispatchFailed: 'chat.dispatch-failed',
   /**
    * The dispatch failed in a way that leaves open whether Taube started the run (receipt

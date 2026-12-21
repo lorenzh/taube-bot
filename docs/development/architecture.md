@@ -302,6 +302,12 @@ One user, passkeys only (spec §11.4), through Better Auth with its passkey plug
 - **Security log:** login, failed login, failed registration, passkey added or removed, setup token issued. Separate from the audit (spec §6). It keeps 90 days and at most 10,000 rows; each new entry deletes older ones, oldest first. 90 days cover a quarter of looking back after a suspected break-in; the row cap bounds what anonymous failed attempts can write.
 - **Auth secret:** the key that signs the session cookies (`auth_secret`) is generated at first start and lives in the database. Whoever has a copy of the database, a backup included, can forge session cookies: backups must be kept as secret as the database itself.
 
+## Push
+
+A signed-in Chrome device uses Angular SwPush in the production build. The Angular service worker caches shell assets only. Navigation to `/api` and `/ws` is excluded. A subscription includes its topics and format preferences. Settings warns when no device accepts approval requests. Both ordinary completions and feedback completions use the agent topic. Routine, proposal and operations integrations call the application notification port.
+
+The push domain stores VAPID keys and up to 64 subscriptions in the server database. Protect backups accordingly. The client never receives the private key or another subscription. Delivery uses encrypted Web Push to Chrome FCM endpoints only, without redirects. A failed delivery is logged without its endpoint, error details or message. Up to 64 requests run at once with a ten-second timeout. Delivery is best effort and excess requests are dropped. A 404 or 410 removes just that subscription revision.
+
 ## Audit
 
 The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the server database. Agents cannot reach it; the user reads it in the app.
@@ -332,7 +338,7 @@ Two kinds (spec §11.3), each with its own place to store and its own screen are
 - **Token:** every route needs `Authorization: Bearer <token>`. A header over 128 characters or with characters outside base64url is refused before it is looked up; the control's `verifyToken` finds the agent by the token's SHA-256. A stopped, deleted or recreated container has no valid token, and without the launcher no token exists at all, so every call is `401 agent-api.unauthorized`.
 - **Rules per route:** a body cap (8 KiB for `notify`, 256 KiB for the vault, 1 KiB where no body is used yet; over it is `413` before reading), strict Zod schemas for body, query and path parameters, `Cache-Control: no-store`, errors as `{"error", "code"}`. No route returns a vault value. `POST /vault-run` (512 KiB body) answers `application/x-ndjson` frames of masked output; its refusals before the start are `{"error", "code"}` with an error status.
 - **Taube only:** `ta agents …`, `ta global …` and `ta chat history` call `requireTaube` first, so another agent gets `agent-api.forbidden` before its input is read. `ta chat history` cuts each text at 4,000 characters and marks it `truncated`; the proposal commands answer Taube `agent-api.not-available` until the proposals of spec §4.3 exist.
-- **`ta notify`:** at most 30 per agent and hour in a sliding window; a refused call is not counted; sub-agents share their main agent's count. The push domain does not exist yet: the server logs the notification without its text (`startAgentApi`).
+- **`ta notify`:** at most 30 per agent and hour in a sliding window; a refused call is not counted; sub-agents share their main agent's count. The push domain sends the first 100 characters to devices with agent notifications enabled.
 - **Vault audit:** `ta vault list|get|create|update` go to the vault's agent commands with a `TurnKey` that the server derives: the agent's `sent` queue entry gives the turn ID (its request ID) and the Taube session; nothing of the request does. `observeTurnEnds` hooks `markDone` and `markFailed` of the queue, so every end of a turn (run end, "Stopp", time limit, failed dispatch, restart reconcile) flushes the turn's bundle with a link to the turn. Calls made while no turn runs, for example by a sub-agent after the main turn, share one bundle per agent that the next turn's end writes without a link. A server restart loses open bundles.
 - **`ta`:** a Bun binary (`bun nx build ta`, `-c linux-arm64`, `-c linux-x64`; the agent image builds it for its own platform). It reads the token from `/run/taube-bot/token` and the address from `TAUBE_BOT_API` (`http://server:8081`, set in the agent image). It prints one JSON document on stdout, exit 0; a failure is `{"error", "code"}` on stdout with exit 1, a wrong command line exit 2. It validates every answer against the contracts, sends no redirect-followed token, gives up after 30 s and refuses an answer over 8 MiB.
 
@@ -383,11 +389,12 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/subagents/*`         | exists  | Session observation, scoped stop, lifecycle and feedback                                                                                                           |
 | `libs/search/*`            | exists  | FTS5 search, archived conversation excerpts and search page                                                                                                        |
 | `libs/runtime/*`           | exists  | Container state machine and container control                                                                                                                      |
+| `libs/push/*`              | exists  | Session-protected Web Push, VAPID, subscriptions, localized delivery                                                                                               |
 | `libs/settings/*`          | exists  | Server settings (idle time, memory budget) and settings of this device; the settings page of the app                                                               |
 | `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                                                                        |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                                                                                     |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls                                                         |
-| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `push`, `backup`, `logins`                                                                                                      |
+| `libs/<domain>/*`          | planned | Domains not built yet: `routines`, `backup`, `logins`                                                                                                              |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n, `markdown` (worker, sanitizer, `ta-markdown`), `trusted-types` (Trusted Types policies) |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                                                                              |
 | `images/server`            | folder  | Dockerfile of the server                                                                                                                                           |
@@ -415,7 +422,7 @@ A domain gets only the library types it needs: `contracts`, `server-api`, `serve
 | `routines`  | `agents`, `chat`                                       |
 | `vault`     | `audit`                                                |
 | `runtime`   | `agents`, `queue`                                      |
-| `settings`  | `runtime`                                              |
+| `settings`  | `runtime`, `push`                                      |
 | `search`    | `chat`, `subagents`                                    |
 | `agent-api` | `agents`, `audit`, `chat`, `queue`, `runtime`, `vault` |
 

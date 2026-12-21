@@ -7,7 +7,7 @@ import { TAUBE_ERROR } from '@taube-bot/platform/taube';
  * and for a dispatch the failure code from the JSON on stdout. The integration tests of
  * `fake-parity.integration.spec.ts` hold the fake to them.
  */
-const refusal = (stderr: string, failureCode?: string): CommandFailure => ({
+export const refusal = (stderr: string, failureCode?: string): CommandFailure => ({
   ok: false,
   code: TAUBE_ERROR.commandFailed,
   exitCode: 1,

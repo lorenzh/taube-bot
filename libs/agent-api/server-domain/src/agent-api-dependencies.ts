@@ -28,7 +28,7 @@ export interface AgentApiDependencies {
   readonly vaultRunner: VaultRunner | undefined;
   /** The vault audit's per-turn bundles; written at the end of a turn. */
   readonly queries: Pick<QueryBundler, 'flush'>;
-  /** Sends the push; there is none until the push domain exists. */
+  /** Sends the push to devices subscribed to agent notifications. */
   notify(notification: AgentNotification): void;
   readonly clock: Clock;
   readonly logger: Logger;
