@@ -26,6 +26,7 @@ describe('loadConfig', () => {
         port: 8080,
         agentPort: 8081,
         publicOrigin: 'http://localhost:4200',
+        launcherUrl: 'http://launcher:9000',
         logLevel: 'info',
       },
     });
@@ -40,6 +41,7 @@ describe('loadConfig', () => {
       PORT: '9000',
       AGENT_PORT: '9001',
       PUBLIC_ORIGIN: 'https://bot.example.com/',
+      LAUNCHER_URL: 'http://127.0.0.1:9100',
       LOG_LEVEL: 'debug',
     });
 
@@ -56,6 +58,7 @@ describe('loadConfig', () => {
         agentSubnet: '172.20.0.0/16',
         edgeSubnet: '172.21.0.0/16',
         publicOrigin: 'https://bot.example.com',
+        launcherUrl: 'http://127.0.0.1:9100',
         logLevel: 'debug',
       },
     });
@@ -93,6 +96,12 @@ describe('loadConfig', () => {
     const result = loadConfig({ PORT: '8080', AGENT_PORT: '8080' });
 
     expect(!result.ok && result.issues).toEqual(['AGENT_PORT: must differ from PORT']);
+  });
+
+  it('§8.1: rejects a launcher URL with a path', () => {
+    const result = loadConfig({ LAUNCHER_URL: 'http://launcher:9000/api' });
+
+    expect(!result.ok && result.issues).toEqual(['LAUNCHER_URL: must be an origin without a path']);
   });
 
   it('§8.2: rejects a port out of range and names the variable', () => {

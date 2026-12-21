@@ -1,0 +1,16 @@
+{
+  "name": "platform-launcher-client",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/platform/launcher-client/src",
+  "tags": ["scope:platform", "type:platform", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/platform/launcher-client" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/platform/launcher-client/tsconfig.lib.json --noEmit && tsc -p libs/platform/launcher-client/tsconfig.json --noEmit"
+    }
+  }
+}
