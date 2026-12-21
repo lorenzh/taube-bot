@@ -1,0 +1,46 @@
+<article class="p-4 space-y-4">
+  <a
+    class="inline-flex items-center min-h-11 text-sm"
+    [routerLink]="id()?'/vault':'/settings'"
+    [queryParams]="id()?{}:serverArea"
+    >‹ {{(id()?'vault.title':'vault.settings')|transloco}}</a
+  >
+  <h2 class="text-xl font-semibold wrap-anywhere">
+    {{selected()?.name||('vault.title'|transloco)}}
+  </h2>
+  <ta-vault-status />
+  @if(api.error()){
+  <button type="button" hlmBtn variant="outline" class="h-11" (click)="editing.set(false);load()">
+    {{'vault.refresh'|transloco}}
+  </button>
+  }
+  <fieldset class="min-w-0 disabled:opacity-70" [disabled]="api.busy()||!api.online()">
+    @if(editing()){
+    <ta-vault-rules [entry]="selected()" (saved)="saved($event)" (cancelled)="editing.set(false)" />
+    }@else if(id()){ @for(item of selected()?[selected()]:[];track item){
+    <ta-vault-entry
+      [entry]="item!"
+      (saved)="saved($event)"
+      (edit)="editing.set(true)"
+      (deleted)="deleted()"
+    />
+    }@empty{
+    <p>{{'vault.unavailable'|transloco}}</p>
+    } }@else{
+    <button type="button" hlmBtn class="h-11" (click)="editing.set(true)">
+      {{'vault.create'|transloco}}
+    </button>
+    @for(entry of entries();track entry.id){
+    <a class="flex flex-col gap-1 border-b py-4 wrap-anywhere" [routerLink]="['/vault',entry.id]">
+      <span class="font-medium">{{entry.name}} ›</span>
+      <span class="text-muted-foreground text-sm"
+        >{{stateLabel(entry)|transloco}} · {{entry.host||entry.createdBy}}</span
+      >
+      <span class="text-destructive text-sm"
+        >{{entry.keyLost?('vault.lost'|transloco):''}}
+        {{entry.orphaned?('vault.orphaned'|transloco):''}}</span
+      >
+    </a>
+    } }
+  </fieldset>
+</article>

@@ -1,3 +1,4 @@
+import { searchRoutes } from './search';
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import type { AuditLog } from '@taube-bot/audit/server-domain';
 import { AUDIT_API_PATH } from '@taube-bot/audit/server-api';
@@ -139,8 +140,9 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
   });
   const routes = {
     '/api/logins': logins.routes,
+    '/api/search': searchRoutes(db, guard),
     [AGENTS_PATH]: agents.routes,
-    [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),
+    [AUDIT_API_PATH]: startAudit({ audit, logger, guard, hasSubagent: chat.subagents.has }),
     [CHAT_PATH]: chat.routes,
     '/api/subagents': routesFor(chat.subagents, guard),
     [SETTINGS_API_PATH]: settings.routes,

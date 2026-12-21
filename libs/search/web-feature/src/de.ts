@@ -1,0 +1,16 @@
+export const de = {
+  title: 'Suche',
+  placeholder: 'Nachrichten durchsuchen',
+  action: 'Suchen',
+  hint: 'Suche in Chats, Werkzeugtiteln und Ergebnissen von Sub-Agents. Auch archivierte Chats sind enthalten.',
+  archive: 'Archiv',
+  back: 'Zurück zu den Treffern',
+  open: 'Zum aktuellen Chat',
+  nothing: 'Keine Treffer. Versuche einen anderen Begriff.',
+  failed: 'Suche fehlgeschlagen. Bitte erneut versuchen.',
+  next: 'Weitere Treffer',
+  previous: 'Zurück',
+  busy: 'Wird geladen …',
+  child: 'Ergebnis eines Sub-Agents',
+  user: 'Du',
+};

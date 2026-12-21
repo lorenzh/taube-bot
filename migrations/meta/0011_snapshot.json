@@ -1,8 +1,8 @@
 {
+  "id": "91f61939-ef50-47c1-ac62-1821a29dc80c",
+  "prevId": "d342f8f6-e240-4745-b1f0-0119425185d4",
   "version": "6",
   "dialect": "sqlite",
-  "id": "3fb8173a-0efe-4010-86c9-7bfbf619a5de",
-  "prevId": "d342f8f6-e240-4745-b1f0-0119425185d4",
   "tables": {
     "agents": {
       "name": "agents",
@@ -145,15 +145,15 @@
         "agent_setup_hashes_agent_id_agents_id_fk": {
           "name": "agent_setup_hashes_agent_id_agents_id_fk",
           "tableFrom": "agent_setup_hashes",
-          "tableTo": "agents",
           "columnsFrom": [
             "agent_id"
           ],
+          "tableTo": "agents",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -401,15 +401,15 @@
         "auth_account_user_id_auth_user_id_fk": {
           "name": "auth_account_user_id_auth_user_id_fk",
           "tableFrom": "auth_account",
-          "tableTo": "auth_user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "auth_user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -517,15 +517,15 @@
         "auth_passkey_user_id_auth_user_id_fk": {
           "name": "auth_passkey_user_id_auth_user_id_fk",
           "tableFrom": "auth_passkey",
-          "tableTo": "auth_user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "auth_user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -619,15 +619,15 @@
         "auth_session_user_id_auth_user_id_fk": {
           "name": "auth_session_user_id_auth_user_id_fk",
           "tableFrom": "auth_session",
-          "tableTo": "auth_user",
           "columnsFrom": [
             "user_id"
           ],
+          "tableTo": "auth_user",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -963,8 +963,8 @@
             "request_id",
             "role"
           ],
-          "isUnique": true,
-          "where": "\"chat_messages\".\"role\" <> 'notice'"
+          "where": "\"chat_messages\".\"role\" <> 'notice'",
+          "isUnique": true
         },
         "chat_messages_notice_idx": {
           "name": "chat_messages_notice_idx",
@@ -972,8 +972,8 @@
             "request_id",
             "error_code"
           ],
-          "isUnique": true,
-          "where": "\"chat_messages\".\"role\" = 'notice'"
+          "where": "\"chat_messages\".\"role\" = 'notice'",
+          "isUnique": true
         },
         "chat_messages_turn_idx": {
           "name": "chat_messages_turn_idx",
@@ -988,15 +988,15 @@
         "chat_messages_chat_session_id_chat_sessions_id_fk": {
           "name": "chat_messages_chat_session_id_chat_sessions_id_fk",
           "tableFrom": "chat_messages",
-          "tableTo": "chat_sessions",
           "columnsFrom": [
             "chat_session_id"
           ],
+          "tableTo": "chat_sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1114,15 +1114,15 @@
         "chat_runs_chat_session_id_chat_sessions_id_fk": {
           "name": "chat_runs_chat_session_id_chat_sessions_id_fk",
           "tableFrom": "chat_runs",
-          "tableTo": "chat_sessions",
           "columnsFrom": [
             "chat_session_id"
           ],
+          "tableTo": "chat_sessions",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1206,91 +1206,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "backend_logins": {
-      "name": "backend_logins",
-      "columns": {
-        "backend": {
-          "name": "backend",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "sealed": {
-          "name": "sealed",
-          "type": "blob",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "last_success": {
-          "name": "last_success",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "last_failure": {
-          "name": "last_failure",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "preferred": {
-          "name": "preferred",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'unknown'"
-        },
-        "modes": {
-          "name": "modes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
-        "models": {
-          "name": "models",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
-        "efforts": {
-          "name": "efforts",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
         }
       },
       "indexes": {},
@@ -1403,8 +1318,8 @@
           "columns": [
             "agent_id"
           ],
-          "isUnique": true,
-          "where": "\"queue\".\"status\" = 'sent'"
+          "where": "\"queue\".\"status\" = 'sent'",
+          "isUnique": true
         },
         "queue_agent_kind_created_idx": {
           "name": "queue_agent_kind_created_idx",
@@ -1768,15 +1683,15 @@
         "vault_assignments_entry_id_vault_entries_id_fk": {
           "name": "vault_assignments_entry_id_vault_entries_id_fk",
           "tableFrom": "vault_assignments",
-          "tableTo": "vault_entries",
           "columnsFrom": [
             "entry_id"
           ],
+          "tableTo": "vault_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1959,15 +1874,15 @@
         "vault_secret_fields_entry_id_vault_entries_id_fk": {
           "name": "vault_secret_fields_entry_id_vault_entries_id_fk",
           "tableFrom": "vault_secret_fields",
-          "tableTo": "vault_entries",
           "columnsFrom": [
             "entry_id"
           ],
+          "tableTo": "vault_entries",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1986,9 +1901,9 @@
   "views": {},
   "enums": {},
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
+    "tables": {}
   },
   "internal": {
     "indexes": {}

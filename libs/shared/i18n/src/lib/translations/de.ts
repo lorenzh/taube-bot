@@ -4,6 +4,7 @@
 export const de = {
   app: {
     title: 'Taube Bot',
+    search: 'Suche',
     settings: 'Einstellungen',
   },
   selectRow: {
@@ -12,6 +13,7 @@ export const de = {
     noMatches: 'Keine Treffer',
   },
   errors: {
+    'vault-client': { failed: 'Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.' },
     unknown: 'Unbekannter Fehler ({{code}})',
     shared: {
       'invalid-input': 'Die Eingabe ist ungültig.',

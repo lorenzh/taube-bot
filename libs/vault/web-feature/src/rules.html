@@ -1,0 +1,36 @@
+<section class="space-y-4">
+  <label>{{'vault.name'|transloco}}<input [(ngModel)]="name" [maxLength]="limits.name" /></label>
+  <label
+    >{{'vault.description'|transloco}}<textarea
+      [(ngModel)]="description"
+      [maxLength]="limits.description"
+    ></textarea>
+  </label>
+  <ta-select-row [label]="'vault.type'|transloco" [options]="types()" [(value)]="type" />
+  <label>{{'vault.host'|transloco}}<input [(ngModel)]="host" [maxLength]="limits.host" /></label>
+  <label>{{'vault.programs'|transloco}}<input [(ngModel)]="programs" /></label>
+  @if(risky()){
+  <label class="text-destructive"
+    ><span
+      ><input type="checkbox" [(ngModel)]="confirm" /> {{'vault.shell'|transloco:{names:risky()}
+      }}</span
+    ></label
+  >
+  }
+  <label>{{'vault.open'|transloco}}<textarea [(ngModel)]="fields"></textarea></label>
+  @if(!entry()){
+  <label>{{'vault.names'|transloco}}<input [(ngModel)]="names" /></label>
+  }
+  <ta-select-row [label]="'vault.mode'|transloco" [options]="modes()" [(value)]="mode" />
+  @if(invalid()){
+  <p role="alert">{{'vault.invalid'|transloco}}</p>
+  }
+  <div class="flex flex-wrap gap-2">
+    <button type="button" hlmBtn class="h-11" [disabled]="!!risky()&&!confirm()" (click)="save()">
+      {{'vault.saveRules'|transloco}}
+    </button>
+    <button type="button" hlmBtn variant="ghost" class="h-11" (click)="cancelled.emit()">
+      {{'vault.cancel'|transloco}}
+    </button>
+  </div>
+</section>

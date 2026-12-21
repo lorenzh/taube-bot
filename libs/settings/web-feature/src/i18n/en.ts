@@ -6,6 +6,8 @@ import type { de } from './de';
 export const en: Messages<typeof de> = {
   heading: 'Settings',
   logins: 'Backend logins',
+  vault: 'Vault',
+  audit: 'Audit',
   areas: {
     label: 'Area',
     device: 'This device',
