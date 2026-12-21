@@ -1,0 +1,45 @@
+<section class="space-y-3 px-4">
+  <button
+    hlmBtn
+    variant="outline"
+    type="button"
+    class="h-11"
+    data-testid="global-toggle"
+    [attr.aria-expanded]="opened()"
+    (click)="toggle()"
+  >
+    {{'chat.proposal.files'|transloco}}
+  </button>
+  @if(opened()){ @if(loaded()){
+  <fieldset class="space-y-3 text-sm" [disabled]="state()==='loading'">
+    <label class="block"
+      >{{'chat.proposal.instruction'|transloco}}
+      <textarea
+        #instructions
+        rows="5"
+        class="block w-full rounded-lg border p-2"
+        data-testid="global-instruction"
+        [value]="instruction()"
+        (input)="instruction.set(instructions.value); state.set('ready')"
+      ></textarea>
+    </label>
+    <label class="block"
+      >{{'chat.proposal.script'|transloco}}
+      <textarea
+        #setup
+        rows="5"
+        class="block w-full rounded-lg border p-2 font-mono"
+        [value]="script()"
+        (input)="script.set(setup.value); state.set('ready')"
+      ></textarea>
+    </label>
+    <button hlmBtn type="button" class="h-11" data-testid="save-globals" (click)="save()">
+      {{'chat.proposal.save'|transloco}}
+    </button>
+  </fieldset>
+  } @if(state()==='error'){
+  <p role="alert" class="text-destructive text-sm">{{'chat.proposal.error'|transloco}}</p>
+  } @if(state()==='saved'){
+  <p role="status" data-testid="globals-saved">{{'chat.proposal.saved'|transloco}}</p>
+  } }
+</section>

@@ -96,3 +96,24 @@ export function conversation(count: number, start: Date, prefix = 'Message'): Se
     requestId: `${prefix.toLowerCase().replaceAll(' ', '-')}-${Math.floor(index / 2)}`,
   }));
 }
+
+/** Emulate the waiting changes a container submits through the private agent API. */
+export function seedProposals(name: string): number[] {
+  const script = `
+ import {Database} from 'bun:sqlite';
+ const db=new Database(process.env.FILE);
+ db.run('PRAGMA busy_timeout = 5000');
+ const insert=db.prepare('INSERT INTO proposals ("change",created_at) VALUES (?,?)');
+ const ids=['instruction','setup'].map(field=>{
+ const proposed=field==='instruction'?{action:'agents-create',fields:{name:process.env.NAME,backend:'codex',workingMode:'orchestrator',setupScript:'',instruction:''}}:{action:'global-setup',text:'echo proposal-test '+process.env.NAME};
+ return insert.run(JSON.stringify(proposed),new Date().toISOString()).lastInsertRowid;
+ });
+ console.log(JSON.stringify(ids));
+ `;
+  return JSON.parse(
+    execFileSync('bun', ['-e', script], {
+      env: { ...process.env, FILE: DATABASE, NAME: name },
+      encoding: 'utf8',
+    }),
+  ) as number[];
+}

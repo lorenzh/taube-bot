@@ -28,6 +28,7 @@
     {{ 'chat.history.empty' | transloco }}
   </p>
   }
+  <ng-container *ngComponentOutlet="proposals()" />
   <ta-waiting-list
     [entries]="store.waiting()"
     [total]="waitingTotal()"

@@ -28,3 +28,4 @@ export {
   NotifyResult,
   VaultListResult,
 } from './responses';
+export { ProposalReceipt } from '@taube-bot/agents/contracts';

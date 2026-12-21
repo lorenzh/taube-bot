@@ -6,6 +6,8 @@ Zod schemas, constants and error codes of the agents domain: the `Agent` record 
 
 ## Public API
 
+`ProposalChange` checks the five actions, `Proposal` includes the server ID and timestamp, `ProposalDecision` restricts the decision to accepted or rejected. `GlobalFiles` validates both global files.
+
 - `Agent`, `CreateAgentInput`, `UpdateAgentInput`: the API shapes of `/api/agents`; the ID derives from the name and cannot be chosen.
 - `Backend`, `WorkingMode`, `IdleMinutes`, `AgentName`, `Instruction`, `SetupScript`, `SetupKind`, `SetupScriptState`: field schemas.
 - `BACKENDS`, `WORKING_MODES`, `IDLE_MINUTES`, `AGENT_ID_PATTERN` and the other limits (`INSTRUCTION_MAX_BYTES`, `SETUP_TIME_LIMIT_MS`, …).

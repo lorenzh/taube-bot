@@ -6,6 +6,8 @@ The chat of a main agent (spec §9.4): session chain, pause, resume or new sessi
 
 ## Public API
 
+`systemLine` persists and publishes a server notice. `proposalReport` inserts decision lines before the handover and acknowledges the reported IDs after a successful dispatch.
+
 - `openChat({ db, ... })` and `createChatService(deps)` return a `ChatService`.
 - `ChatService`: `send`, `discard`, `stop`, `startNewSession`, `retry` (a failed container start), `onContainerStatus` (publishes `chat.container`), `page`, `message`, `state`, `onRuntimeEffect` (runs `runNextTurn` and `abortRunningTurn` of the container control), `reconcile` (restart reconcile of spec §2.4: follows the runs of `sent` entries, never dispatches to an unconfirmed run), `runsOfEntry` and `onAgentDeleted`.
 - `ChatDependencies`, `ChatPorts`, `ChatEffect`, `SendError`, `DiscardError`: ports and error types.

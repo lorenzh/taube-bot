@@ -13,3 +13,14 @@ describe('composePrompt', () => {
     expect(composePrompt({ workingMode: 'self', message: 'Go on' })).toBe('Go on');
   });
 });
+it('§4.3: inserts decisions after sub-agent activity and before handover', () => {
+  expect(
+    composePrompt({
+      workingMode: 'self',
+      subagents: 'running',
+      decisions: 'Proposal #1 accepted',
+      handover: 'earlier',
+      message: 'now',
+    }),
+  ).toBe('running\n\nProposal #1 accepted\n\nearlier\n\nnow');
+});

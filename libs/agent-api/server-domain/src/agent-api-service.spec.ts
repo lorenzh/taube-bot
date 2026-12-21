@@ -95,7 +95,9 @@ describe('commands only Taube may use (spec §4.2)', () => {
       expect(t.service.requireTaube(agent)).toEqual(forbidden);
       expect(t.service.listAgents(agent)).toEqual(forbidden);
       expect(t.service.chatHistory(agent, TAUBE, { limit: 10 })).toEqual(forbidden);
-      expect(t.service.proposeChange(agent)).toEqual(forbidden);
+      expect(t.service.proposeChange(agent, { action: 'global-setup', text: 'sample' })).toEqual(
+        forbidden,
+      );
     }
   });
 
@@ -148,8 +150,10 @@ describe('commands only Taube may use (spec §4.2)', () => {
     ]);
   });
 
-  it('§4.3: Taube is told that proposals are not available yet', () => {
-    expect(t.service.proposeChange(TAUBE)).toEqual(err(AGENT_API_ERROR.notAvailable));
+  it('§4.3: Taube receives a pending proposal receipt', () => {
+    expect(
+      t.service.proposeChange(TAUBE, { action: 'global-setup', text: 'sample' }),
+    ).toMatchObject({ ok: true, value: { id: 1 } });
   });
 });
 
@@ -277,6 +281,7 @@ describe('ta vault (spec §4.2, §6)', () => {
 
   it('§5.4: without a vault key every call is vault.key-missing', () => {
     const service = createAgentApiService({
+      submitProposal: () => ({ id: 1, message: 'Proposal #1 awaits confirmation' }),
       verifyToken: () => undefined,
       agents: { list: () => [], get: () => err('agents.not-found') },
       chat: { page: () => ({ messages: [], nextBefore: null }) },

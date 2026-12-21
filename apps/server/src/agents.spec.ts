@@ -1,3 +1,6 @@
+import { startLogins } from './logins';
+import { openAuditLog } from '@taube-bot/audit/server-domain';
+import { startProposals } from './proposals';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
@@ -31,7 +34,7 @@ function startServer() {
     isTurnRunning: () => false,
   });
   service.onDelete(queue.onAgentDeleted);
-  return { db, queue, agents: routes };
+  return { db, queue, agents: routes, service, dir: dataDir };
 }
 
 describe('startAgents', () => {
@@ -60,4 +63,67 @@ describe('startAgents', () => {
     expect(queue.listWaiting(mira)).toEqual([]);
     db.$client.close();
   });
+});
+
+it('§4.3: confirms through authenticated app routes and writes the decision to audit and chat once', async () => {
+  const { db, service } = startServer();
+  const audit = openAuditLog({ db, clock: systemClock });
+  const lines: string[] = [];
+  const pushed: string[] = [];
+  const { proposals, routes } = startProposals({
+    db,
+    agents: service,
+    clock: systemClock,
+    audit,
+    guard: allowAll,
+    notice: (line) => lines.push(line),
+    notify: (event) => pushed.push(event.agentName),
+  });
+  const change = { action: 'global-instructions' as const, text: 'Write a short report.' };
+  proposals.submit(change);
+  expect(pushed).toEqual(['Taube']);
+  expect((await routes.request('/1/accepted', { method: 'GET' })).status).toBe(404);
+  expect((await routes.request('/1/accepted', { method: 'POST' })).status).toBe(200);
+  expect((await routes.request('/1/rejected', { method: 'POST' })).status).toBe(409);
+  expect(lines).toHaveLength(1);
+  expect(audit.list({ limit: 5 }).events).toMatchObject([
+    {
+      type: 'proposal',
+      actor: 'user',
+      payload: { proposalId: 1, decision: 'accepted', content: JSON.stringify(change) },
+    },
+  ]);
+  expect(proposals.globals().instruction).toBe(change.text);
+  db.$client.close();
+});
+
+it('§4.3: refreshing login targets preserves the global instructions', async () => {
+  const { db, service, dir } = startServer();
+  const { proposals } = startProposals({
+    db,
+    agents: service,
+    clock: systemClock,
+    guard: allowAll,
+    audit: openAuditLog({ db, clock: systemClock }),
+    notice: () => undefined,
+    notify: () => undefined,
+  });
+  const instruction = 'Write a short report.';
+  proposals.save({ instruction, setupScript: '' });
+  const notices: string[] = [];
+  const logins = startLogins({
+    db,
+    agents: service,
+    dataDir: dir,
+    secretsDir: join(dir, 'secrets'),
+    clock: systemClock,
+    logger: createLogger({ level: 'error', clock: systemClock, write: () => undefined }),
+    guard: allowAll,
+    runtime: () => undefined,
+    notify: (event) => notices.push(event.kind),
+  });
+  logins.answer(AgentId.parse('taube'), 'loginExpired');
+  expect(notices).toEqual(['loginExpired']);
+  expect(await Bun.file(join(dir, 'global', 'AGENTS.md')).text()).toContain(instruction);
+  db.$client.close();
 });

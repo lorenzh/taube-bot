@@ -9,7 +9,7 @@ export const AGENT_API_ERROR = {
   notifyLimit: 'agent-api.notify-limit',
   /** The body is over the cap of its route. */
   payloadTooLarge: 'agent-api.payload-too-large',
-  /** The command exists, but the part that serves it is not built yet (proposals, spec §4.3). */
+  /** Retained for older agent API servers. */
   notAvailable: 'agent-api.not-available',
   /** No such route. */
   notFound: 'agent-api.not-found',

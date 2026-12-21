@@ -1,6 +1,25 @@
 // Texts of the agent list and the chat, in German. Registered as the Transloco scope `chat`,
 // so keys read `chat.send`. Error texts live in the root translations.
 export const de = {
+  proposal: {
+    waiting: 'Vorschlag #{{id}} · Wartet auf Bestätigung',
+    'agents-create': 'Agent anlegen',
+    'agents-update': 'Agent ändern',
+    'agents-delete': 'Agent löschen',
+    'global-instructions': 'Globale Anweisungen ersetzen',
+    'global-setup': 'Globales Setup-Skript ersetzen',
+    review: 'Prüfe alle Felder und Skripte vor dem Übernehmen.',
+    accept: 'Übernehmen',
+    reject: 'Ablehnen',
+    error: 'Aktion fehlgeschlagen. Aktuelle Werte prüfen und erneut versuchen.',
+    back: 'Zurück',
+    more: 'Weitere Vorschläge',
+    files: 'Globale Dateien',
+    instruction: 'Globale Anweisungen',
+    script: 'Globales Setup-Skript',
+    save: 'Speichern',
+    saved: 'Änderungen für den nächsten Containerstart gespeichert.',
+  },
   children: {
     title: 'Sub-Agents',
     active: 'Laufend',

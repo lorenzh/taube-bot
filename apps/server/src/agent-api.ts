@@ -1,3 +1,4 @@
+import type { Proposals } from '@taube-bot/agents/server-domain';
 import type { PushNotify } from '@taube-bot/push/server-domain';
 import { agentNotifications, observedVault } from './push';
 import type { Subagents } from '@taube-bot/subagents/server-domain';
@@ -16,6 +17,7 @@ import type { TurnEnds } from './turn-ends';
 import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
+  submitProposal: Proposals['submit'];
   routines?: Parameters<typeof createAgentApiRoutes>[0]['routines'];
   readonly notify: PushNotify;
   subagents?: Subagents['summary'];
@@ -65,6 +67,7 @@ function startVaultRunner({
 export function startAgentApi(start: AgentApiStart): Hono {
   const { agents, chat, queue, runtime, vault, turns, clock, logger } = start;
   const service = createAgentApiService({
+    submitProposal: start.submitProposal,
     verifyToken: runtime.verifyToken,
     agents,
     chat,

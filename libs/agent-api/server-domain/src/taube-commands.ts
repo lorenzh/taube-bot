@@ -74,15 +74,3 @@ export function chatHistory(
   const page = chat.page(agentId, query);
   return ok({ agentId, messages: page.messages.map(historyMessage), nextBefore: page.nextBefore });
 }
-
-/**
- * `ta agents create|update|delete` and `ta global instructions|setup` create a proposal that
- * waits for the user (spec §4.3). The proposals come later: Taube is told so, any other
- * agent gets `forbidden` like on every Taube command.
- */
-export function proposeChange(
-  caller: AgentId,
-): Result<never, Forbidden | typeof AGENT_API_ERROR.notAvailable> {
-  const allowed = requireTaube(caller);
-  return allowed.ok ? err(AGENT_API_ERROR.notAvailable) : allowed;
-}

@@ -1,3 +1,5 @@
+import { ProposalCards } from './proposal-cards';
+import { TAUBE_AGENT_ID } from '@taube-bot/agents/contracts';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap, startWith } from 'rxjs';
 import { ChildView } from './child-view';
@@ -60,6 +62,9 @@ export class ChatThread {
   readonly request = input<string>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(ChatStore);
+  protected readonly proposals = computed(() =>
+    this.store.agent()?.id === TAUBE_AGENT_ID ? ProposalCards : null,
+  );
   protected readonly cards = inject(VAULT_REQUESTS, { optional: true });
   protected readonly cardInputs = computed(() => ({ agent: this.store.agent()?.id }));
   protected readonly format = injectFormatSettings();

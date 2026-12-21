@@ -1,0 +1,63 @@
+@for(item of pending();track item.id){
+<article
+  class="bg-card my-3 space-y-3 rounded-xl border p-4"
+  data-testid="proposal"
+  [attr.data-id]="item.id"
+>
+  <header class="space-y-1">
+    <p class="text-muted-foreground text-xs">{{'chat.proposal.waiting'|transloco:{id:item.id} }}</p>
+    <h3 class="font-semibold">{{prefix+item.change.action|transloco}}</h3>
+  </header>
+  <pre
+    class="bg-muted max-h-80 overflow-auto rounded-lg p-3 font-mono text-sm break-words whitespace-pre-wrap"
+    dir="ltr"
+  >
+{{preview(item)}}</pre>
+  <p class="text-muted-foreground text-xs">{{'chat.proposal.review'|transloco}}</p>
+  <div class="flex flex-wrap gap-2">
+    <button
+      hlmBtn
+      type="button"
+      class="h-11"
+      data-testid="accept-proposal"
+      [disabled]="busy()"
+      (click)="decide(item.id,'accepted')"
+    >
+      {{'chat.proposal.accept'|transloco}}
+    </button>
+    <button
+      hlmBtn
+      type="button"
+      class="h-11"
+      variant="outline"
+      data-testid="reject-proposal"
+      [disabled]="busy()"
+      (click)="decide(item.id,'rejected')"
+    >
+      {{'chat.proposal.reject'|transloco}}
+    </button>
+  </div>
+</article>
+} @if(failed()||pending()===null){
+<p role="alert" class="text-destructive text-sm">{{'chat.proposal.error'|transloco}}</p>
+} @if(query().offset){
+<button
+  hlmBtn
+  type="button"
+  variant="ghost"
+  class="h-11"
+  (click)="query.set({offset:query().offset-20})"
+>
+  {{'chat.proposal.back'|transloco}}
+</button>
+} @if(pending()?.length===20){
+<button
+  hlmBtn
+  type="button"
+  variant="ghost"
+  class="h-11"
+  (click)="query.set({offset:query().offset+20})"
+>
+  {{'chat.proposal.more'|transloco}}
+</button>
+}

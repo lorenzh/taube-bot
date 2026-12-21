@@ -46,6 +46,8 @@ export type ChatPublish = <Type extends ChatEventType>(
 ) => Result<number, string>;
 
 export interface ChatPorts {
+  proposalReport?(agent: AgentId): { text: string; delivered(): void } | undefined;
+
   modeMissing?(backend: ChatAgent['backend']): boolean;
   onAnswer?(agentId: AgentId, kind: 'finished' | 'routineFinished' | 'loginExpired'): void;
   subagentHeader?(agent: AgentId, since: string): string | undefined;

@@ -1,3 +1,4 @@
+import type { Proposals } from '@taube-bot/agents/server-domain';
 import type { StartedLogins } from './logins';
 import { observers } from './subagents';
 import type { PushNotify } from '@taube-bot/push/server-domain';
@@ -19,6 +20,7 @@ import { startRuntime, type ServerRuntime } from './runtime';
 export const CHAT_PATH = CHAT_API_PATH;
 
 export interface ChatStart {
+  readonly proposalReport?: Proposals['report'];
   readonly logins: StartedLogins;
   readonly notify: PushNotify;
   readonly db: Database;
@@ -91,10 +93,12 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
 }
 
 function chatService(
-  { db, queue, clock, logger, settings, publish, agents, launcher, logins, notify }: ChatStart,
+  start: ChatStart,
   late: { runtime?: ServerRuntime; subs?: Subagents },
   taube: ReturnType<typeof createTaubeClient>,
 ) {
+  const { db, queue, clock, logger, publish, settings } = start;
+  const { agents, launcher, proposalReport, logins, notify } = start;
   return openChat({
     db,
     queue,
@@ -102,6 +106,7 @@ function chatService(
     logger,
     publish,
     taube,
+    proposalReport: (agent) => proposalReport?.(agent),
     subagentHeader: (agent, since) => late.subs?.header(agent, since),
     runtime: {
       status: (agentId) => late.runtime?.status(agentId) ?? { state: 'stopped' },

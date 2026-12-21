@@ -1,3 +1,5 @@
+import { startProposals } from './proposals';
+import { TAUBE_AGENT_ID } from '@taube-bot/agents/contracts';
 import { startRoutines } from './routines';
 import { backupRoutes } from './backup';
 import { createPush } from '@taube-bot/push/server-domain';
@@ -14,7 +16,8 @@ import type { Database } from '@taube-bot/platform/db';
 import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
-import type { AgentId } from '@taube-bot/shared/contracts';
+import { AgentId } from '@taube-bot/shared/contracts';
+
 import { startLogins } from './logins';
 import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
@@ -79,37 +82,42 @@ type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'
  * The agent API needs both, and the container control for its tokens (spec §8.2).
  */
 function startAgentsAndChat(start: AgentsAndChatStart) {
-  const { vault, turns, launcher, ...rest } = start;
+  const { vault, audit, turns, launcher, ...rest } = start;
   const { db, dataDir, clock, logger, guard } = rest;
   const { queue } = turns;
   // The control answers once it exists; no turn runs before.
   const late: { runtime?: ServerRuntime } = {};
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
   const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
+  const context = { db, clock, logger, guard, notify: rest.notify };
   const logins = startLogins({
-    notify: rest.notify,
-    db,
-    clock,
-    logger,
+    ...context,
     dataDir,
     secretsDir: rest.secretsDir,
-    guard,
     agents: agents.service,
     runtime: () => late.runtime,
     ...(launcher ? { launcher } : {}),
   });
-  const chat = startChat({ ...rest, queue, launcher, agents: agents.service, logins });
+  const { proposals, routes: proposalRoutes } = startProposals({
+    ...context,
+    audit,
+    agents: agents.service,
+    notice: (line) => chat.service.systemLine(AgentId.parse(TAUBE_AGENT_ID), line),
+  });
+  const chatOptions = { ...rest, queue, launcher, agents: agents.service, logins };
+  const chat = startChat({ ...chatOptions, proposalReport: proposals.report });
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
-  const { agentApi, routines } = startCommands(start, agents, chat);
-  return { agents, chat, agentApi, logins, routines };
+  const { agentApi, routines } = startCommands(start, agents, chat, proposals.submit);
+  return { agents, chat, agentApi, logins, proposalRoutes, routines };
 }
 
 function startCommands(
   { vault, audit, turns, launcher, db, clock, logger, guard, notify }: AgentsAndChatStart,
   agents: ReturnType<typeof startAgents>,
   chat: ReturnType<typeof startChat>,
+  submitProposal: Parameters<typeof startAgentApi>[0]['submitProposal'],
 ) {
   const { queue } = turns;
   const routines = startRoutines({
@@ -129,6 +137,7 @@ function startCommands(
     notify,
     agents: agents.service,
     chat: chat.service,
+    submitProposal,
     subagents: chat.subagents.summary,
     queue,
     runtime: chat.runtime,
@@ -176,13 +185,14 @@ export function startServerApp(start: ServerAppStart) {
   const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
   const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
   const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi, logins, routines } = startAgentsAndChat({
+  const { agents, chat, agentApi, logins, proposalRoutes, routines } = startAgentsAndChat({
     ...shared,
     notify: push.notify,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
+    '/api/proposals': proposalRoutes,
     '/api/logins': logins.routes,
     '/api/backup': backupRoutes({
       clock,

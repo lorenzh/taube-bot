@@ -1,5 +1,6 @@
 import {
   createInstructionFiles,
+  readGlobalFiles,
   renderGlobalInstructions,
   type AgentsService,
 } from '@taube-bot/agents/server-domain';
@@ -89,7 +90,7 @@ function updateTargets(options: Options, service: LoginService) {
   const { dataDir, logger } = options;
   const rendered = renderGlobalInstructions({
     timeZone: getSystemTimeZone(),
-    globalInstruction: '',
+    globalInstruction: readGlobalFiles(options.db).instruction,
     profiles: [],
     targets: service.targets(),
   });

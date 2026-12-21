@@ -9,7 +9,7 @@ The agent API as Hono routes for `ta` (spec §4, §8.2). The server mounts them 
 - `createAgentApiRoutes({ service, logger })`: every route needs `Authorization: Bearer <container token>`; a refused call is `401` and logged without the header. Answers are `Cache-Control: no-store`; a failure is `{"error", "code"}`.
 - `POST /notify` (8 KiB cap), `GET /vault`, `GET /vault/:name`, `POST /vault`, `PATCH /vault/:name` (256 KiB cap): no route sets or returns a secret value.
 - `POST /vault-run` (512 KiB cap): `ta vault run`; answers `application/x-ndjson` frames of masked output and an `exit` or `error` frame. When the client goes away, the run's abort signal kills the program.
-- Taube only, `403 agent-api.forbidden` for every other agent: `GET /agents`, `GET /chat/:agentId?before&limit`, and the proposal routes `POST /agents`, `PATCH|DELETE /agents/:id`, `PUT /global/instructions`, `PUT /global/setup` (`501 agent-api.not-available` for Taube until proposals exist).
+- Taube only, `403 agent-api.forbidden` for every other agent: `GET /agents`, `GET /chat/:agentId?before&limit`, and the proposal routes `POST /agents`, `PATCH|DELETE /agents/:id`, `PUT /global/instructions`, `PUT /global/setup` return a proposal number. Only authenticated app routes accept decisions.
 - Bodies and queries are parsed with strict Zod schemas; a body over its cap is `413` before it is read.
 - `AGENT_API_BASE_PATH`: the mount path.
 

@@ -3,6 +3,25 @@ import type { de } from './de';
 
 // Texts of the agent list and the chat, in English.
 export const en: Messages<typeof de> = {
+  proposal: {
+    waiting: 'Proposal #{{id}} · Awaiting confirmation',
+    'agents-create': 'Create agent',
+    'agents-update': 'Change agent',
+    'agents-delete': 'Delete agent',
+    'global-instructions': 'Replace global instructions',
+    'global-setup': 'Replace global setup script',
+    review: 'Review all fields and scripts before applying.',
+    accept: 'Apply',
+    reject: 'Reject',
+    error: 'Action failed. Check the current values and try again.',
+    back: 'Previous',
+    more: 'More proposals',
+    files: 'Global files',
+    instruction: 'Global instructions',
+    script: 'Global setup script',
+    save: 'Save',
+    saved: 'Changes saved for the next container start.',
+  },
   children: {
     title: 'Sub-agents',
     active: 'Running',

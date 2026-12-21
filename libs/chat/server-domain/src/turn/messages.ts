@@ -86,3 +86,32 @@ export function recordNotice(deps: ChatDependencies, turn: ActiveTurn, errorCode
   };
   recordMessage(deps, turn, { role: 'notice', fields });
 }
+
+/** Server-generated system lines are distinct from queue entries and cannot start turns. */
+export function systemLine(
+  deps: ChatDependencies,
+  agentId: ChatMessageRow['agentId'],
+  text: string,
+) {
+  const agent = deps.findAgent(agentId);
+  if (!agent) throw Error('Missing chat for system line');
+  const createdAt = deps.clock.now().toISOString();
+  const session =
+    deps.sessions.latestSession(agentId) ??
+    deps.sessions.insertSession({ agentId, backend: agent.backend, startedAt: createdAt });
+  const row = deps.messages.insert({
+    ...NO_TURN,
+    agentId,
+    chatSessionId: session.id,
+    role: 'notice',
+    kind: null,
+    requestId: deps.newRequestId(),
+    text,
+    status: 'complete',
+    tools: [],
+    omittedTools: 0,
+    createdAt,
+  });
+  if (!row) throw Error('Cannot save system line');
+  publishMessage(deps, row);
+}

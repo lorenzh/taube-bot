@@ -1,3 +1,4 @@
+import { readGlobalFiles } from '@taube-bot/agents/server-domain';
 import type { StartedLogins } from './logins';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
 import type { ChatRuntime } from '@taube-bot/chat/server-domain';
@@ -44,18 +45,19 @@ export interface RuntimeStart {
   onStatusChange(agentId: AgentId, status: ContainerStatus): void;
 }
 
-function startConfig(logins?: StartedLogins): StartConfig {
+function startConfig(db: Database, logins?: StartedLogins): StartConfig {
+  const files = readGlobalFiles(db);
   return {
     maxSessions: DEFAULT_MAX_SESSIONS,
     grokSessionMode: logins?.service.grokMode(),
     timeZone: getSystemTimeZone(),
     claudeToken: logins?.service.token(),
     globalInstructions: {
-      globalInstruction: '',
+      globalInstruction: files.instruction,
       targets: logins?.service.targets() ?? [],
       profiles: [],
     },
-    globalSetupScript: '',
+    globalSetupScript: files.setupScript,
   };
 }
 
@@ -95,7 +97,7 @@ export function startRuntime({
       return agent.ok ? agent.value : undefined;
     },
     settings: settings.current,
-    startConfig: () => startConfig(rest.logins),
+    startConfig: () => startConfig(rest.db, rest.logins),
     async checkBackend(id, changed, signal) {
       const agent = agents.get(id);
       if (!agent.ok) return 'container';

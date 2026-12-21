@@ -4,12 +4,10 @@ import {
   AgentListResult,
   ChatHistoryResult,
 } from '@taube-bot/agent-api/contracts';
-import * as z from 'zod';
+import { usageError } from '../outcome';
+import { ProposalReceipt } from '@taube-bot/agent-api/contracts';
 import { WHO, type Command } from '../command';
 import { requireOption, valueOf } from '../options';
-
-/** What the proposal routes answer until they exist (spec §4.3); they only ever fail. */
-const NoAnswer = z.never();
 
 interface Proposal {
   readonly path: readonly string[];
@@ -24,11 +22,33 @@ const proposal = ({ path, method, route, summary, positionals = [] }: Proposal):
   path,
   summary,
   who: WHO.taubeOnly,
-  spec: { options: [], positionals },
+  spec: {
+    options:
+      method === 'DELETE'
+        ? []
+        : method === 'PUT'
+          ? [{ name: 'text', value: 'TEXT', description: 'Complete replacement text.' }]
+          : [
+              {
+                name: 'json',
+                value: 'JSON',
+                description: 'Agent fields as JSON, e.g. {"name":"Writer","backend":"codex"}.',
+              },
+            ],
+    positionals,
+  },
   run(args, api) {
     const [id] = args.positionals;
     const target = id === undefined ? route : `${route}/${encodeURIComponent(id)}`;
-    return api.call({ method, path: target }, NoAnswer);
+    if (method === 'DELETE') return api.call({ method, path: target }, ProposalReceipt);
+    const raw = requireOption(args, method === 'PUT' ? 'text' : 'json');
+    if (!raw.ok) return Promise.resolve(raw);
+    try {
+      const body: unknown = method === 'PUT' ? { text: raw.value } : JSON.parse(raw.value);
+      return api.call({ method, path: target, body }, ProposalReceipt);
+    } catch {
+      return Promise.resolve(usageError('--json needs a JSON object'));
+    }
   },
 });
 
@@ -79,34 +99,32 @@ export const taubeCommands: readonly Command[] = [
     path: ['agents', 'create'],
     method: 'POST',
     route: AGENT_API_PATH.agents,
-    summary: 'Propose a new agent. The user confirms in the app (not available yet).',
+    summary: 'Propose a new agent. The user confirms in the app.',
   }),
   proposal({
     path: ['agents', 'update'],
     method: 'PATCH',
     route: AGENT_API_PATH.agents,
-    summary: 'Propose a change to an agent. The user confirms in the app (not available yet).',
+    summary: 'Propose a change to an agent. The user confirms in the app.',
     positionals: ['ID'],
   }),
   proposal({
     path: ['agents', 'delete'],
     method: 'DELETE',
     route: AGENT_API_PATH.agents,
-    summary: 'Propose to delete an agent. The user confirms in the app (not available yet).',
+    summary: 'Propose to delete an agent. The user confirms in the app.',
     positionals: ['ID'],
   }),
   proposal({
     path: ['global', 'instructions'],
     method: 'PUT',
     route: AGENT_API_PATH.globalInstructions,
-    summary:
-      'Propose a change of the global instruction. The user confirms in the app (not available yet).',
+    summary: 'Propose a change of the global instruction. The user confirms in the app.',
   }),
   proposal({
     path: ['global', 'setup'],
     method: 'PUT',
     route: AGENT_API_PATH.globalSetup,
-    summary:
-      'Propose a change of the global setup script. The user confirms in the app (not available yet).',
+    summary: 'Propose a change of the global setup script. The user confirms in the app.',
   }),
 ];

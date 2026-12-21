@@ -1,3 +1,4 @@
+import type { Proposals } from '@taube-bot/agents/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
 import type { QueryBundler } from '@taube-bot/audit/server-domain';
 import type { ChatService } from '@taube-bot/chat/server-domain';
@@ -15,6 +16,7 @@ export interface AgentNotification {
 }
 
 export interface AgentApiDependencies {
+  readonly submitProposal: Proposals['submit'];
   /** The container control's token check (spec §8.2): the agent of a live token. */
   verifyToken(token: string): AgentId | undefined;
   readonly agents: Pick<AgentsService, 'list' | 'get'>;
