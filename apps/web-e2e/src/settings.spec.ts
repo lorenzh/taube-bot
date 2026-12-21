@@ -18,41 +18,43 @@ async function expectTouchTarget(locator: Locator) {
   expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(MIN_TARGET);
 }
 
-test('§11.3: design "Dunkel" stays after a reload and applies before the app renders', async ({
-  page,
-}) => {
-  // The cold-load assertions below must intercept the bundle even after the shell was cached.
-  const session = await page.context().newCDPSession(page);
-  await session.send('Network.setBypassServiceWorker', { bypass: true });
-  const html = page.locator('html');
-  await page.goto('/settings');
-  await expect(html).not.toHaveClass(/\bdark\b/);
+test.describe('cold load', () => {
+  // Ensure the requests below reach Playwright even after the initial sign-in.
+  test.use({ serviceWorkers: 'block' });
 
-  await expectTouchTarget(page.getByRole('link', { name: 'Einstellungen' }));
-  await page.getByRole('button', { name: /^Design/ }).click();
-  const sheet = page.getByRole('dialog');
-  await expectTouchTarget(sheet.getByRole('button', { name: 'Schließen' }));
-  await sheet.getByRole('radio', { name: /^Dunkel/ }).click();
+  test('§11.3: design "Dunkel" stays after a reload and applies before the app renders', async ({
+    page,
+  }) => {
+    const html = page.locator('html');
+    await page.goto('/settings');
+    await expect(html).not.toHaveClass(/\bdark\b/);
 
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByRole('button', { name: /^Design/ })).toContainText('Dunkel');
-  await expect(html).toHaveClass(/\bdark\b/);
+    await expectTouchTarget(page.getByRole('link', { name: 'Einstellungen' }));
+    await page.getByRole('button', { name: /^Design/ }).click();
+    const sheet = page.getByRole('dialog');
+    await expectTouchTarget(sheet.getByRole('button', { name: 'Schließen' }));
+    await sheet.getByRole('radio', { name: /^Dunkel/ }).click();
 
-  // Hold back the app bundle: what the page shows now comes from index.html alone.
-  await page.route(APP_BUNDLE, (route) => route.abort());
-  await page.reload();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Design/ })).toContainText('Dunkel');
+    await expect(html).toHaveClass(/\bdark\b/);
 
-  await expect(html).toHaveClass(/\bdark\b/);
-  await expect(page.locator('body')).toHaveCSS('background-color', DARK_BACKGROUND);
-  await expect(page.locator('ta-root')).toBeEmpty();
+    // Hold back the app bundle: what the page shows now comes from index.html alone.
+    await page.route(APP_BUNDLE, (route) => route.abort());
+    await page.reload();
 
-  // Before the stylesheet arrives the page must not paint light colours either, as it would
-  // with critical CSS inlined from the light :root variables.
-  await page.route(STYLESHEET, (route) => route.abort());
-  await page.reload();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(page.locator('body')).toHaveCSS('background-color', DARK_BACKGROUND);
+    await expect(page.locator('ta-root')).toBeEmpty();
 
-  await expect(html).toHaveClass(/\bdark\b/);
-  await expect(page.locator('body')).not.toHaveCSS('background-color', LIGHT_BACKGROUND);
+    // Before the stylesheet arrives the page must not paint light colours either, as it would
+    // with critical CSS inlined from the light :root variables.
+    await page.route(STYLESHEET, (route) => route.abort());
+    await page.reload();
+
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(page.locator('body')).not.toHaveCSS('background-color', LIGHT_BACKGROUND);
+  });
 });
 
 test('§11.3: the sheet overlay is no popover, so it stays below position-fixed elements', async ({
