@@ -91,7 +91,6 @@ it('§9.5: timeout uses the original scope and drops activity even if stop fails
   await lifecycle.apply([session('run', 'agent:research', 'queued')]);
   clock.advance(7200000);
   await Bun.sleep(0);
-  await Bun.sleep(0);
   expect(stopped[0]?.scope).toEqual({ kind: 'dispatcher', dispatcher: 'agent:research' });
   expect(records.list(agent)[0]?.reason).toBe('stop-failed');
   expect(activity).toEqual([true, false]);
@@ -103,4 +102,46 @@ it('§2.3: container loss interrupts running children without feedback', async (
   lifecycle.close(true);
   expect(records.list(agent)[0]?.reason).toBe('container');
   expect(feedback).toHaveLength(0);
+});
+it('§2.4: missing from a complete restart snapshot ends activity without a report', async () => {
+  const { lifecycle, records, feedback, ctx, activity } = setup();
+  await lifecycle.apply([session('lost', null)]);
+  const restarted = new Lifecycle(ctx);
+  await restarted.snapshot([]);
+  expect(records.list(agent)[0]?.reason).toBe('container');
+  expect(activity).toEqual([true, false]);
+  expect(feedback).toHaveLength(0);
+});
+
+it('§9.5: a successful user stop keeps its result and is reported only once', async () => {
+  const { lifecycle, records, feedback, ctx } = setup();
+  ctx.taube.stopSession = async ({ sessionId }) =>
+    ok({ sessionId, status: 'interrupted' as const });
+  await lifecycle.apply([session('direct', null)]);
+  const [row] = records.list(agent);
+  if (!row) throw Error('Missing test session');
+  expect(await lifecycle.stop(row, 'user')).toBe(true);
+  await lifecycle.apply([session('direct', null, 'interrupted')]);
+  expect(feedback).toHaveLength(1);
+  expect(feedback[0]?.reason).toBe('user');
+  expect(feedback[0]?.result).toHaveLength(2000);
+});
+
+it('§9.5: two visible lists share four delta streams and expire together', async () => {
+  const { lifecycle, records, ctx, clock } = setup();
+  const signals: AbortSignal[] = [];
+  ctx.taube.watchDeltas = async (_, signal) => {
+    if (!signal) throw Error('Missing signal');
+    signals.push(signal);
+    await new Promise<void>((resolve) =>
+      signal.addEventListener('abort', () => resolve(), { once: true }),
+    );
+    return { ok: false, code: TAUBE_ERROR.invalidOutput };
+  };
+  await lifecycle.apply(Array.from({ length: 5 }, (_, i) => session('child-' + i, null, 'queued')));
+  lifecycle.views.show(records.list(agent));
+  lifecycle.views.show(records.list(agent));
+  expect(signals).toHaveLength(4);
+  clock.advance(15000);
+  expect(signals.every((s) => s.aborted)).toBe(true);
 });

@@ -18,6 +18,7 @@ export interface NewChatSession {
 
 /** Chat sessions and the chain of Taube runs in each (spec §9.4). */
 export interface ChatSessionRepository {
+  chainOf(agentId: AgentId, id: TaubeSessionId): number | undefined;
   insertSession(session: NewChatSession): ChatSessionRow;
   /** The agent's newest session, closed or not. */
   latestSession(agentId: AgentId): ChatSessionRow | undefined;
@@ -61,6 +62,12 @@ function sessionQueries(db: Database): SessionQueries {
 function runQueries(db: Database): Omit<ChatSessionRepository, keyof SessionQueries> {
   const byTaubeRequest = (taubeRequestId: RequestId) => eq(chatRuns.taubeRequestId, taubeRequestId);
   return {
+    chainOf: (agentId, id) =>
+      db
+        .select({ id: chatRuns.chatSessionId })
+        .from(chatRuns)
+        .where(and(eq(chatRuns.agentId, agentId), eq(chatRuns.taubeSessionId, id)))
+        .get()?.id,
     insertRun: (run) => db.insert(chatRuns).values(run).returning().get(),
     attachRun(taubeRequestId, taubeSessionId) {
       db.update(chatRuns).set({ taubeSessionId }).where(byTaubeRequest(taubeRequestId)).run();

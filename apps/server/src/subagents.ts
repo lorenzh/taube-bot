@@ -1,4 +1,6 @@
-import { AgentId, TaubeSessionId, type RequestId } from '@taube-bot/shared/contracts';
+import { AgentIdParam } from '@taube-bot/chat/contracts';
+import { SubagentOffset } from '@taube-bot/agent-api/contracts';
+import { type AgentId, TaubeSessionId, type RequestId } from '@taube-bot/shared/contracts';
 import type { Timer } from '@taube-bot/platform/server-kit';
 import type { TaubeClient } from '@taube-bot/platform/taube';
 import type { ChatService } from '@taube-bot/chat/server-domain';
@@ -62,7 +64,7 @@ export function observers(options: ObserverStart) {
       options
         .runtime()
         ?.dispatch(agent, { type: started ? 'subagentStarted' : 'subagentEnded', subagent }),
-    chain: (agent) => options.chat.latestChain(agent),
+    chain: (agent, parent) => options.chat.latestChain(agent, parent),
     feedback: scheduler.feedback,
   });
   function status(agent: AgentId, value: ContainerStatus) {
@@ -72,15 +74,25 @@ export function observers(options: ObserverStart) {
   return { service, status, restore: scheduler.restore, close: scheduler.close };
 }
 
-export function routesFor(service: Subagents, guard: MiddlewareHandler) {
+export function routesFor(service: Pick<Subagents, 'list' | 'stop'>, guard: MiddlewareHandler) {
   const routes = new Hono();
   routes.use(guard);
-  routes.get('/:agent', (c) => c.json(service.list(AgentId.parse(c.req.param('agent')))));
+  routes.use(async (c, next) => {
+    await next();
+    c.res.headers.set('Cache-Control', 'no-store');
+  });
+  routes.get('/:agent', (c) => {
+    const agent = AgentIdParam.safeParse(c.req.param('agent'));
+    const offset = SubagentOffset.safeParse(c.req.query('offset') ?? '0');
+    if (!agent.success || !offset.success) return c.body(null, 400);
+    return c.json(service.list(agent.data, offset.data));
+  });
   routes.post('/:agent/:id/stop', async (c) => {
-    const stopped = await service.stop(
-      AgentId.parse(c.req.param('agent')),
-      TaubeSessionId.parse(c.req.param('id')),
-    );
+    const agent = AgentIdParam.safeParse(c.req.param('agent'));
+    const id = TaubeSessionId.safeParse(c.req.param('id'));
+    if (!agent.success || !id.success || id.data.length > 256 || /\s/.test(id.data))
+      return c.body(null, 400);
+    const stopped = await service.stop(agent.data, id.data);
     return c.json({ stopped }, stopped ? 200 : 409);
   });
   return routes;

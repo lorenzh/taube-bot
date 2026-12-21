@@ -16,3 +16,5 @@ The agent API as Hono routes for `ta` (spec §4, §8.2). The server mounts them 
 ## Tests
 
 `bun nx test agent-api-server-api`: the routes on the domain's fakes with the real vault and audit: the token on every route, the caps, strict input, forbidden before validation, no value in any answer; `vault-run-route.spec.ts` streams a run and kills it when a real client disconnects.
+
+`GET /subagents` passes the verified token owner and status filter to the sub-agent summary port.

@@ -1,5 +1,5 @@
 import type { SessionRecord } from '@losoft/taube/contract';
-import { dispatcherOf } from '@taube-bot/platform/taube';
+import { dispatcherOf, subagentScope } from '@taube-bot/platform/taube';
 import { TaubeSessionId, type AgentId } from '@taube-bot/shared/contracts';
 import type { RecordRow } from '@taube-bot/subagents/server-data';
 
@@ -59,3 +59,9 @@ export function fromRecord(
     reason: null,
   };
 }
+
+export const scoped = (row: RecordRow) => ({
+  agentId: row.agentId,
+  sessionId: row.id,
+  scope: subagentScope(row.scope),
+});

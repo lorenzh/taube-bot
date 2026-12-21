@@ -11,3 +11,7 @@ Observe Taube sessions owned by running agents. Keep scope, parentage, prompt an
 ## Tests
 
 `bun nx test subagents-server-domain` checks attribution, timeout, failure, container loss and duplicate snapshots.
+
+## Integration
+
+The authenticated app reads `GET /api/subagents/:agent` and stops a child with `POST /api/subagents/:agent/:id/stop`. App and CLI lists return up to 50 records per page, active first. Use the query parameter `offset` or `ta subagents --offset N` to continue. While visible, refresh the list within 15 seconds to renew live events. A container shares at most four streams. Tool summaries store only the operation kind. The list and the detail UI are separate work. The queue currently reports into the chat chain. Routine-specific routing depends on the routines domain.

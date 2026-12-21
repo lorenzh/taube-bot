@@ -13,7 +13,13 @@ export {
   type AgentApiResponseCode,
 } from './error-body';
 export { AGENT_API_ERROR, type AgentApiErrorCode } from './error-codes.constants';
-export { ChatHistoryQuery, NotifyInput, SubagentStatus, SubagentList } from './requests';
+export {
+  ChatHistoryQuery,
+  NotifyInput,
+  SubagentOffset,
+  SubagentStatus,
+  SubagentList,
+} from './requests';
 export {
   AgentListResult,
   AgentSummary,

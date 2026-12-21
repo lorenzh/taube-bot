@@ -48,15 +48,14 @@ export function openSubagents(options: Setup) {
   return {
     connect,
     disconnect,
-    list: records.list,
-    header: (agent: AgentId, since: string) => header(records.list(agent), since),
-    summary(agent: AgentId, status: string) {
-      const now = options.clock.now().getTime();
-      return records
-        .list(agent)
-        .filter((row) => matches(row, status, now))
-        .map((row) => summary(row, now));
+    list(agent: AgentId, offset = 0) {
+      const rows = records.page(agent, offset);
+      live.get(agent)?.observer.views.show(rows);
+      return rows;
     },
+    header: (agent: AgentId, since: string) => header(records.header(agent, since)),
+    summary: (agent: AgentId, status: string, offset = 0) =>
+      summaries(records, { agent, status, offset }, options.clock.now()),
     async stop(agent: AgentId, id: TaubeSessionId) {
       const row = records.get(agent, id);
       if (!row) return false;
@@ -64,15 +63,9 @@ export function openSubagents(options: Setup) {
     },
   };
 }
-function matches(row: RecordRow, status: string, now: number) {
-  if (status === 'running') return row.endedAt === null;
-  if (status === 'finished') return row.endedAt !== null;
-  return row.endedAt === null || Date.parse(row.startedAt) >= now - HISTORY_MS;
-}
 export type Subagents = ReturnType<typeof openSubagents>;
 
-function header(all: RecordRow[], since: string) {
-  const rows = all.filter((row) => !row.endedAt || row.endedAt > since);
+function header(rows: Pick<RecordRow, 'id' | 'status' | 'endedAt'>[]) {
   if (!rows.length) return undefined;
   const count = rows.filter((row) => !row.endedAt).length;
   const sample = rows.slice(0, 9).map((row) => JSON.stringify([row.id, row.status]));
@@ -80,4 +73,13 @@ function header(all: RecordRow[], since: string) {
     'Sub-agents: ' + count + ' active, ' + (rows.length - count) + ' finished',
     ...sample,
   ].join('\n');
+}
+
+function summaries(
+  records: ReturnType<typeof openRecords>,
+  { agent, status, offset }: { agent: AgentId; status: string; offset: number },
+  now: Date,
+) {
+  const since = new Date(now.getTime() - HISTORY_MS).toISOString();
+  return records.page(agent, offset, status, since).map((row) => summary(row, now.getTime()));
 }

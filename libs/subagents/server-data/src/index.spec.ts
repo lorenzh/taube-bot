@@ -37,5 +37,18 @@ describe('§9.5 subagents', () => {
     expect(records.get(agentId, id)).toEqual(row);
     expect(records.active()).toHaveLength(2);
     expect(records.list(agentId)).toEqual([row]);
+    for (let i = 0; i < 55; i++) {
+      records.save({
+        ...row,
+        id: TaubeSessionId.parse('done-' + i),
+        status: 'completed',
+        endedAt: '2026-03-01T00:00:00.000Z',
+        startedAt: '2026-02-01T00:00:00.000Z',
+      });
+    }
+    const page = records.page(agentId, 0);
+    expect(page).toHaveLength(50);
+    expect(page[0]?.id).toBe(id);
+    expect(records.page(agentId, 50)).toHaveLength(6);
   });
 });

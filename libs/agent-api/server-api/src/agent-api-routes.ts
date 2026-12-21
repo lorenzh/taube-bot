@@ -1,6 +1,7 @@
 import { SHARED_ERROR, type AgentId } from '@taube-bot/shared/contracts';
 import {
   AGENT_API_PATH,
+  SubagentOffset,
   SubagentStatus,
   AGENT_API_BASE_PATH,
   AGENT_API_ERROR,
@@ -20,7 +21,7 @@ export { AGENT_API_BASE_PATH };
 
 export interface AgentApiRoutesOptions {
   readonly service: AgentApiService;
-  subagents?: ((agent: AgentId, status: string) => unknown[]) | undefined;
+  subagents?: ((agent: AgentId, status: string, offset: number) => unknown[]) | undefined;
   readonly logger: Logger;
 }
 
@@ -38,8 +39,9 @@ export function createAgentApiRoutes({ service, logger, subagents }: AgentApiRou
   });
   routes.get(AGENT_API_PATH.subagents, (c) => {
     const status = SubagentStatus.safeParse(c.req.query('status') ?? 'all');
-    if (!status.success) return errorResponse(c, SHARED_ERROR.invalidInput);
-    return c.json(subagents?.(c.get('agentId'), status.data) ?? []);
+    const offset = SubagentOffset.safeParse(c.req.query('offset') ?? '0');
+    if (!status.success || !offset.success) return errorResponse(c, SHARED_ERROR.invalidInput);
+    return c.json(subagents?.(c.get('agentId'), status.data, offset.data) ?? []);
   });
   addNotifyRoute(routes, service);
   addVaultRoutes(routes, service);

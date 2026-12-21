@@ -34,3 +34,8 @@ export const SubagentList = z.array(
     scope: z.array(z.string()),
   }),
 );
+
+export const SubagentOffset = z
+  .string()
+  .regex(/^[0-9]{1,9}$/)
+  .transform(Number);

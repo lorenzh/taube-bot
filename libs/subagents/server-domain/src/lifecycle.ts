@@ -1,15 +1,11 @@
+import { createViews } from './views';
 import type { SessionRecord } from '@losoft/taube/contract';
 import type { Timer } from '@taube-bot/platform/server-kit';
-import { subagentScope, dispatcherOf } from '@taube-bot/platform/taube';
+import { dispatcherOf } from '@taube-bot/platform/taube';
 import type { RecordRow } from '@taube-bot/subagents/server-data';
 import type { Context } from './ports';
-import { describePrompt, family, fromRecord, running } from './record';
+import { scoped, describePrompt, family, fromRecord, running } from './record';
 
-export const scoped = (row: RecordRow) => ({
-  agentId: row.agentId,
-  sessionId: row.id,
-  scope: subagentScope(row.scope),
-});
 const TWO_HOURS = 7200000;
 const WAIT_MS = 15000;
 function finalRow(
@@ -58,10 +54,14 @@ export class Lifecycle {
   private readonly main = new Map<string, SessionRecord>();
   private readonly timers = new Map<string, Timer>();
   private readonly stopping = new Set<string>();
-  constructor(private readonly ctx: Context) {}
+  readonly views: ReturnType<typeof createViews>;
+  constructor(private readonly ctx: Context) {
+    this.views = createViews(ctx);
+  }
   private finish(row: RecordRow, reason: RecordRow['reason'], result: string | null) {
     const { records, activity, feedback, signal } = this.ctx;
     if (signal.aborted || records.get(row.agentId, row.id)?.endedAt != null) return;
+    this.views.stop(row.id);
     this.timers.get(row.id)?.cancel();
     this.timers.delete(row.id);
     const end = finalRow(this.ctx, row, reason, result);
@@ -88,7 +88,7 @@ export class Lifecycle {
     this.timers.set(
       row.id,
       clock.setTimer(
-        () => void this.stop(row, 'timeout'),
+        () => void this.stop(this.ctx.records.get(row.agentId, row.id) ?? row, 'timeout'),
         Math.max(0, Math.min(remaining, timeoutMs)),
       ),
     );
@@ -116,15 +116,25 @@ export class Lifecycle {
     if (old === undefined) records.save(finalRow(this.ctx, row, null, result));
     else this.finish(row, null, result);
   }
+  async snapshot(batch: SessionRecord[]) {
+    const { agent, records, signal } = this.ctx;
+    if (signal.aborted) return;
+    const ids = new Set(batch.map((r) => r.id));
+    for (const row of records.active(agent)) {
+      if (row.endedAt === null && !ids.has(row.id)) this.finish(row, 'container', null);
+    }
+    await this.apply(batch);
+  }
   async apply(batch: SessionRecord[]) {
     const { agent, records, chain, signal } = this.ctx;
     for (const r of batch) if (r.dispatcher === dispatcherOf(agent)) this.main.set(r.id, r);
-    const parents = family(agent, [...this.main.values(), ...batch], records.list(agent));
+    const parents = family(agent, [...this.main.values(), ...batch], records.active(agent));
     for (const r of batch) {
       if (signal.aborted) return;
       if (parents.main.has(r.id) || !r.id || !Number.isFinite(Date.parse(r.startedAt))) continue;
       const current = currentMain([...this.main.values()], r);
-      const row = fromRecord(agent, r, { ...parents, current }, chain(agent));
+      const row = fromRecord(agent, r, { ...parents, current }, null);
+      row.chatSessionId = chain(agent, row.parentId);
       const old = records.get(agent, row.id);
       if (old?.endedAt != null) continue;
       preserve(row, old);
@@ -132,10 +142,11 @@ export class Lifecycle {
     }
   }
   close(interrupt: boolean) {
+    this.views.close();
     for (const timer of this.timers.values()) timer.cancel();
     const { records, agent } = this.ctx;
     if (interrupt)
-      for (const row of records.list(agent))
+      for (const row of records.active(agent))
         if (row.endedAt === null) records.save(finalRow(this.ctx, row, 'container', null));
   }
 }

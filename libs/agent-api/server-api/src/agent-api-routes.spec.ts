@@ -68,7 +68,6 @@ function call(path: string, { agent, method = 'GET', body, token }: Call = {}) {
 }
 
 const ALL_ROUTES: readonly [string, string][] = [
-  ['GET', AGENT_API_PATH.subagents],
   ['POST', AGENT_API_PATH.notify],
   ['GET', AGENT_API_PATH.vault],
   ['GET', `${AGENT_API_PATH.vault}/github`],
@@ -82,6 +81,7 @@ const ALL_ROUTES: readonly [string, string][] = [
   ['PUT', AGENT_API_PATH.globalInstructions],
   ['PUT', AGENT_API_PATH.globalSetup],
   ['POST', AGENT_API_PATH.vaultRun],
+  ['GET', AGENT_API_PATH.subagents],
   ['GET', '/no-such-route'],
 ];
 

@@ -18,7 +18,7 @@ export interface Setup {
   logger: Logger;
   activity(agent: AgentId, id: TaubeSessionId, active: boolean): void;
   feedback(row: RecordRow): void;
-  chain(agent: AgentId): number | null;
+  chain(agent: AgentId, parent: string | null): number | null;
   timeoutMs?: number;
 }
 export interface Context extends Setup {

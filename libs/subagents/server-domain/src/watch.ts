@@ -5,14 +5,14 @@ import { Lifecycle } from './lifecycle';
 async function read(ctx: Context, lifecycle: Lifecycle) {
   const { taube, agent, signal } = ctx;
   const snapshot = await taube.listSessions({ agentId: agent, scope: ALL_SCOPE });
-  if (snapshot.ok) await lifecycle.apply(snapshot.value);
+  if (snapshot.ok) await lifecycle.snapshot(snapshot.value);
   if (signal.aborted) return;
   const opened = await taube.watchSessions(agent, signal);
   if (!opened.ok) return;
   for await (const item of opened.value.items) {
     if (item.type !== 'value' || signal.aborted) return;
     const event = item.value;
-    if (event.type === 'snapshot') await lifecycle.apply(event.sessions);
+    if (event.type === 'snapshot') await lifecycle.snapshot(event.sessions);
     else if (event.type === 'status') await lifecycle.apply([event.session]);
   }
 }

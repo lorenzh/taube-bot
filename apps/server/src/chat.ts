@@ -65,7 +65,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
     chat: service,
   });
   late.subs = monitor.service;
-  const runtime = control({ ...rest, launcher, agents, guard, publish }, service, monitor);
+  const runtime = control({ ...rest, launcher, agents }, service, monitor);
   late.runtime = runtime;
   // The restart reconcile (spec §2.4): the containers first, then the chat's sent turns.
   void service.reconcile(runtime.reconcile()).then(() => {
@@ -112,7 +112,7 @@ function chatService(
 }
 
 function control(
-  { guard: _guard, publish: _publish, launcher, agents, ...rest }: ChatStart,
+  { launcher, agents, ...rest }: Omit<ChatStart, 'publish' | 'guard'>,
   service: ChatService,
   monitor: ReturnType<typeof observers>,
 ) {
