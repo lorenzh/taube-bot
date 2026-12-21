@@ -8,6 +8,7 @@ import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/serve
 import { createAgentApp } from './agent-app';
 import { createUnavailableApp } from './app';
 import { startDatabase } from './database';
+import { monitorLauncher } from './launcher-health';
 import { startServerApp } from './server-app';
 
 const config = loadConfig(process.env);
@@ -46,6 +47,10 @@ const launcher = secret.ok
 const started = migration.ok
   ? startServerApp({ db, config: value, clock, logger, ...(launcher && { launcher }) })
   : { app: createUnavailableApp(migration), agentApi: undefined };
+
+if (launcher && 'notify' in started && started.notify) {
+  monitorLauncher({ launcher, clock, logger, notify: started.notify });
+}
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).
 const appServer = Bun.serve({
