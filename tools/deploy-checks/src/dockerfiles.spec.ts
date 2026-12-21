@@ -34,6 +34,10 @@ describe('Dockerfiles', () => {
     expect(server).not.toMatch(/docker-ce|docker\.io|docker-cli|COPY --from=docker/i);
   });
 
+  it('§11.4: the server image puts taube-bot-admin on the PATH', () => {
+    expect(finalStage(readDockerfile('server'))).toMatch(/\/usr\/local\/bin\/taube-bot-admin/);
+  });
+
   it('§10.2: the agent image runs tini as PID 1', () => {
     expect(finalStage(agent)).toMatch(/^ENTRYPOINT\s+\["\/usr\/bin\/tini",/m);
   });

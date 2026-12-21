@@ -37,7 +37,8 @@ The server reads these variables once at start (`loadConfig` in `libs/platform/s
 | `PORT`                 | `8080`                         | App API port (network `edge`)                                                                                                                                |
 | `AGENT_PORT`           | `8081`                         | Agent API port (network `agents`); must differ from `PORT`                                                                                                   |
 | `AGENT_SUBNET`         | none                           | CIDR of the `agents` network, e.g. `172.20.0.0/16`; required when `NODE_ENV=production`; without it only loopback may call the agent API                     |
-| `PUBLIC_ORIGIN`        | none                           | Public origin, e.g. `https://bot.example.com`; for origin checks and auth later                                                                              |
+| `EDGE_SUBNET`          | none                           | CIDR of the `edge` network of nginx; required when `NODE_ENV=production`; only a peer in it may name the client in `X-Forwarded-For`                         |
+| `PUBLIC_ORIGIN`        | `http://localhost:4200`        | Public origin, e.g. `https://bot.example.com`; required when `NODE_ENV=production`; the only origin of state-changing requests; its host is the passkey rpID |
 | `LOG_LEVEL`            | `info`                         | `debug`, `info`, `warn` or `error`                                                                                                                           |
 | `NODE_ENV`             | `development`                  | `development`, `test` or `production`                                                                                                                        |
 
@@ -75,6 +76,7 @@ Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
 | Server unit tests                | `bun nx test server`                                                           |
 | Tests of one library             | `bun nx test shared-contracts`                                                 |
 | Migration after a schema change  | `bun run db:generate`                                                          |
+| Better Auth schema               | `bun run auth:generate`                                                        |
 | Import rules and architecture    | `bun nx test workspace-rules`                                                  |
 | App unit tests                   | `bun nx test web`                                                              |
 | E2E tests                        | `bun run e2e`                                                                  |
@@ -85,7 +87,7 @@ Nx runs every task. Call it as `bun nx …`; the root scripts are shortcuts.
 | Launcher tests (fake Docker)     | `bun nx run-many -t test -p launcher 'launcher-*' platform-launcher-contracts` |
 | Project graph                    | `bun nx graph`                                                                 |
 
-Build output goes to `dist/`: the app to `dist/apps/web`, the server and the launcher as single executables to `dist/apps/server/server` and `dist/apps/launcher/launcher`.
+Build output goes to `dist/`: the app to `dist/apps/web`, the server and the launcher as single executables to `dist/apps/server/server` and `dist/apps/launcher/launcher`, and the server's admin CLI to `dist/apps/server/taube-bot-admin`.
 
 ## Database and migrations
 
@@ -98,6 +100,14 @@ The server keeps its data in SQLite at `DATA/db/taube-bot.sqlite` and talks to i
 - **Server start:** before the server takes requests, it applies every migration of the journal whose file hash is not yet recorded in `__drizzle_migrations`, in journal order. It first copies the database to `DATA/backup/pre-migration-<UTC time in ms>.sqlite` with `VACUUM INTO` (`-1`, `-2`, … when that name exists), then runs all pending migrations in one transaction and, after each, fails on rows that now point to missing rows (orphans that existed before are left alone). When a step fails, the database stays unchanged and both APIs answer 503; `/api/health` names the code (`db.migration-failed`, `db.backup-failed` or `db.migrations-unreadable`), the migration or step (`(read)`, `(backup)`, `(setup)`, `(commit)`) and the cause. The way back is the old server image plus that copy.
 - **CI:** runs `bun run db:generate` and fails when it writes anything to `migrations/`, that is when a schema and the migrations differ.
 - **Tests:** `openMemoryDatabase()` gives a fresh database in memory; `runMigrations()` builds a schema from a migrations folder.
+
+## Authentication
+
+Login uses passkeys only, through Better Auth with its passkey plugin (`libs/auth`). The first start writes a setup token to the server log (`"msg":"no passkey yet: …","setupToken":…`); it is valid for 30 minutes and registers one passkey. Every start before the first passkey writes a new one. In dev mode the app runs on http://localhost:4200, so passkeys use the rpID `localhost`.
+
+- **Recovery:** `taube-bot-admin setup-token` (from source: `bun apps/server/src/admin.ts setup-token`) prints a fresh token. It replaces any older one.
+- **Better Auth schema:** `libs/auth/server-data/src/better-auth.schema.ts` is generated by Better Auth's `auth` CLI from the options in `better-auth-schema-options.ts`. After a change of those options or a Better Auth update, run `bun run auth:generate`, then `bun run db:generate`. Do not edit the generated file.
+- **Other routes:** protect them with `requireSession` from `@taube-bot/auth/server-api`; it puts `{ userId, sessionId }` into `c.var.authSession`. `/api/health` stays public; `/api/agents` is behind it. Tests of such routes sign in with a software passkey from `@taube-bot/auth/server-api/testing` (see `apps/server/src/server-app.spec.ts`). A WebSocket upgrade checks the origin with `hasAllowedOrigin` from `@taube-bot/platform/server-kit`.
 
 ## Before you propose a change
 

@@ -129,6 +129,8 @@ docker compose ps
 
 Both services should become `healthy` within a minute. The server answers `GET /api/health`; the launcher's healthcheck calls its API with the shared secret, which also checks that it reaches Docker.
 
+For the first login, open `PUBLIC_ORIGIN` and register a passkey with the setup token. The server logs it at start while no passkey exists (`docker compose logs server`); `docker compose exec server taube-bot-admin setup-token` prints a fresh one.
+
 Update server and launcher with `docker compose build server launcher && docker compose up -d`. The server backs up the database before it migrates.
 
 Good to know:

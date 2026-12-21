@@ -10,13 +10,17 @@ COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun nx build web --skip-nx-cache \
- && bun build apps/server/src/main.ts --target=bun --outfile /out/server.js
+ && bun build apps/server/src/main.ts --target=bun --outfile /out/server.js \
+ && bun build apps/server/src/admin.ts --target=bun --outfile /out/admin.js
 
 FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4
 RUN groupadd --system --gid 10001 taube-bot \
  && useradd --system --uid 10001 --gid 10001 --no-create-home --home-dir /nonexistent taube-bot
 WORKDIR /app
-COPY --from=build /out/server.js ./server.js
+COPY --from=build /out/server.js /out/admin.js ./
+# Recovery CLI (spec §11.4): docker compose exec server taube-bot-admin setup-token
+RUN printf '#!/bin/sh\nexec bun /app/admin.js "$@"\n' > /usr/local/bin/taube-bot-admin \
+ && chmod 0755 /usr/local/bin/taube-bot-admin
 COPY --from=build /src/dist/apps/web/browser ./web
 COPY migrations ./migrations
 COPY images/server/healthcheck.ts ./healthcheck.ts

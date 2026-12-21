@@ -17,4 +17,8 @@ export {
   type LogLevel,
 } from './logging/logger';
 export { serveWebApp } from './http/serve-web-app';
+export { clientAddress } from './network/client-address';
+export { checkOrigin, hasAllowedOrigin } from './network/origin-check';
+export { rateLimit, type RateLimitOptions } from './network/rate-limit';
 export { restrictToSubnet, type RequestIpSource } from './network/restrict-to-subnet';
+export { addressBucket, isInSubnet } from './network/subnet';
