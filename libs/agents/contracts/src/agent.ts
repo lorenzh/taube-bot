@@ -7,6 +7,7 @@ import {
   IDLE_MINUTES,
   INSTRUCTION_MAX_BYTES,
   MODEL_ID_MAX_LENGTH,
+  SETUP_SCRIPT_MAX_BYTES,
   WORKING_MODES,
 } from './agents.constants';
 import { utf8Length } from './utf8-length';
@@ -28,6 +29,11 @@ const ModelId = z.string().trim().min(1).max(MODEL_ID_MAX_LENGTH);
 /** The agent's instruction, stored in the database (spec §9.3: at most 16 KB per layer). */
 export const Instruction = z.string().refine((text) => utf8Length(text) <= INSTRUCTION_MAX_BYTES, {
   message: `at most ${INSTRUCTION_MAX_BYTES} bytes`,
+});
+
+/** The agent's setup script (spec §3.4), rendered to `/workspace/setup.sh`. */
+export const SetupScript = z.string().refine((text) => utf8Length(text) <= SETUP_SCRIPT_MAX_BYTES, {
+  message: `at most ${SETUP_SCRIPT_MAX_BYTES} bytes`,
 });
 
 const UtcTime = z.iso.datetime();
@@ -59,7 +65,7 @@ export const CreateAgentInput = z.strictObject({
   workingMode: WorkingMode.default(DEFAULT_WORKING_MODE),
   idleMinutes: IdleMinutes.optional(),
   instruction: Instruction.default(''),
-  setupScript: z.string().default(''),
+  setupScript: SetupScript.default(''),
 });
 export type CreateAgentInput = z.infer<typeof CreateAgentInput>;
 
@@ -72,6 +78,6 @@ export const UpdateAgentInput = z.strictObject({
   workingMode: WorkingMode.optional(),
   idleMinutes: IdleMinutes.nullable().optional(),
   instruction: Instruction.optional(),
-  setupScript: z.string().optional(),
+  setupScript: SetupScript.optional(),
 });
 export type UpdateAgentInput = z.infer<typeof UpdateAgentInput>;

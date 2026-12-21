@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { Agent } from '@taube-bot/agents/contracts';
 import { openAgents } from '@taube-bot/agents/server-domain';
 import { openDatabase, runMigrations, type Database } from '@taube-bot/platform/db';
-import { createManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId } from '@taube-bot/shared/contracts';
 import type { MiddlewareHandler } from 'hono';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -18,15 +18,20 @@ const allowAll: MiddlewareHandler = (_c, next) => next();
 let dataDir: string;
 let db: Database;
 let runningTurns: Set<AgentId>;
+let failingCleanup = false;
 
 function createRoutes(guard: MiddlewareHandler = allowAll) {
   const service = openAgents({
     db,
     dataDir,
     clock: createManualClock(NOW),
+    logger: createLogger({ level: 'error', clock: createManualClock(NOW), write: () => undefined }),
     isTurnRunning: (id) => runningTurns.has(id),
   });
   service.ensureTaube();
+  service.onDelete(() => {
+    if (failingCleanup) throw new Error('launcher unreachable');
+  });
   return createAgentsRoutes({ service, guard });
 }
 
@@ -44,6 +49,7 @@ beforeEach(() => {
     now: () => NOW,
   });
   runningTurns = new Set();
+  failingCleanup = false;
 });
 
 afterEach(() => {
@@ -128,6 +134,17 @@ describe('/api/agents', () => {
 
     expect((await send('DELETE', '/mira')).status).toBe(204);
     expect((await send('GET', '/mira')).status).toBe(404);
+  });
+
+  it('§9.1: answers a failed cleanup with 500 and keeps the agent', async () => {
+    await send('POST', '/', { name: 'Mira', backend: 'grok' });
+    failingCleanup = true;
+
+    const response = await send('DELETE', '/mira');
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ code: 'agents.delete-failed' });
+    expect((await send('GET', '/mira')).status).toBe(200);
   });
 
   it('runs every route behind the guard', async () => {

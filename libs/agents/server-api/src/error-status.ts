@@ -5,6 +5,7 @@ import type { Context } from 'hono';
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
+const INTERNAL_ERROR = 500;
 
 /** HTTP status of each error code; the body carries the code, which the app translates. */
 const STATUS = {
@@ -14,6 +15,7 @@ const STATUS = {
   [AGENTS_ERROR.reservedId]: CONFLICT,
   [AGENTS_ERROR.taubeUndeletable]: CONFLICT,
   [AGENTS_ERROR.turnRunning]: CONFLICT,
+  [AGENTS_ERROR.deleteFailed]: INTERNAL_ERROR,
 } as const satisfies Record<AgentsErrorCode | SharedErrorCode, number>;
 
 export type ApiErrorCode = keyof typeof STATUS;

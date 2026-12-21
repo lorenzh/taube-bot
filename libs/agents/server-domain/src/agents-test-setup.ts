@@ -1,6 +1,6 @@
 // Test helpers: a migrated database and agent folders in a fresh temporary `DATA` folder.
 import { openDatabase, runMigrations, type Database } from '@taube-bot/platform/db';
-import { createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
+import { createLogger, createManualClock, type ManualClock } from '@taube-bot/platform/server-kit';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,6 +35,7 @@ export function createAgentsTestSetup(): AgentsTestSetup {
     db,
     dataDir,
     clock,
+    logger: createLogger({ level: 'error', clock, write: () => undefined }),
     isTurnRunning: (id) => runningTurns.has(id),
   });
   return { dataDir, db, clock, service, runningTurns };

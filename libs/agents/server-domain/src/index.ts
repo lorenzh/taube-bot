@@ -1,4 +1,4 @@
-export { createAgentFolders, type AgentFolders } from './agent-folders';
+export { createAgentFolders, type AgentFolders, type FolderSystem } from './agent-folders';
 export { slugFromName, type AgentIdError } from './agent-slug';
 export type { AgentDeletionHook, AgentsDependencies } from './agents-dependencies';
 export { createAgentsService, type AgentsService } from './agents-service';

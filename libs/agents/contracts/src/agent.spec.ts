@@ -30,6 +30,12 @@ describe('CreateAgentInput', () => {
     expect(CreateAgentInput.safeParse({ ...NEW_AGENT, instruction }).success).toBe(true);
   });
 
+  it('rejects a setup script over 16 KB', () => {
+    const setupScript = 'a'.repeat(INSTRUCTION_MAX_BYTES + 1);
+
+    expect(CreateAgentInput.safeParse({ ...NEW_AGENT, setupScript }).success).toBe(false);
+  });
+
   it('§9.1: the ID cannot be chosen', () => {
     expect(CreateAgentInput.safeParse({ ...NEW_AGENT, id: 'mira' }).success).toBe(false);
   });

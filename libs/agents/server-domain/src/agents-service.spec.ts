@@ -54,6 +54,14 @@ describe('create', () => {
     expect(existsSync(homeOf(id))).toBe(true);
   });
 
+  it('§9.2: keeps no record when the folders cannot be created', () => {
+    // A file where the workspace should go: the folder cannot be created.
+    writeFileSync(workspaceOf('mira'), 'synthetic file');
+
+    expect(() => create('Mira')).toThrow();
+    expect(setup.service.get(AgentId.parse('mira')).ok).toBe(false);
+  });
+
   it('stores times in UTC', () => {
     const agent = create('Mira');
 
@@ -171,6 +179,43 @@ describe('delete', () => {
     await setup.service.delete(id);
 
     expect(seen).toEqual([true]);
+  });
+
+  it('§9.1: a failed cleanup keeps the agent and a retry finishes the delete', async () => {
+    const { id } = create('Mira');
+    const calls: string[] = [];
+    let containerGone = false;
+    setup.service.onDelete(() => {
+      calls.push('container');
+      if (!containerGone) throw new Error('launcher unreachable');
+    });
+    setup.service.onDelete(() => {
+      calls.push('routines');
+    });
+
+    expect(await setup.service.delete(id)).toEqual({ ok: false, code: 'agents.delete-failed' });
+    expect(calls).toEqual(['container', 'routines']);
+    expect(setup.service.get(id).ok).toBe(true);
+    expect(existsSync(workspaceOf(id))).toBe(true);
+
+    containerGone = true;
+    expect((await setup.service.delete(id)).ok).toBe(true);
+    expect(setup.service.get(id).ok).toBe(false);
+  });
+
+  it('§9.1: two deletes of one agent run the cleanups once', async () => {
+    const { id } = create('Mira');
+    let runs = 0;
+    setup.service.onDelete(async () => {
+      runs += 1;
+      await Promise.resolve();
+    });
+
+    const results = await Promise.all([setup.service.delete(id), setup.service.delete(id)]);
+
+    expect(results.map((result) => result.ok)).toEqual([true, false]);
+    expect(results[1]).toEqual({ ok: false, code: 'agents.not-found' });
+    expect(runs).toBe(1);
   });
 
   it('§9.1: the ID of a deleted agent can be used again', async () => {

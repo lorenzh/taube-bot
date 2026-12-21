@@ -31,6 +31,7 @@ const routes: Record<string, Hono> = migration.ok
         db,
         dataDir: value.dataDir,
         clock: systemClock,
+        logger,
         guard: sessionGuard,
       }),
     }

@@ -14,8 +14,9 @@ import { chooseAgentId, type AgentIdError } from './agent-slug';
 const TAUBE_BACKEND = 'claude';
 
 function insertAgent({ repository, folders }: AgentsDependencies, row: AgentRow): Agent {
-  repository.insert(row);
+  // Folders first: a failure there leaves no record without folders.
   folders.create(row.id);
+  repository.insert(row);
   return row;
 }
 

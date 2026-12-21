@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { loadConfig, systemClock } from '@taube-bot/platform/server-kit';
+import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/server-kit';
 import type { MiddlewareHandler } from 'hono';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,7 +21,13 @@ describe('startAgents', () => {
     const config = loadConfig({ TAUBE_BOT_DATA: dataDir });
     if (!config.ok) throw new Error(config.issues.join('\n'));
     const { db, migration } = startDatabase({ ...config.value, clock: systemClock });
-    const agents = startAgents({ db, dataDir, clock: systemClock, guard: allowAll });
+    const agents = startAgents({
+      db,
+      dataDir,
+      clock: systemClock,
+      logger: createLogger({ level: 'error', clock: systemClock, write: () => undefined }),
+      guard: allowAll,
+    });
 
     const response = await createApp({ migration, routes: { [AGENTS_PATH]: agents } }).request(
       AGENTS_PATH,

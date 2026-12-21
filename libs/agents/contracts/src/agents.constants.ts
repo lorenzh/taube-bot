@@ -22,6 +22,12 @@ export const IDLE_MINUTES = { min: 5, max: 120 } as const;
 /** Size limit of each instruction layer in UTF-8 bytes (spec §9.3). */
 export const INSTRUCTION_MAX_BYTES = 16 * 1024;
 
+/** Size limit of an agent's setup script in UTF-8 bytes, like an instruction layer. */
+export const SETUP_SCRIPT_MAX_BYTES = 16 * 1024;
+
+/** Shape of an agent ID: lowercase letters and digits joined by single dashes (spec §9.1). */
+export const AGENT_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 /** Longest display name; the ID slug is derived from it. */
 export const AGENT_NAME_MAX_LENGTH = 64;
 

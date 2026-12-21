@@ -10,6 +10,7 @@ import type { AgentDeletionHook, AgentsDependencies } from './agents-dependencie
 import type { AgentIdError } from './agent-slug';
 import { createAgent, ensureTaube } from './create-agent';
 import { deleteAgent, type DeleteAgentError, type DeletedAgent } from './delete-agent';
+import { oneAtATime } from './one-at-a-time';
 import { updateAgent, type UpdateAgentError } from './update-agent';
 
 export interface AgentsService {
@@ -35,6 +36,8 @@ function byListOrder(a: Agent, b: Agent): number {
 
 export function createAgentsService(deps: AgentsDependencies): AgentsService {
   const deletionHooks: AgentDeletionHook[] = [];
+  // A second delete of the same agent waits and then finds it gone.
+  const deleteOneAtATime = oneAtATime<AgentId, Result<DeletedAgent, DeleteAgentError>>();
   return {
     list: () => deps.repository.list().sort(byListOrder),
     get(id) {
@@ -43,7 +46,7 @@ export function createAgentsService(deps: AgentsDependencies): AgentsService {
     },
     create: (input) => createAgent(deps, input),
     update: (id, input) => updateAgent(deps, id, input),
-    delete: (id) => deleteAgent(deps, deletionHooks, id),
+    delete: (id) => deleteOneAtATime(id, () => deleteAgent(deps, deletionHooks, id)),
     ensureTaube: () => ensureTaube(deps),
     onDelete(hook) {
       deletionHooks.push(hook);
