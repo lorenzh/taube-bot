@@ -6,6 +6,8 @@ Routes, limits, error codes and schemas of the agent API (spec §4, §8.2), whic
 
 ## Public API
 
+`ProposalReceipt` carries the waiting proposal number and confirmation message.
+
 - `AGENT_API_BASE_PATH`, `AGENT_API_PATH`, `AGENT_TOKEN_SCHEME`: where the routes sit and how the token travels (`Authorization: Bearer`).
 - `AGENT_API_LIMITS`: caps of the API: token length (128), `ta notify` per agent and hour (30), text and body sizes, `ta chat history` pages.
 - `AGENT_API_CLIENT`: what `ta` reads in its container: `TAUBE_BOT_API`, the token file, timeout and answer cap.

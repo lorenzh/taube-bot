@@ -1,3 +1,5 @@
+import { ProposalCards } from './proposal-cards';
+import { TAUBE_AGENT_ID } from '@taube-bot/agents/contracts';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -31,13 +33,22 @@ import { injectScrollToEnd } from './scroll-end';
  */
 @Component({
   selector: 'ta-chat-thread',
-  imports: [ChatAlert, ChatComposer, ChatNotices, ChatTimeline, TranslocoPipe, WaitingList],
+  imports: [
+    ProposalCards,
+    ChatAlert,
+    ChatComposer,
+    ChatNotices,
+    ChatTimeline,
+    TranslocoPipe,
+    WaitingList,
+  ],
   templateUrl: './chat-thread.html',
   host: { class: 'flex flex-1 flex-col' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatThread {
   protected readonly store = inject(ChatStore);
+  protected readonly taube = TAUBE_AGENT_ID;
   protected readonly format = injectFormatSettings();
   private readonly online = injectOnline();
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');

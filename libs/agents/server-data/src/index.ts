@@ -7,3 +7,4 @@ export {
   type StoredSetupHashes,
 } from './setup-hash-repository';
 export { agentSetupHashes, type AgentSetupHashesRow } from './setup-hashes.schema';
+export { proposalRepository } from './proposal-repository';

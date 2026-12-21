@@ -306,7 +306,7 @@ describe('commands', () => {
   });
 
   it('§4.2: ta agents create shows forbidden of the server as an error', async () => {
-    const { exit, out } = await ta(['agents', 'create'], () =>
+    const { exit, out } = await ta(['agents', 'create', '--json', '{}'], () =>
       json(errorBodyOf(AGENT_API_ERROR.forbidden), 403),
     );
 
@@ -320,4 +320,17 @@ it('§9.5: ta subagents filters earlier runs and rejects unknown filters', async
   expect(exit).toBe(0);
   expect(requests[0]?.url.href).toContain('/subagents?status=finished');
   expect((await ta(['subagents', '--status', 'unknown'])).requests).toHaveLength(0);
+});
+it('§4.3: submits fields or global text and prints the waiting proposal number', async () => {
+  const result = { id: 19, message: 'Proposal #19 awaits confirmation' };
+  const create = await ta(
+    ['agents', 'create', '--json', '{"name":"Writer","backend":"codex"}'],
+    () => json(result),
+  );
+  expect(create.exit).toBe(0);
+  expect(create.requests[0]?.body).toMatchObject({ name: 'Writer' });
+  expect(create.out).toContain('#19');
+  const change = await ta(['global', 'setup', '--text', 'echo ok'], () => json(result));
+  expect(change.requests[0]?.body).toEqual({ text: 'echo ok' });
+  expect((await ta(['agents', 'update', 'writer', '--json', 'bad'])).requests).toHaveLength(0);
 });

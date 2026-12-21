@@ -1,3 +1,4 @@
+import { systemLine } from './turn/messages';
 import {
   CHAT_ERROR,
   type ChatMessage,
@@ -37,6 +38,7 @@ export type ChatEffect = Extract<ContainerEffect, { type: 'runNextTurn' | 'abort
 type AgentNotFound = typeof CHAT_ERROR.agentNotFound;
 
 export interface ChatService {
+  systemLine(agent: AgentId, text: string): void;
   /** Queues a message; `mode: 'new'` starts a new session with handover (spec §9.4). */
   send(agentId: AgentId, input: SendMessageInput): Result<WaitingEntry, SendError>;
   /** The user discards a waiting message (spec §2.3). */
@@ -166,6 +168,7 @@ export function createChatService(ports: ChatDependencies): ChatService {
     reconciled: { promise: Promise.resolve() },
   };
   return {
+    systemLine: (agent, text) => systemLine(deps, agent, text),
     send: (agentId, input) =>
       control.deleting.has(agentId)
         ? err(CHAT_ERROR.agentDeleting)

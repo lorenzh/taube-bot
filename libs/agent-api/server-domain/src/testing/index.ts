@@ -129,6 +129,7 @@ export function createTestAgentApi<World extends TestWorld>(world: World): TestA
   const chatPages = new Map<AgentId, ChatPage>();
   const states = new Map<AgentId, ContainerStatus>();
   const service = createAgentApiService({
+    submitProposal: () => ({ id: 1, message: 'Proposal #1 awaits confirmation' }),
     ...fakePorts(world, agents),
     verifyToken: (token) => tokens.get(token),
     chat: { page: (id) => chatPages.get(id) ?? { messages: [], nextBefore: null } },

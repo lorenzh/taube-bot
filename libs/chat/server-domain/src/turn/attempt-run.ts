@@ -55,20 +55,32 @@ const continuationFailed = ({ record }: RunEnd) =>
   record?.status === 'failed' &&
   (record.failure?.code === LOAD_UNSUPPORTED || (record.turnNumber ?? null) === null);
 
-/** Dispatches the run and follows it to its end; `undefined` when the dispatch failed. */
-async function dispatchAndFollow(deps: ChatDependencies, input: AttemptInput) {
-  const { turn, agent, plan, taubeRequestId } = input;
+function preparePrompt(deps: ChatDependencies, { turn, agent, plan }: AttemptInput) {
   const handover = plan.kind === 'new' ? plan.handover : undefined;
   const message = turn.entry.content;
   const since =
     deps.messages.newestFirst({ agentId: agent.id, limit: 100 }).find((m) => m.role === 'agent')
       ?.createdAt ?? '';
   const subagents = deps.subagentHeader?.(agent.id, since);
-  const prompt = composePrompt({ subagents, workingMode: agent.workingMode, handover, message });
+  const report = deps.proposalReport?.(agent.id);
+  const prompt = composePrompt({
+    decisions: report?.text,
+    subagents,
+    workingMode: agent.workingMode,
+    handover,
+    message,
+  });
+  return { prompt, report };
+}
+/** Dispatches the run and follows it to its end; `undefined` when the dispatch failed. */
+async function dispatchAndFollow(deps: ChatDependencies, input: AttemptInput) {
+  const { turn, agent, plan, taubeRequestId } = input;
+  const { prompt, report } = preparePrompt(deps, input);
   const from = plan.kind === 'continue' ? (plan.from.taubeSessionId ?? undefined) : undefined;
   const request = { chatSessionId: plan.chatSessionId, from, prompt, taubeRequestId };
   const dispatched = await dispatchRun(deps, { turn, agent, request });
   if (!dispatched.ok) return dispatched;
+  report?.delivered();
   // "Stopp" while the dispatch ran: the run exists only now.
   if (stopsRun(turn)) stopRun(deps, turn);
   const end = await followRun(deps, turn, dispatched.value);

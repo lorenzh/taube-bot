@@ -20,7 +20,7 @@ export interface AgentsService {
   get(id: AgentId): Result<Agent, typeof AGENTS_ERROR.notFound>;
   create(input: CreateAgentInput): Result<Agent, AgentIdError>;
   update(id: AgentId, input: UpdateAgentInput): Result<Agent, UpdateAgentError>;
-  delete(id: AgentId): Promise<Result<DeletedAgent, DeleteAgentError>>;
+  delete(id: AgentId, commit?: () => void): Promise<Result<DeletedAgent, DeleteAgentError>>;
   /** Creates the built-in agent and its folders when they are missing; call at server start. */
   ensureTaube(): Agent;
   /** Registers cleanup for deleted agents (container, routines, token, vault). */
@@ -51,7 +51,8 @@ export function createAgentsService(deps: AgentsDependencies): AgentsService {
     },
     create: (input) => createAgent(deps, input),
     update: (id, input) => updateAgent(deps, id, input),
-    delete: (id) => deleteOneAtATime(id, () => deleteAgent(deps, deletionHooks, id)),
+    delete: (id, commit) =>
+      deleteOneAtATime(id, () => deleteAgent(deps, deletionHooks, id, commit)),
     ensureTaube: () => ensureTaube(deps),
     onDelete(hook) {
       deletionHooks.push(hook);

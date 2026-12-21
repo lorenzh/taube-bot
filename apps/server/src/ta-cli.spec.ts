@@ -95,17 +95,24 @@ describe('ta against the agent API', () => {
   it('§4: an agent other than Taube gets forbidden on `ta agents create`', async () => {
     const started = startAgentApi();
 
-    const result = await ta(started, RESEARCH, 'agents', 'create');
+    const result = await ta(started, RESEARCH, 'agents', 'create', '--json', '{}');
 
     expect(result).toMatchObject({ exit: 1, json: { code: 'agent-api.forbidden' } });
     expect(result.json['error']).toBe('not allowed: only the agent Taube may do this');
   });
 
-  it('§4.2: Taube lists the agents and gets "not available" for a proposal', async () => {
+  it('§4.2: Taube lists the agents and receives a proposal number', async () => {
     const started = startAgentApi();
 
     const listed = await ta(started, TAUBE, 'agents', 'list');
-    const proposal = await ta(started, TAUBE, 'agents', 'create');
+    const proposal = await ta(
+      started,
+      TAUBE,
+      'agents',
+      'create',
+      '--json',
+      '{"name":"Writer","backend":"codex"}',
+    );
 
     expect(listed.exit).toBe(0);
     expect((listed.json['agents'] as { id: string }[]).map(({ id }) => id)).toEqual([
@@ -113,7 +120,7 @@ describe('ta against the agent API', () => {
       'research',
       'mail',
     ]);
-    expect(proposal).toMatchObject({ exit: 1, json: { code: 'agent-api.not-available' } });
+    expect(proposal).toMatchObject({ exit: 0, json: { id: 1 } });
   });
 
   it('§4.2: ta vault create, list and get; the user sees the request, no value shows anywhere', async () => {

@@ -13,6 +13,8 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 
 ## Public API
 
+The Taube chat shows pending proposals as text. `GlobalEditor` lets the owner edit global instructions and setup directly in server settings.
+
 `chatRoutes`: `''` (agent list) and `agents/:id` (chat), both lazy `loadComponent`.
 
 ## Tests

@@ -1,3 +1,4 @@
+import type { Proposals } from '@taube-bot/agents/server-domain';
 import { observers } from './subagents';
 import type { Subagents } from '@taube-bot/subagents/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
@@ -16,6 +17,7 @@ import { startRuntime, type ServerRuntime } from './runtime';
 export const CHAT_PATH = CHAT_API_PATH;
 
 export interface ChatStart {
+  readonly proposalReport?: Proposals['report'];
   readonly db: Database;
   readonly dataDir: string;
   readonly launcher: LauncherClient | undefined;
@@ -84,7 +86,7 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
 }
 
 function chatService(
-  { db, queue, clock, logger, settings, publish, agents, launcher }: ChatStart,
+  { db, queue, clock, logger, settings, publish, agents, launcher, proposalReport }: ChatStart,
   late: { runtime?: ServerRuntime; subs?: Subagents },
   taube: ReturnType<typeof createTaubeClient>,
 ) {
@@ -95,6 +97,7 @@ function chatService(
     logger,
     publish,
     taube,
+    proposalReport: (agent) => proposalReport?.(agent),
     subagentHeader: (agent, since) => late.subs?.header(agent, since),
     runtime: {
       status: (agentId) => late.runtime?.status(agentId) ?? { state: 'stopped' },

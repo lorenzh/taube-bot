@@ -57,12 +57,13 @@ export async function deleteAgent(
   deps: AgentsDependencies,
   hooks: readonly AgentDeletionHook[],
   id: AgentId,
+  commit?: () => void,
 ): Promise<Result<DeletedAgent, DeleteAgentError>> {
   if (id === TAUBE_AGENT_ID) return err(AGENTS_ERROR.taubeUndeletable);
   if (deps.repository.find(id) === undefined) return err(AGENTS_ERROR.notFound);
   if (!(await runHooks(deps, hooks, id))) return err(AGENTS_ERROR.deleteFailed);
   const trashFolder = moveToTrash(deps, id);
   if (trashFolder === undefined) return err(AGENTS_ERROR.deleteFailed);
-  deps.repository.remove(id, deps.clock.now().toISOString());
+  deps.repository.remove(id, deps.clock.now().toISOString(), commit);
   return ok({ trashFolder });
 }

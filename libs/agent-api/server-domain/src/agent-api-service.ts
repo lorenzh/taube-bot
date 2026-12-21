@@ -1,3 +1,5 @@
+import type { ProposalChange, ProposalReceipt } from '@taube-bot/agents/contracts';
+import { ok } from '@taube-bot/shared/contracts';
 import type {
   AgentListResult,
   AGENT_API_ERROR,
@@ -13,7 +15,7 @@ import { authenticate } from './authenticate';
 import { flushEndedTurn, type EndedTurn } from './end-of-turn';
 import { notifyUser } from './notify';
 import { createNotifyLimiter } from './notify-limiter';
-import { chatHistory, listAgents, proposeChange, requireTaube } from './taube-commands';
+import { chatHistory, listAgents, requireTaube } from './taube-commands';
 import { createAgentVaultApi, type AgentVaultApi } from './vault-commands';
 import { runInVault, type VaultRunAnswer } from './vault-run';
 
@@ -36,8 +38,11 @@ export interface AgentApiService {
     agentId: AgentId,
     query: ChatHistoryQuery,
   ): Result<ChatHistoryResult, Code<'forbidden'>>;
-  /** `ta agents create|update|delete`, `ta global …`: Taube only, proposals come later. */
-  proposeChange(caller: AgentId): Result<never, Code<'forbidden'> | Code<'notAvailable'>>;
+  /** `ta agents create|update|delete`, `ta global …`: Taube only. */
+  proposeChange(
+    caller: AgentId,
+    change: ProposalChange,
+  ): Result<ProposalReceipt, Code<'forbidden'>>;
   /** The server closed a queue entry: writes the turn's bundled vault calls to the audit. */
   onTurnEnded(turn: EndedTurn): void;
   /** Hook for the agents domain's `onDelete`: the agent's notification count goes. */
@@ -54,7 +59,10 @@ export function createAgentApiService(deps: AgentApiDependencies): AgentApiServi
     requireTaube,
     listAgents: (caller) => listAgents(deps, caller),
     chatHistory: (caller, agentId, query) => chatHistory(deps, caller, agentId, query),
-    proposeChange,
+    proposeChange(caller, change) {
+      const allowed = requireTaube(caller);
+      return allowed.ok ? ok(deps.submitProposal(change)) : allowed;
+    },
     onTurnEnded: (turn) => flushEndedTurn(deps, turn),
     onAgentDeleted: (agentId) => limiter.forget(agentId),
   };

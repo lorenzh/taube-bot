@@ -1,3 +1,5 @@
+import { startProposals } from './proposals';
+import { TAUBE_AGENT_ID } from '@taube-bot/agents/contracts';
 import { searchRoutes } from './search';
 import type { AgentDeletionHook } from '@taube-bot/agents/server-domain';
 import type { AuditLog } from '@taube-bot/audit/server-domain';
@@ -9,7 +11,7 @@ import type { Database } from '@taube-bot/platform/db';
 import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
-import type { AgentId } from '@taube-bot/shared/contracts';
+import { AgentId } from '@taube-bot/shared/contracts';
 import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
@@ -59,6 +61,7 @@ export interface ServerAppStart {
 
 type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
   Pick<ChatStart, 'settings' | 'guard' | 'publish'> & {
+    notify?: (event: { kind: 'proposal'; agentName: string }) => void;
     readonly dataDir: string;
     readonly vault: StartedVault;
     readonly audit: AuditLog;
@@ -78,13 +81,24 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
   const late: { runtime?: ServerRuntime } = {};
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
   const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
-  const chat = startChat({ ...rest, queue, launcher, agents: agents.service });
+  const { proposals, routes: proposalRoutes } = startProposals({
+    db,
+    clock,
+    audit,
+    guard,
+    agents: agents.service,
+    notify: (event) => rest.notify?.(event),
+    notice: (line) => chat.service.systemLine(AgentId.parse(TAUBE_AGENT_ID), line),
+  });
+  const chatOptions = { ...rest, queue, launcher, agents: agents.service };
+  const chat = startChat({ ...chatOptions, proposalReport: proposals.report });
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
   const agentApi = startAgentApi({
     agents: agents.service,
     chat: chat.service,
+    submitProposal: proposals.submit,
     subagents: chat.subagents.summary,
     queue,
     runtime: chat.runtime,
@@ -95,7 +109,7 @@ function startAgentsAndChat({ vault, audit, turns, launcher, ...rest }: AgentsAn
     clock,
     logger,
   });
-  return { agents, chat, agentApi };
+  return { agents, chat, agentApi, proposalRoutes };
 }
 
 /**
@@ -120,12 +134,13 @@ export function startServerApp({ db, config, clock, logger, launcher }: ServerAp
     hostMemoryBytes: createHostMemory(launcher, logger),
   });
   const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi } = startAgentsAndChat({
+  const { agents, chat, agentApi, proposalRoutes } = startAgentsAndChat({
     ...shared,
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
+    '/api/proposals': proposalRoutes,
     '/api/search': searchRoutes(db, guard),
     [AGENTS_PATH]: agents.routes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard }),

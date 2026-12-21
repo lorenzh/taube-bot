@@ -46,6 +46,7 @@ export type ChatPublish = <Type extends ChatEventType>(
 ) => Result<number, string>;
 
 export interface ChatPorts {
+  proposalReport?(agent: AgentId): { text: string; delivered(): void } | undefined;
   subagentHeader?(agent: AgentId, since: string): string | undefined;
   findAgent(agentId: AgentId): ChatAgent | undefined;
   /** The idle time that applies to the agent in minutes; an older message is a pause (E4). */

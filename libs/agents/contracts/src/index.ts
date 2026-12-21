@@ -37,3 +37,10 @@ export {
 export { AGENTS_ERROR, type AgentsErrorCode } from './error-codes.constants';
 export { SubagentProfile, SubagentTarget } from './subagent-targets';
 export { utf8Length } from './utf8-length';
+export {
+  Proposal,
+  ProposalChange,
+  ProposalDecision,
+  ProposalReceipt,
+  GlobalFiles,
+} from './proposals';

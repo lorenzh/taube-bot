@@ -6,6 +6,8 @@ Drizzle tables and repositories of the agents domain: the agent records (spec §
 
 ## Public API
 
+`proposalRepository` persists pending changes, decisions, prompt delivery and the global files. `AgentRepository.remove` can commit a related decision inside the removal transaction.
+
 - `agents`, `AgentRow`: the `agents` table.
 - `createAgentRepository(db)`, `AgentRepository`, `AgentChanges`: records; a change never writes the ID or the creation time. `remove` keeps the ID in `deleted_agent_ids`, and `isIdTaken` counts those IDs, so a deleted agent's ID is never given out again.
 - `deletedAgentIds`, `DeletedAgentIdRow`: the `deleted_agent_ids` table.

@@ -198,6 +198,11 @@ describe('POST /notify', () => {
 });
 
 describe('Taube commands', () => {
+  const proposalBodies: Record<string, unknown> = {
+    POST: { name: 'Writer', backend: 'codex' },
+    PATCH: { name: 'Editor' },
+    PUT: { text: 'new' },
+  };
   const PROPOSAL_ROUTES = ALL_ROUTES.slice(7, 12);
   const TAUBE_ROUTES = ALL_ROUTES.slice(5, 12);
 
@@ -237,17 +242,20 @@ describe('Taube commands', () => {
     expect(await response.json()).toEqual({ agentId: RESEARCH, messages: [], nextBefore: null });
   });
 
-  it('§4.3: the proposals are 501 not-available for Taube until they exist', async () => {
+  it('§4.3: Taube can submit all five proposals and cannot forge a decision', async () => {
     for (const [method, path] of PROPOSAL_ROUTES) {
-      const response = await call(path, { agent: TAUBE, method });
-
-      expect(response.status).toBe(501);
-      expect(await response.json()).toMatchObject({ code: AGENT_API_ERROR.notAvailable });
+      const response = await call(path, { agent: TAUBE, method, body: proposalBodies[method] });
+      expect(await response.json()).toMatchObject({ id: 1 });
     }
   });
 
+  it('§4.3: strict proposal fields reject decisions from a container', async () => {
+    const body = { text: 'sample', decision: 'accepted' };
+    const response = await call(AGENT_API_PATH.globalSetup, { agent: TAUBE, method: 'PUT', body });
+    expect(response.status).toBe(400);
+  });
   it('§8.2: a proposal call with a large body is 413', async () => {
-    const body = 'x'.repeat(AGENT_API_LIMITS.emptyBodyBytes + 1);
+    const body = 'x'.repeat(AGENT_API_LIMITS.proposalBodyBytes + 1);
 
     const response = await call(AGENT_API_PATH.agents, { agent: TAUBE, method: 'POST', body });
 

@@ -1,3 +1,4 @@
+import { readGlobalFiles } from '@taube-bot/agents/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
 import type { ChatRuntime } from '@taube-bot/chat/server-domain';
 import type { Database } from '@taube-bot/platform/db';
@@ -42,14 +43,15 @@ export interface RuntimeStart {
   onStatusChange(agentId: AgentId, status: ContainerStatus): void;
 }
 
-function startConfig(): StartConfig {
+function startConfig(db: Database): StartConfig {
+  const files = readGlobalFiles(db);
   return {
     maxSessions: DEFAULT_MAX_SESSIONS,
     grokSessionMode: undefined,
     timeZone: getSystemTimeZone(),
     claudeToken: undefined,
-    globalInstructions: { globalInstruction: '', targets: [], profiles: [] },
-    globalSetupScript: '',
+    globalInstructions: { globalInstruction: files.instruction, targets: [], profiles: [] },
+    globalSetupScript: files.setupScript,
   };
 }
 
@@ -89,7 +91,7 @@ export function startRuntime({
       return agent.ok ? agent.value : undefined;
     },
     settings: settings.current,
-    startConfig,
+    startConfig: () => startConfig(rest.db),
     onInitReport: (agentId, report) =>
       logger.info('container init report', { agentId, taubeVersion: report.taubeVersion }),
   });

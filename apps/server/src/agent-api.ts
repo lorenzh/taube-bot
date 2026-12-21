@@ -1,3 +1,4 @@
+import type { Proposals } from '@taube-bot/agents/server-domain';
 import type { Subagents } from '@taube-bot/subagents/server-domain';
 import { createAgentApiRoutes } from '@taube-bot/agent-api/server-api';
 import { createAgentApiService } from '@taube-bot/agent-api/server-domain';
@@ -14,6 +15,7 @@ import type { TurnEnds } from './turn-ends';
 import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
+  submitProposal: Proposals['submit'];
   subagents?: Subagents['summary'];
   readonly agents: AgentsService;
   readonly chat: Pick<ChatService, 'page'>;
@@ -61,6 +63,7 @@ function startVaultRunner({
 export function startAgentApi(start: AgentApiStart): Hono {
   const { agents, chat, queue, runtime, vault, turns, clock, logger } = start;
   const service = createAgentApiService({
+    submitProposal: start.submitProposal,
     verifyToken: runtime.verifyToken,
     agents,
     chat,

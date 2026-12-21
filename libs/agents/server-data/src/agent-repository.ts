@@ -13,7 +13,7 @@ export interface AgentRepository {
   insert(row: AgentRow): void;
   update(id: AgentId, changes: AgentChanges): AgentRow | undefined;
   /** Deletes the record and keeps its ID as taken, in one transaction. */
-  remove(id: AgentId, deletedAt: string): void;
+  remove(id: AgentId, deletedAt: string, commit?: () => void): void;
   /** Whether an agent has the ID or had it before its delete (spec §9.1). */
   isIdTaken(id: AgentId): boolean;
 }
@@ -27,10 +27,11 @@ export function createAgentRepository(db: Database): AgentRepository {
     },
     update: (id, changes) =>
       db.update(agents).set(changes).where(eq(agents.id, id)).returning().get(),
-    remove(id, deletedAt) {
+    remove(id, deletedAt, commit) {
       db.transaction((tx) => {
         tx.delete(agents).where(eq(agents.id, id)).run();
         tx.insert(deletedAgentIds).values({ id, deletedAt }).onConflictDoNothing().run();
+        commit?.();
       });
     },
     isIdTaken: (id) =>
