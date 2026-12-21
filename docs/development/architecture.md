@@ -225,15 +225,23 @@ The server can write below `DATA`, so a compromised server could replace `worksp
 
 An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It reads which sub-agents run and shows them in two lists, running and finished, each with a title and the last event. Details open a read-only chat.
 
-## Vault (planned)
+## Vault
+
+The vault (`libs/vault/*`) keeps secrets for agents (spec §5). It has no proxy that injects secrets into requests.
 
 1. An agent sees and uses only entries assigned to it. Entries it creates are assigned to it.
-2. Only the user sets secret fields, in the app. No agent can set them.
-3. Nobody can read a secret field back, not even the user. Setting a new value always works.
-4. A value reaches only the process that `vault run` starts, as an environment variable or on stdin. The server checks and starts the command.
-5. The audit log records creation, changes and every use, including the full command.
+2. Only the user sets secret fields, in the app (`PUT /api/vault/:id/values`). No agent request carries a value.
+3. Nobody can read a secret field back, not even the user: no route and no view has a field for a value, only whether it is set.
+4. A value reaches only the process that `vault run` starts, as an environment variable or on stdin. `release()` of `@taube-bot/vault/server-domain` decrypts values for `vault run` (T72) only, as `ReleasedValue`s that show `[vault value]` in strings, JSON and logs.
+5. The audit records creation, changes, rules, assignments, value sets (field name only), rejections, deletions and `ta vault list/get`, each in the same transaction as the change; a refused event rolls the change back.
 
-There is no proxy that injects secrets into requests.
+- **Storage:** each secret field is sealed on its own with AES-256-GCM (random 12-byte IV, 16-byte tag); its additional data is the entry ID and field name, so a value moved to another entry or field does not decrypt. The key is `vault.key` (64 hex digits) in the secrets folder, outside `DATA` and the backup; the server reads it once at start.
+- **Key loss:** a value cannot be recovered without the key that sealed it. Each value stores the key ID (an HMAC of a fixed label under the key). With a new key, values under another key ID count as unset and mark their entry `keyLost`; the app lists those entries and the user sets their values again. Without a readable `vault.key` the vault routes answer `vault.key-missing` (503); deleting an agent still withdraws its assignments.
+- **States:** `requested` until every secret field holds a value under the current key, then `set`; the user may reject a `requested` entry (`rejected`). Setting values always works and makes a rejected entry `set`.
+- **Rules:** type, host, programs and open fields change by the agent only while the entry is not `set`; after that only the user changes them (E17). Programs are base names. Shells and interpreters (`sh`, `bash`, `zsh`, `dash`, `env`, `python`, `node`, `bun`, `perl`, also with a version suffix such as `python3`) are refused for agents; the user adds them only with `confirmInterpreters`.
+- **Limits:** 50 entries per agent, however assigned; 10 new entries per agent within 24 hours; 16 secret and 16 open fields, 32 programs, values up to 64 KiB.
+- **Agent deletion:** assignments are withdrawn ("revoked" events) and entries the agent created are marked orphaned.
+- Known limit (spec §5.4, L5): root in the agent container can read `/proc/<pid>/environ` of a `vault run` process; the vault does not protect against an agent with an allowed shell.
 
 ## Auth
 
@@ -305,9 +313,10 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `libs/queue/*`             | exists  | Turn queue per agent                                                                                       |
 | `libs/runtime/*`           | exists  | Container state machine and container control                                                              |
 | `libs/settings/*`          | exists  | Settings of this device (design, language)                                                                 |
+| `libs/vault/*`             | exists  | Vault entries, assignments, sealed values per field, rules, states and key loss; app routes                |
 | `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                             |
 | `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls |
-| `libs/<domain>/*`          | planned | Domains not built yet: `chat`, `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`      |
+| `libs/<domain>/*`          | planned | Domains not built yet: `chat`, `subagents`, `routines`, `search`, `push`, `backup`, `logins`               |
 | `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n                                  |
 | `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                      |
 | `images/server`            | folder  | Dockerfile of the server                                                                                   |
