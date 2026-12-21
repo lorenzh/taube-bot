@@ -1,7 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 // The app bundle: `main.js` from the dev server, `main-<hash>.js` from a production build.
 const APP_BUNDLE = /\/main(-[A-Z0-9]+)?\.js$/;
+// The stylesheet: `styles.css` in dev, `styles-<hash>.css` in a production build.
+const STYLESHEET = /\/styles(-[A-Z0-9]+)?\.css$/;
+// `--background` of the Spartan theme in apps/web/src/styles.css, dark and light.
+const DARK_BACKGROUND = 'oklch(0.145 0 0)';
+const LIGHT_BACKGROUND = 'oklch(1 0 0)';
+// Smallest touch target on a phone.
+const MIN_TARGET = 44;
+
+async function expectTouchTarget(locator: Locator) {
+  const box = await locator.boundingBox();
+  // Round away sub-pixel layout while the sheet slides in.
+  expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(MIN_TARGET);
+  expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(MIN_TARGET);
+}
 
 test('§11.3: design "Dunkel" stays after a reload and applies before the app renders', async ({
   page,
@@ -10,11 +24,11 @@ test('§11.3: design "Dunkel" stays after a reload and applies before the app re
   await page.goto('/settings');
   await expect(html).not.toHaveClass(/\bdark\b/);
 
+  await expectTouchTarget(page.getByRole('link', { name: 'Einstellungen' }));
   await page.getByRole('button', { name: /^Design/ }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^Dunkel/ })
-    .click();
+  const sheet = page.getByRole('dialog');
+  await expectTouchTarget(sheet.getByRole('button', { name: 'Schließen' }));
+  await sheet.getByRole('radio', { name: /^Dunkel/ }).click();
 
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByRole('button', { name: /^Design/ })).toContainText('Dunkel');
@@ -25,5 +39,14 @@ test('§11.3: design "Dunkel" stays after a reload and applies before the app re
   await page.reload();
 
   await expect(html).toHaveClass(/\bdark\b/);
+  await expect(page.locator('body')).toHaveCSS('background-color', DARK_BACKGROUND);
   await expect(page.locator('ta-root')).toBeEmpty();
+
+  // Before the stylesheet arrives the page must not paint light colours either, as it would
+  // with critical CSS inlined from the light :root variables.
+  await page.route(STYLESHEET, (route) => route.abort());
+  await page.reload();
+
+  await expect(html).toHaveClass(/\bdark\b/);
+  await expect(page.locator('body')).not.toHaveCSS('background-color', LIGHT_BACKGROUND);
 });

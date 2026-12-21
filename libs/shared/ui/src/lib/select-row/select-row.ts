@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideX } from '@ng-icons/lucide';
+import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
 import { HlmSheetImports } from '@taube-bot/shared/helm/sheet';
 import { filterOptions } from './filter-options';
@@ -11,7 +14,8 @@ import { MAX_OPTIONS_WITHOUT_SEARCH } from './select-row.constants';
  */
 @Component({
   selector: 'ta-select-row',
-  imports: [HlmSheetImports, HlmInput],
+  imports: [HlmSheetImports, HlmInput, HlmButton, NgIcon],
+  providers: [provideIcons({ lucideX })],
   templateUrl: './select-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,6 +27,8 @@ export class SelectRow<T extends string> {
   readonly searchLabel = input('Suchen');
   /** Accessible name of the sheet's close button. */
   readonly closeLabel = input('Schließen');
+  /** Hint when the search finds no option. */
+  readonly noMatchesLabel = input('Keine Treffer');
 
   protected readonly query = signal('');
   protected readonly currentLabel = computed(

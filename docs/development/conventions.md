@@ -95,7 +95,7 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 
 - Components use Spartan ng with Tailwind classes. Add a Spartan helm component with `bun nx g @spartan-ng/cli:ui <name>`; `components.json` puts it into `libs/shared/helm` as an entry point `@taube-bot/shared/helm/<name>`. Keep generated helm code as Spartan writes it, apart from formatting. The Nx project keeps the name `ui-helm`, because the Spartan CLI finds the library by it.
 - Colours come from the theme variables in `apps/web/src/styles.css` (`bg-background`, `text-muted-foreground`, …), so dark mode works without `dark:` classes in most places.
-- Dark mode: the class `dark` on `<html>`. The design of this device (`system`, `light`, `dark`) is stored in `localStorage` under `taube-bot.device.v1` as `{ "theme": … }`; an inline script in `apps/web/src/index.html` applies it before Angular starts, and `ThemeStore` in `@taube-bot/settings/web-data-access` keeps it in step afterwards.
+- Dark mode: the class `dark` on `<html>`. The design of this device (`system`, `light`, `dark`) is stored in `localStorage` under `taube-bot.device.v1` as `{ "theme": … }`; an inline script in `apps/web/src/index.html` applies it before Angular starts, and `ThemeStore` in `@taube-bot/settings/web-data-access` keeps it in step afterwards. The production build does not inline critical CSS (`inlineCritical: false` in `apps/web/project.json`), because the inlined part would hold only the light theme at first paint. When the strict CSP arrives (T90), the inline script needs its hash in `script-src`.
 - No dropdowns and no segmented controls.
 - Checkboxes or switches only for on and off.
 - Tabs only to switch between areas of a page, such as the two areas of settings.

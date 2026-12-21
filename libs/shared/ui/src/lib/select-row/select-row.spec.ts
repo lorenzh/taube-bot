@@ -87,7 +87,12 @@ describe('SelectRow', () => {
     const sheet = await open(fixture, row);
     const checked = optionButtons(sheet).filter((button) => button.textContent?.includes('✓'));
 
-    expect(checked.map((button) => button.getAttribute('aria-current'))).toEqual(['true']);
+    expect(checked.map((button) => button.getAttribute('aria-checked'))).toEqual(['true']);
+    expect(optionButtons(sheet).map((button) => button.getAttribute('role'))).toEqual([
+      'radio',
+      'radio',
+      'radio',
+    ]);
     expect(checked[0]?.textContent).toContain('Hell');
   });
 
@@ -122,5 +127,19 @@ describe('SelectRow', () => {
     await fixture.whenStable();
 
     expect(optionLabels(sheet)).toEqual(['Europe/Lisbon', 'Europe/London']);
+  });
+
+  it('E75: a search without matches says so', async () => {
+    const { fixture, row } = await render(ZONES, 'UTC');
+    const sheet = await open(fixture, row);
+    const search = sheet.querySelector<HTMLInputElement>('input[type="search"]');
+    if (!search) throw new Error('search field missing');
+
+    search.value = 'Mars/Olympus';
+    search.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(optionButtons(sheet)).toEqual([]);
+    expect(sheet.textContent).toContain('Keine Treffer');
   });
 });
