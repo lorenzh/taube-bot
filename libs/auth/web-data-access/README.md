@@ -11,7 +11,7 @@ keeps the state of the session, the passkeys and the devices. No components, no 
   options; dismissed prompts and known failures become `auth-client.*` codes.
 - Signal stores hold what pages show. A second call while one runs is ignored.
 
-## Public API (`src/index.ts`)
+## Public API
 
 `SessionStore`, `PasskeysStore`, `DevicesStore`, `AuthApi`, `PasskeyCeremonies`,
 `unauthorizedInterceptor`, `AUTH_CLIENT_ERROR`, `WEBAUTHN_BROWSER` (the token specs replace).

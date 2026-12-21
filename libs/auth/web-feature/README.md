@@ -12,7 +12,7 @@ texts. It connects `auth-web-data-access` to `auth-web-ui`.
 - `provideSignedOutRedirect` leads a device to the login when its session ends.
 - The Transloco scope `auth` with all texts is in `src/i18n`; each page and section provides it.
 
-## Public API (`src/index.ts`)
+## Public API
 
 `authRoutes`, `signedInGuard`, `loginGuard`, `setupGuard`, `provideSignedOutRedirect`,
 `PasskeySettings`, `DeviceSettings`.

@@ -11,7 +11,7 @@ from the keys `auth.*` that `auth-web-feature` registers as a Transloco scope.
 - `DeviceList`: signed-in devices with "Abmelden" and "Alle abmelden".
 - Name and token inputs have a length limit; longer input is refused, not cut.
 
-## Public API (`src/index.ts`)
+## Public API
 
 `LoginCard`, `SetupForm`, `PasskeyAdd`, `PasskeyList`, `DeviceList` and their view types
 (`PasskeyView`, `DeviceView`, `SetupSubmission`, `PasskeyRename`).
