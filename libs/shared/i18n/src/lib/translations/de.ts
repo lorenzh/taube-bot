@@ -53,10 +53,19 @@ export const de = {
     },
     auth: {
       unauthenticated: 'Bitte melde dich an.',
-      'setup-token-invalid': 'Der Einrichtungslink ist ungültig oder abgelaufen.',
+      'setup-token-invalid': 'Der Einrichtungs-Token ist ungültig oder abgelaufen.',
       'last-passkey': 'Der letzte Passkey lässt sich nicht entfernen.',
       'passkey-not-found': 'Diesen Passkey gibt es nicht.',
       'device-not-found': 'Dieses Gerät gibt es nicht.',
+    },
+    // Failures of the browser's own passkey prompt and of the connection (spec §11.4).
+    'auth-client': {
+      cancelled: 'Die Passkey-Abfrage wurde abgebrochen oder ist abgelaufen.',
+      unsupported: 'Dieser Browser unterstützt keine Passkeys.',
+      'already-registered': 'Dieses Gerät hat schon einen Passkey für Taube Bot.',
+      network: 'Der Server antwortet nicht.',
+      'rate-limited': 'Zu viele Versuche. Bitte warte kurz.',
+      failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
     },
     agents: {
       'not-found': 'Diesen Agent gibt es nicht.',
@@ -90,6 +99,16 @@ export const de = {
       'memory-over-budget': 'Der Speicher der Container übersteigt das Budget der Agents.',
       'invalid-memory-input': 'Die Speicherangabe ist keine brauchbare Zahl.',
       'lock-timeout': 'Der Agent war zu lange beschäftigt. Bitte erneut versuchen.',
+    },
+    realtime: {
+      unauthenticated: 'Bitte melde dich an, um Live-Updates zu erhalten.',
+      'invalid-resume': 'Die Verbindung für Live-Updates ist ungültig.',
+      'session-ended': 'Die Sitzung ist beendet. Bitte melde dich erneut an.',
+      'invalid-event': 'Ein Live-Update war ungültig und wurde verworfen.',
+      'event-too-large': 'Ein Live-Update war zu groß und wurde verworfen.',
+      'too-many-connections': 'Zu viele offene Verbindungen für Live-Updates.',
+      'session-check-failed':
+        'Die Sitzung konnte nicht geprüft werden. Die Verbindung wird neu aufgebaut.',
     },
     db: {
       'migration-failed': 'Die Datenbank konnte nicht aktualisiert werden.',

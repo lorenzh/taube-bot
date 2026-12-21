@@ -1,0 +1,53 @@
+<form class="space-y-4 px-4" (submit)="submit($event)">
+  <p class="text-muted-foreground">{{ 'auth.setup.hint' | transloco }}</p>
+  <label class="block space-y-1">
+    <span class="text-sm font-medium">{{ 'auth.setup.token' | transloco }}</span>
+    <input
+      hlmInput
+      class="h-11"
+      name="setup-token"
+      autocomplete="off"
+      autocapitalize="none"
+      spellcheck="false"
+      data-testid="setup-token"
+      [value]="tokenValue()"
+      (input)="setToken($event)"
+    />
+    @if (tokenTooLong()) {
+    <p class="text-destructive text-sm" data-testid="token-too-long">
+      {{ 'auth.limits.tokenTooLong' | transloco: { max: tokenMax } }}
+    </p>
+    }
+  </label>
+  <label class="block space-y-1">
+    <span class="text-sm font-medium">{{ 'auth.setup.name' | transloco }}</span>
+    <input
+      hlmInput
+      class="h-11"
+      name="passkey-name"
+      autocomplete="off"
+      data-testid="passkey-name"
+      [value]="name()"
+      (input)="setName($event)"
+    />
+    @if (nameTooLong()) {
+    <p class="text-destructive text-sm" data-testid="name-too-long">
+      {{ 'auth.limits.nameTooLong' | transloco: { max: nameMax } }}
+    </p>
+    }
+  </label>
+  <button
+    type="submit"
+    hlmBtn
+    class="h-11 w-full"
+    data-testid="setup-submit"
+    [disabled]="!canSubmit()"
+  >
+    {{ 'auth.setup.submit' | transloco }}
+  </button>
+  @if (failure(); as code) {
+  <p role="alert" class="text-destructive text-sm" data-testid="failure">
+    {{ code | errorMessage }}
+  </p>
+  }
+</form>

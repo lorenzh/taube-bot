@@ -212,6 +212,15 @@ The server can write below `DATA`, so a compromised server could replace `worksp
 - Every base image is pinned by version and by the digest of its multi-arch index (linux/amd64 and linux/arm64). Server and launcher run as Bun bundles on `oven/bun` slim; the healthchecks call `/api/health` and the launcher's `GET /host`.
 - Agent image: Debian (`node` trixie slim), tini as PID 1 (`tini -s`, also under the launcher's `--init`), Bun, and pinned build arguments for the Taube CLI, Claude Code, `claude-agent-acp`, Codex, `codex-acp` and Grok, installed globally in `/usr/local` outside the mounted `/root`. `taube-bot-start` writes JSON lines to `/run/taube-bot/phases.jsonl` (`shared-files`, `links`, `cleanup`, `init-done`) and waits; `taube-bot-setup global|agent` runs a setup script. `ta` is added in its own build stage with the `ta` app.
 
+## Taube calls
+
+`libs/platform/taube` builds and runs every Taube CLI call of spec §10.2 through the launcher's `exec`, in the container of an agent. Nothing else in the server starts `taube`. Argv builders, parsers and the client API are in its README.
+
+- Every dispatch carries `--dispatcher taube-bot:<agent-id>`, `--caller-harness taube-bot` and `--detach`; a new session adds `--permission-mode deny` and an `--allow` list. The prompt goes to stdin, never into argv. The mode flag is always `--session-mode`, never `--accept-edits`.
+- Every output is checked with a Zod schema before it is typed; the schemas let unknown fields and line types through, as the `@losoft/taube/contract` tells readers to. A delta line must carry the next `seq`: a gap or a line that does not parse ends the stream (`taube.delta-gap`, `taube.invalid-output`) and the caller restarts it, which opens with a full snapshot.
+- Caps: a line over 4 MiB, or the stdout of a buffered call over 8 MiB, is refused as `taube.invalid-output`. Every abnormal end (bad frame, cap, abort, a reader that stops early) kills the Taube process in the container; the launcher's answer to the kill is part of the result, so a failed kill is visible. Aborting a signal only closes the connection, so a wait kills the process as well.
+- `taube.*` codes stay between server and agent container; the app never sees them (`app-texts.spec.ts` lists the catalog as hidden). `checkTaubeVersion` warns about an untested Taube version and does not refuse it (spec §10.3).
+
 ## Sub-agents (planned)
 
 An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It reads which sub-agents run and shows them in two lists, running and finished, each with a title and the last event. Details open a read-only chat.
@@ -233,6 +242,7 @@ One user, passkeys only (spec §11.4), through Better Auth with its passkey plug
 - **First passkey:** while no passkey exists, every server start writes a setup token to the server log. A token is random, valid for 30 minutes and single-use; only its SHA-256 digest is stored, and a new token replaces the old one. Without a session, registration needs a valid token (passed as the plugin's `context`); the ceremony uses it up. Better Auth copies `context` into its challenge row; a hook replaces it with the digest there too, so an abandoned ceremony leaves no plain token in the database. The owner user is created with insert-or-ignore, so two first registrations at once both work. `taube-bot-admin setup-token` issues one for recovery.
 - **Ceremonies:** user verification (PIN or biometrics) is required for registration and login, since the passkey is the only factor. Each options request stores a challenge for 5 minutes; storing one first deletes the expired ones and, above 10,000 open challenges, the oldest. The rate limit keeps one client far below that cap; a flood from 100 or more clients (each at the limit of 20 per minute for the 5 minutes a challenge lives) can still evict a real login challenge, and that login then has to start again. This is accepted.
 - **More passkeys:** only from a signed-in session. The last passkey cannot be removed. Removing a passkey ends the sessions it signed in: each session stores the credential ID of its passkey; after a registration that is the credential Better Auth verified and stored, never the ID the client sent.
+- **App pages:** `/login` and `/setup` (`libs/auth/web-*`); `/setup` also takes the recovery token that `taube-bot-admin setup-token` issues. Every other route sits behind the session guard.
 - **Sessions:** cookies `Secure` (plain HTTP only for `http://localhost` outside production), `HttpOnly`, `SameSite=Strict`; sliding, ending after 30 days without use. Own routes list the devices and sign out one or all.
 - **Requests:** every state-changing request under `/api` must carry `Origin: PUBLIC_ORIGIN`. The client address comes from `X-Forwarded-For` only when the peer is in `EDGE_SUBNET`; it keys the rate limit of the passkey ceremonies (20 per minute; an IPv6 client counts by its /64 network) and goes into the security log. Every response under `/api/auth` carries `Cache-Control: no-store`. The rpID is the host of `PUBLIC_ORIGIN`; changing the domain makes every passkey invalid (L7).
 - **Security log:** login, failed login, failed registration, passkey added or removed, setup token issued. Separate from the audit (spec §6). It keeps 90 days and at most 10,000 rows; each new entry deletes older ones, oldest first. 90 days cover a quarter of looking back after a suspected break-in; the row cap bounds what anonymous failed attempts can write.
@@ -250,6 +260,15 @@ The audit (`libs/audit/*`) is one append-only table, `audit_events`, in the serv
 - `pruneExpired()` deletes events older than one year; the nightly job that calls it is not built yet.
 - `createQueryBundler()` collects `ta vault list/get` calls per agent, Taube session and turn and writes one "queried" event when the turn ends (one per 256 calls, so none is cut).
 - `createAuditRoutes({ audit, guard })` serves `GET /api/audit` (filters `agentId`, `type`, `vaultEntryId`, `from`, `to`; `cursor`, `limit`; newest first). `apps/server/src/server-app.ts` mounts it at `AUDIT_API_PATH` with `requireSession` as `guard` and marks interrupted runs there before the app takes requests.
+
+## Realtime
+
+The server pushes domain events to the app over one WebSocket at `/ws` on the app port (spec §11.5): `libs/platform/realtime/{contracts,server,web}`. No domain publishes events yet, and the app does not open the socket yet.
+
+- **Upgrade:** needs `Origin: PUBLIC_ORIGIN`, a valid session cookie and a free place: at most 8 connections per session and 32 in all (503 `realtime.too-many-connections`). Clients send nothing but pongs; a message over 1 KiB closes the socket.
+- **Events:** the hub checks each payload against the event catalog and a 64 KiB size cap before it numbers it with `seq`; an invalid or oversized event is dropped and logged by type, never by payload. The client checks again.
+- **Catch-up:** the stream lives as long as the server process. A reconnect sends `?stream=<id>&lastSeq=<n>` and gets the missed events from a buffer of the latest 1,000 events (at most 8 MiB). When `lastSeq` left the buffer, the catch-up is over 512 KiB or the server restarted, it gets `resync` and the app reloads its state through the API.
+- **Slow clients and sessions:** a dropped message or more than 1 MiB unsent drops the connection; the client reconnects and catches up. Every 30 s the hub checks each connection's session again, so a sign-out closes the socket within 30 s (code 4401); two failed checks in a row close it with 1011.
 
 ## Data on the host
 
@@ -272,29 +291,30 @@ The vault key and the launcher secret live outside `DATA` and outside the backup
 
 One row per app, tool, domain or library group. A new library inside a listed group needs no edit here; a new domain, app or tool needs one row. The architecture test in `tools/workspace-rules` fails when a project matches no row or a row matches nothing. The path of a row is exact or ends in `/*` for every project directly below it. Status `exists` is an Nx project, `folder` a plain folder in the repository (the test checks that it exists), `planned` a part of the design that is not built yet (not checked). Each library has a `README.md` with its purpose, public API and tests; the tag scheme is in [Conventions](conventions.md#structure), the library types in [Dependency rules](#dependency-rules).
 
-| Path                    | Status  | Content                                                                                                   |
-| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `apps/web`              | exists  | Angular PWA                                                                                               |
-| `apps/web-e2e`          | exists  | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                          |
-| `apps/server`           | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both |
-| `apps/launcher`         | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                    |
-| `apps/ta`               | planned | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                            |
-| `libs/agents/*`         | exists  | Agent records, instruction files, setup scripts                                                           |
-| `libs/audit/*`          | exists  | Append-only audit events and their API                                                                    |
-| `libs/auth/*`           | exists  | Passkey login with Better Auth, security log, sessions                                                    |
-| `libs/launcher/*`       | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                      |
-| `libs/queue/*`          | exists  | Turn queue per agent                                                                                      |
-| `libs/runtime/*`        | exists  | Container state machine and container control                                                             |
-| `libs/settings/*`       | exists  | Settings of this device (design, language)                                                                |
-| `libs/platform/*`       | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client             |
-| `libs/<domain>/*`       | planned | Domains not built yet: `chat`, `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`     |
-| `libs/shared/*`         | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n                                 |
-| `migrations/`           | folder  | Drizzle migrations as SQL, checked in                                                                     |
-| `images/server`         | folder  | Dockerfile of the server                                                                                  |
-| `images/launcher`       | folder  | Dockerfile of the launcher                                                                                |
-| `images/agent`          | folder  | Dockerfile of the agent image, start script, `taube-bot-setup`                                            |
-| `tools/workspace-rules` | exists  | Tag scheme, import rules for ESLint, architecture test                                                    |
-| `tools/deploy-checks`   | exists  | Static checks of `docker-compose.yml` and the Dockerfiles                                                 |
+| Path                       | Status  | Content                                                                                                    |
+| -------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `apps/web`                 | exists  | Angular PWA                                                                                                |
+| `apps/web-e2e`             | exists  | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                           |
+| `apps/server`              | exists  | Hono on Bun: `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both  |
+| `apps/launcher`            | exists  | Launcher start: config, secret, Docker socket, Bun server on port 9000                                     |
+| `apps/ta`                  | planned | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                             |
+| `libs/agents/*`            | exists  | Agent records, instruction files, setup scripts                                                            |
+| `libs/audit/*`             | exists  | Append-only audit events and their API                                                                     |
+| `libs/auth/*`              | exists  | Passkey login with Better Auth, security log, sessions; login, setup and settings pages of the app         |
+| `libs/launcher/*`          | exists  | Docker client, fixed container template and launcher API; private to `apps/launcher`                       |
+| `libs/queue/*`             | exists  | Turn queue per agent                                                                                       |
+| `libs/runtime/*`           | exists  | Container state machine and container control                                                              |
+| `libs/settings/*`          | exists  | Settings of this device (design, language)                                                                 |
+| `libs/platform/realtime/*` | exists  | WebSocket at `/ws`: protocol, server hub and route, app client                                             |
+| `libs/platform/*`          | exists  | Domain-free server and platform code: config, logger, database, launcher contracts and client, Taube calls |
+| `libs/<domain>/*`          | planned | Domains not built yet: `chat`, `subagents`, `routines`, `vault`, `search`, `push`, `backup`, `logins`      |
+| `libs/shared/*`            | exists  | Domain-free code: contracts, util, UI base components, Spartan helm, i18n                                  |
+| `migrations/`              | folder  | Drizzle migrations as SQL, checked in                                                                      |
+| `images/server`            | folder  | Dockerfile of the server                                                                                   |
+| `images/launcher`          | folder  | Dockerfile of the launcher                                                                                 |
+| `images/agent`             | folder  | Dockerfile of the agent image, start script, `taube-bot-setup`                                             |
+| `tools/workspace-rules`    | exists  | Tag scheme, import rules for ESLint, architecture test                                                     |
+| `tools/deploy-checks`      | exists  | Static checks of `docker-compose.yml` and the Dockerfiles                                                  |
 
 A domain gets only the library types it needs: `contracts`, `server-api`, `server-domain`, `server-data`, `web-data-access`, `web-feature`, `web-ui`, `util`.
 

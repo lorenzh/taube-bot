@@ -1,0 +1,18 @@
+<div role="list" class="divide-y border-y">
+  @for (device of devices(); track device.id) {
+  <ta-device-row [device]="device" [busy]="busy()" (signedOut)="signedOut.emit(device.id)" />
+  }
+</div>
+<div class="px-4 pt-3">
+  <button
+    type="button"
+    hlmBtn
+    variant="destructive"
+    class="h-11 w-full"
+    data-testid="sign-out-all"
+    [disabled]="busy()"
+    (click)="allSignedOut.emit()"
+  >
+    {{ 'auth.devices.signOutAll' | transloco }}
+  </button>
+</div>

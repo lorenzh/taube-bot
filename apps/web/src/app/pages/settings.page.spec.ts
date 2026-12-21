@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { LanguageStore } from '@taube-bot/settings/web-data-access';
 import { provideI18n } from '@taube-bot/shared/i18n';
@@ -23,7 +25,9 @@ describe('SettingsPage', () => {
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
-    TestBed.configureTestingModule({ providers: [provideI18n()] });
+    TestBed.configureTestingModule({
+      providers: [provideI18n(), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
   afterEach(() => {

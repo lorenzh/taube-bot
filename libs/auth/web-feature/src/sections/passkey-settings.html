@@ -1,0 +1,25 @@
+<section aria-labelledby="settings-passkeys" class="space-y-2">
+  <h3 id="settings-passkeys" class="px-4 font-medium">{{ 'auth.passkeys.heading' | transloco }}</h3>
+  <p class="text-muted-foreground px-4 text-sm">{{ 'auth.passkeys.hint' | transloco }}</p>
+  @if (store.recommendSecond()) {
+  <p class="bg-muted mx-4 rounded-md p-3 text-sm" data-testid="recommend-second">
+    {{ 'auth.passkeys.recommend' | transloco }}
+  </p>
+  }
+  <ta-passkey-list
+    [passkeys]="views()"
+    [removable]="store.removable()"
+    [busy]="store.busy()"
+    (renamed)="rename($event)"
+    (removed)="remove($event)"
+  />
+  @if (!store.removable() && store.loaded()) {
+  <p class="text-muted-foreground px-4 text-sm">{{ 'auth.passkeys.onlyOne' | transloco }}</p>
+  }
+  <ta-passkey-add [busy]="store.busy()" (added)="add($event)" />
+  @if (store.failure(); as code) {
+  <p role="alert" class="text-destructive px-4 text-sm" data-testid="failure">
+    {{ code | errorMessage }}
+  </p>
+  }
+</section>

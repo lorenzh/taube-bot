@@ -1,0 +1,22 @@
+<form class="flex items-end gap-2 px-4" (submit)="submit($event)">
+  <label class="block flex-1 space-y-1">
+    <span class="text-sm font-medium">{{ 'auth.passkeys.add.label' | transloco }}</span>
+    <input
+      hlmInput
+      class="h-11"
+      name="new-passkey-name"
+      autocomplete="off"
+      data-testid="new-passkey-name"
+      [value]="name()"
+      (input)="setName($event)"
+    />
+    @if (nameTooLong()) {
+    <p class="text-destructive text-sm" data-testid="name-too-long">
+      {{ 'auth.limits.nameTooLong' | transloco: { max: nameMax } }}
+    </p>
+    }
+  </label>
+  <button type="submit" hlmBtn class="h-11" data-testid="add-passkey" [disabled]="!canAdd()">
+    {{ 'auth.passkeys.add.submit' | transloco }}
+  </button>
+</form>

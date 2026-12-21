@@ -19,6 +19,8 @@ const CODE_ATTRIBUTES = [
   'variant',
   'size',
   'side',
+  // Keyboard hint of a form field: `none` keeps a phone from capitalising a token
+  'autocapitalize',
   // ARIA references and test hooks
   'aria-labelledby',
   'aria-describedby',
