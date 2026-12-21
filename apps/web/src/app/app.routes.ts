@@ -11,7 +11,7 @@ export const appRoutes: Route[] = [
     children: [
       { path: '', loadComponent: () => import('./pages/agent-list.page') },
       { path: 'agents/:id', loadComponent: () => import('./pages/chat.page') },
-      { path: 'settings', loadComponent: () => import('./pages/settings.page') },
+      { path: 'settings', loadChildren: () => import('./settings.routes') },
     ],
   },
   { path: '**', redirectTo: '' },
