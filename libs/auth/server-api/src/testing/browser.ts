@@ -14,30 +14,38 @@ interface RequestTarget {
   request(input: string, init: RequestInit, env: RequestIpSource): Response | Promise<Response>;
 }
 
+/** Keeps the cookies a response sets, as a browser would; answers the Set-Cookie lines. */
+function storeCookies(jar: Map<string, string>, response: Response): string[] {
+  const lines = response.headers.getSetCookie();
+  for (const line of lines) {
+    const [pair = ''] = line.split(';');
+    const [name = '', value = ''] = pair.split('=');
+    if (value === '' || /max-age=0/i.test(line)) jar.delete(name);
+    else jar.set(name, value);
+  }
+  return lines;
+}
+
 export function createBrowser(
   app: RequestTarget,
-  { origin, address = '203.0.113.7' }: { origin: string; address?: string },
+  {
+    origin,
+    address = '203.0.113.7',
+    headers: extraHeaders = {},
+  }: { origin: string; address?: string; headers?: Record<string, string> },
 ): Browser {
   const jar = new Map<string, string>();
   let lastSetCookies: string[] = [];
   const env: RequestIpSource = { requestIP: () => ({ address }) };
 
-  const remember = (response: Response) => {
-    lastSetCookies = response.headers.getSetCookie();
-    for (const line of lastSetCookies) {
-      const [pair = ''] = line.split(';');
-      const [name = '', value = ''] = pair.split('=');
-      if (value === '' || /max-age=0/i.test(line)) jar.delete(name);
-      else jar.set(name, value);
-    }
-    return response;
-  };
-
   const send = async (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
+    for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
     headers.set('origin', origin);
     headers.set('cookie', [...jar].map(([name, value]) => `${name}=${value}`).join('; '));
-    return remember(await app.request(`${origin}${path}`, { ...init, headers }, env));
+    const response = await app.request(`${origin}${path}`, { ...init, headers }, env);
+    lastSetCookies = storeCookies(jar, response);
+    return response;
   };
 
   return {

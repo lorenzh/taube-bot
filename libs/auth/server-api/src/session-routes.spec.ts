@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setSystemTime } from 'bun:test';
 import { PASSKEY_RATE_LIMIT } from './auth-routes';
 import { registerPasskey, signIn } from './testing/auth-harness';
 import { serverWithOwner } from './testing/servers';
@@ -20,6 +20,8 @@ async function ownerWithLaptop() {
   const laptopPasskey = passkeys.find(({ name }) => name === 'Laptop');
   return { ...server, laptop, laptopKey, laptopPasskeyId: laptopPasskey?.id ?? '' };
 }
+
+afterEach(() => setSystemTime());
 
 describe('auth routes: sessions', () => {
   it('§11.4: signs in with a registered passkey', async () => {

@@ -119,11 +119,13 @@ There is no proxy that injects secrets into requests.
 
 One user, passkeys only (spec §11.4), through Better Auth with its passkey plugin. Its tables (`auth_*`) live only in the server's database; no agent reaches them (spec §8.5).
 
-- **First passkey:** while no passkey exists, every server start writes a setup token to the server log. A token is random, valid for 30 minutes and single-use; only its SHA-256 digest is stored, and a new token replaces the old one. Without a session, registration needs a valid token (passed as the plugin's `context`); the ceremony uses it up. `taube-bot-admin setup-token` issues one for recovery.
-- **More passkeys:** only from a signed-in session. The last passkey cannot be removed. Removing a passkey ends the sessions it signed in: each session stores the credential ID of its passkey.
+- **First passkey:** while no passkey exists, every server start writes a setup token to the server log. A token is random, valid for 30 minutes and single-use; only its SHA-256 digest is stored, and a new token replaces the old one. Without a session, registration needs a valid token (passed as the plugin's `context`); the ceremony uses it up. Better Auth copies `context` into its challenge row; a hook replaces it with the digest there too, so an abandoned ceremony leaves no plain token in the database. The owner user is created with insert-or-ignore, so two first registrations at once both work. `taube-bot-admin setup-token` issues one for recovery.
+- **Ceremonies:** user verification (PIN or biometrics) is required for registration and login, since the passkey is the only factor. Each options request stores a challenge for 5 minutes; storing one first deletes the expired ones and, above 10,000 open challenges, the oldest.
+- **More passkeys:** only from a signed-in session. The last passkey cannot be removed. Removing a passkey ends the sessions it signed in: each session stores the credential ID of its passkey; after a registration that is the credential Better Auth verified and stored, never the ID the client sent.
 - **Sessions:** cookies `Secure` (plain HTTP only for `http://localhost` outside production), `HttpOnly`, `SameSite=Strict`; sliding, ending after 30 days without use. Own routes list the devices and sign out one or all.
-- **Requests:** every state-changing request under `/api` must carry `Origin: PUBLIC_ORIGIN`. The client address comes from `X-Forwarded-For` only when the peer is in `EDGE_SUBNET`; it keys the rate limit of the passkey ceremonies (20 per minute) and goes into the security log. The rpID is the host of `PUBLIC_ORIGIN`; changing the domain makes every passkey invalid (L7).
-- **Security log:** login, failed login, failed registration, passkey added or removed, setup token issued. Separate from the audit (spec §6).
+- **Requests:** every state-changing request under `/api` must carry `Origin: PUBLIC_ORIGIN`. The client address comes from `X-Forwarded-For` only when the peer is in `EDGE_SUBNET`; it keys the rate limit of the passkey ceremonies (20 per minute; an IPv6 client counts by its /64 network) and goes into the security log. Every response under `/api/auth` carries `Cache-Control: no-store`. The rpID is the host of `PUBLIC_ORIGIN`; changing the domain makes every passkey invalid (L7).
+- **Security log:** login, failed login, failed registration, passkey added or removed, setup token issued. Separate from the audit (spec §6). It keeps 90 days and at most 10,000 rows; each new entry deletes older ones, oldest first. 90 days cover a quarter of looking back after a suspected break-in; the row cap bounds what anonymous failed attempts can write.
+- **Auth secret:** the key that signs the session cookies (`auth_secret`) is generated at first start and lives in the database. Whoever has a copy of the database, a backup included, can forge session cookies: backups must be kept as secret as the database itself.
 
 ## Data on the host
 
@@ -140,7 +142,7 @@ DATA/
   trash/         deleted agents, kept 30 days
 ```
 
-The vault key and the launcher secret live outside `DATA` and outside the backup.
+The vault key and the launcher secret live outside `DATA` and outside the backup. The auth secret does not (see Auth), so a backup is as secret as the database.
 
 ## Repository map
 

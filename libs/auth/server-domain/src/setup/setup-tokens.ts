@@ -22,9 +22,12 @@ export interface SetupTokens {
   isValid(token: string): boolean;
   /** Uses up the token; `false` when it is unknown, expired or already used. */
   use(token: string): boolean;
+  /** `use` for a token known only by its `setupTokenDigest`. */
+  useDigest(tokenDigest: string): boolean;
 }
 
-function digest(token: string): string {
+/** What the database keeps of a setup token. */
+export function setupTokenDigest(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
@@ -35,10 +38,11 @@ export function createSetupTokens({ db, clock }: { db: Database; clock: Clock })
     issue() {
       const token = randomBytes(TOKEN_BYTES).toString('base64url');
       const expiresAt = new Date(clock.now().getTime() + SETUP_TOKEN_TTL_MS).toISOString();
-      repository.replace(digest(token), expiresAt);
+      repository.replace(setupTokenDigest(token), expiresAt);
       return { token, expiresAt };
     },
-    isValid: (token) => repository.isOpen(digest(token), now()),
-    use: (token) => repository.take(digest(token), now()),
+    isValid: (token) => repository.isOpen(setupTokenDigest(token), now()),
+    use: (token) => repository.take(setupTokenDigest(token), now()),
+    useDigest: (tokenDigest) => repository.take(tokenDigest, now()),
   };
 }

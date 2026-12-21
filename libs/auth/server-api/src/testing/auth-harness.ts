@@ -1,4 +1,5 @@
 // Test helper; not part of the public API. The auth routes on a fresh database.
+import { setSystemTime } from 'bun:test';
 import { createAuthDomain } from '@taube-bot/auth/server-domain';
 import { openMemoryDatabase } from '@taube-bot/platform/db';
 import { checkOrigin, createLogger, createManualClock } from '@taube-bot/platform/server-kit';
@@ -10,33 +11,48 @@ import { createBrowser, type Browser } from './browser';
 import { createSoftAuthenticator, type SoftAuthenticator } from './soft-authenticator';
 
 export const PUBLIC_ORIGIN = 'https://bot.example.com';
-const RP_ID = 'bot.example.com';
 const START = new Date('2026-03-01T10:00:00.000Z');
 const REPO_MIGRATIONS = join(import.meta.dir, '../../../../../migrations');
 
-export function createHarness() {
+export interface HarnessOptions {
+  readonly publicOrigin?: string;
+  readonly edgeSubnet?: string;
+}
+
+/**
+ * Better Auth reads the system time, so the harness sets it to the manual clock and moves
+ * both with `advance`. Spec files reset it with `afterEach(() => setSystemTime())`.
+ */
+export function createHarness({ publicOrigin = PUBLIC_ORIGIN, edgeSubnet }: HarnessOptions = {}) {
   const db = openMemoryDatabase();
   migrate(db, { migrationsFolder: REPO_MIGRATIONS });
   const clock = createManualClock(START);
+  setSystemTime(START);
   const logLines: string[] = [];
   const logger = createLogger({ level: 'info', clock, write: (line) => logLines.push(line) });
-  const auth = createAuthDomain({ db, clock, publicOrigin: PUBLIC_ORIGIN, logger });
+  const auth = createAuthDomain({ db, clock, publicOrigin, logger });
   const app = new Hono();
-  app.use(checkOrigin(PUBLIC_ORIGIN));
-  app.route('/api/auth', createAuthRoutes({ auth, clock, edgeSubnet: undefined }));
+  app.use(checkOrigin(publicOrigin));
+  app.route('/api/auth', createAuthRoutes({ auth, clock, edgeSubnet }));
+  const rpId = new URL(publicOrigin).hostname;
   return {
     db,
     clock,
     auth,
     app,
     logLines,
-    browser: (address?: string): Browser =>
-      createBrowser(
-        app,
-        address === undefined ? { origin: PUBLIC_ORIGIN } : { origin: PUBLIC_ORIGIN, address },
-      ),
-    authenticator: (): SoftAuthenticator =>
-      createSoftAuthenticator({ origin: PUBLIC_ORIGIN, rpId: RP_ID }),
+    advance(ms: number) {
+      clock.advance(ms);
+      setSystemTime(clock.now());
+    },
+    browser: (address?: string, headers: Record<string, string> = {}): Browser =>
+      createBrowser(app, {
+        origin: publicOrigin,
+        headers,
+        ...(address === undefined ? {} : { address }),
+      }),
+    authenticator: (userVerified = true): SoftAuthenticator =>
+      createSoftAuthenticator({ origin: publicOrigin, rpId, userVerified }),
   };
 }
 
@@ -53,12 +69,23 @@ export function setupTokenFromLog(logLines: readonly string[]): string {
 export async function registerPasskey(
   browser: Browser,
   authenticator: SoftAuthenticator,
-  { setupToken, name }: { setupToken?: string; name: string },
+  {
+    setupToken,
+    name,
+    tamper = (credential) => credential,
+  }: {
+    setupToken?: string;
+    name: string;
+    /** Changes the credential before it is sent, as a hostile client could. */
+    tamper?: (credential: Record<string, unknown>) => Record<string, unknown>;
+  },
 ): Promise<Response> {
   const query = setupToken === undefined ? '' : `?context=${encodeURIComponent(setupToken)}`;
   const options = await browser.get(`/api/auth/passkey/generate-register-options${query}`);
   if (!options.ok) return options;
-  const response = await authenticator.register((await options.json()) as { challenge: string });
+  const response = tamper(
+    await authenticator.register((await options.json()) as { challenge: string }),
+  );
   // Only the first passkey of a device signs it in; a signed-in device keeps its session.
   const createSession = setupToken !== undefined;
   return browser.post('/api/auth/passkey/verify-registration', { response, name, createSession });

@@ -21,3 +21,5 @@ export {
   type StoredSession,
 } from './session.repository';
 export { createSetupTokenRepository, type SetupTokenRepository } from './setup-token.repository';
+export { pruneVerificationRows } from './verification.repository';
+export { ensureOwnerRow, type OwnerRow } from './owner.repository';

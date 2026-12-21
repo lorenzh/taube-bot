@@ -1,8 +1,9 @@
 import { AUTH_ERROR } from '@taube-bot/auth/contracts';
 import type { GenericEndpointContext } from 'better-auth';
 import { APIError } from 'better-auth/api';
-import { OWNER } from '../auth.constants';
 import type { SetupTokens } from '../setup/setup-tokens';
+import { rememberStoredCredential } from './stored-credential';
+import { hiddenSetupTokenDigest } from './verifications';
 
 const setupTokenInvalid = () =>
   new APIError('UNAUTHORIZED', {
@@ -10,13 +11,19 @@ const setupTokenInvalid = () =>
     code: AUTH_ERROR.setupTokenInvalid,
   });
 
-/** The one user of Taube Bot (spec §1), created with the first passkey. */
-async function ownerUser(ctx: GenericEndpointContext): Promise<{ id: string; name: string }> {
-  const { internalAdapter } = ctx.context;
-  const found = await internalAdapter.findUserByEmail(OWNER.email);
-  const user =
-    found?.user ?? (await internalAdapter.createUser({ ...OWNER }, { method: 'passkey' }));
-  return { id: user.id, name: OWNER.name };
+type Context = string | null | undefined;
+
+export interface RegistrationDeps {
+  readonly setupTokens: SetupTokens;
+  /** The one user of Taube Bot (spec §1), created with the first passkey. */
+  readonly owner: () => { id: string; name: string };
+}
+
+/** The setup token comes back as the digest `verificationCreateHook` stored. */
+function useSetupToken(setupTokens: SetupTokens, context: Context) {
+  if (context == null) return;
+  const digest = hiddenSetupTokenDigest(context);
+  if (digest === undefined || !setupTokens.useDigest(digest)) throw setupTokenInvalid();
 }
 
 /**
@@ -25,23 +32,27 @@ async function ownerUser(ctx: GenericEndpointContext): Promise<{ id: string; nam
  * client must pass a valid setup token as `context`. After the first passkey no token
  * exists until `taube-bot-admin setup-token` issues one for recovery.
  */
-export function registrationOptions(setupTokens: SetupTokens) {
+export function registrationOptions({ setupTokens, owner }: RegistrationDeps) {
   return {
     requireSession: false,
-    resolveUser: async ({
-      ctx,
-      context,
-    }: {
-      ctx: GenericEndpointContext;
-      context?: string | null | undefined;
-    }) => {
+    resolveUser: async ({ context }: { context?: Context }) => {
       if (context == null || !setupTokens.isValid(context)) throw setupTokenInvalid();
-      return ownerUser(ctx);
+      return owner();
     },
     // Uses the token up only once the ceremony succeeded; a second ceremony with the same
     // token fails here, before its passkey is stored.
-    afterVerification: ({ context }: { context?: string | null | undefined }) => {
-      if (context != null && !setupTokens.use(context)) throw setupTokenInvalid();
+    afterVerification: ({
+      ctx,
+      verification,
+      context,
+    }: {
+      ctx: GenericEndpointContext;
+      verification: { registrationInfo?: { credential: { id: string } } | undefined };
+      context?: Context;
+    }) => {
+      useSetupToken(setupTokens, context);
+      const credentialId = verification.registrationInfo?.credential.id;
+      if (credentialId !== undefined) rememberStoredCredential(ctx, credentialId);
     },
   };
 }

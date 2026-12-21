@@ -3,7 +3,7 @@ import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { CLIENT_ADDRESS_HEADER } from '../auth.constants';
 import type { Passkeys } from '../passkeys/passkeys';
 import type { SecurityLog } from '../security-log/security-log';
-import { ceremonyCredentialId } from './credential';
+import { ceremonyPasskeyId } from './stored-credential';
 
 /** Ceremony endpoints of the passkey plugin and the events they log (spec §11.4). */
 const CEREMONY_EVENTS: Readonly<Record<string, { ok?: SecurityEvent; failed: SecurityEvent }>> = {
@@ -25,7 +25,7 @@ export function securityLogHook({
     if (events === undefined) return;
     const event = isAPIError(ctx.context.returned) ? events.failed : events.ok;
     if (event === undefined) return;
-    const credentialId = ceremonyCredentialId(ctx.body);
+    const credentialId = ceremonyPasskeyId(ctx);
     securityLog.record(event, {
       ipAddress: ctx.headers?.get(CLIENT_ADDRESS_HEADER) ?? null,
       passkeyName:

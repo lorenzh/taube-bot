@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, setSystemTime } from 'bun:test';
 import { issueSetupToken } from '@taube-bot/auth/server-domain';
 import { registerPasskey } from './testing/auth-harness';
 import { freshServer, serverWithOwner } from './testing/servers';
 
 const MINUTE = 60_000;
+
+afterEach(() => setSystemTime());
 
 describe('auth routes: setup', () => {
   it('§11.4: the server logs a setup token at start while no passkey exists', () => {

@@ -26,6 +26,8 @@ export interface SoftAuthenticator {
     options: { challenge: string },
     credentialId?: string,
   ): Promise<Record<string, unknown>>;
+  /** From now on only checks presence, as a security key whose PIN was skipped. */
+  skipVerification(): void;
 }
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -94,12 +96,20 @@ function clientData(type: string, challenge: string, origin: string): Bytes {
 interface Relying {
   readonly origin: string;
   readonly rpId: string;
+  /** `false` for an authenticator that only checks presence, without PIN or biometrics. */
+  readonly userVerified?: boolean;
 }
 
-async function attestationObject(rpId: string, rawId: Bytes, publicKey: CryptoKey): Promise<Bytes> {
-  const flags = FLAG_USER_PRESENT | FLAG_USER_VERIFIED | FLAG_ATTESTED_DATA;
+const verifiedFlag = ({ userVerified = true }: Relying) => (userVerified ? FLAG_USER_VERIFIED : 0);
+
+async function attestationObject(
+  relying: Relying,
+  rawId: Bytes,
+  publicKey: CryptoKey,
+): Promise<Bytes> {
+  const flags = FLAG_USER_PRESENT | verifiedFlag(relying) | FLAG_ATTESTED_DATA;
   const authData = concat([
-    await sha256(utf8(rpId)),
+    await sha256(utf8(relying.rpId)),
     new Uint8Array([flags]),
     uint32(0),
     AAGUID,
@@ -117,16 +127,16 @@ async function attestationObject(rpId: string, rawId: Bytes, publicKey: CryptoKe
 }
 
 async function assertion(
-  { origin, rpId }: Relying,
+  relying: Relying,
   challenge: string,
   credential: Credential,
 ): Promise<Record<string, string>> {
   const authData = concat([
-    await sha256(utf8(rpId)),
-    new Uint8Array([FLAG_USER_PRESENT | FLAG_USER_VERIFIED]),
+    await sha256(utf8(relying.rpId)),
+    new Uint8Array([FLAG_USER_PRESENT | verifiedFlag(relying)]),
     uint32(credential.counter),
   ]);
-  const data = clientData('webauthn.get', challenge, origin);
+  const data = clientData('webauthn.get', challenge, relying.origin);
   const signed = concat([authData, await sha256(data)]);
   const algorithm = { name: 'ECDSA', hash: 'SHA-256' };
   const raw = await crypto.subtle.sign(algorithm, credential.keys.privateKey, signed);
@@ -146,9 +156,13 @@ const publicKeyCredential = (id: string, response: Record<string, unknown>) => (
   authenticatorAttachment: 'platform',
 });
 
-export function createSoftAuthenticator(relying: Relying): SoftAuthenticator {
+export function createSoftAuthenticator(initial: Relying): SoftAuthenticator {
   const credentials = new Map<string, Credential>();
+  let relying = initial;
   return {
+    skipVerification() {
+      relying = { ...relying, userVerified: false };
+    },
     async register({ challenge }) {
       const algorithm = { name: 'ECDSA', namedCurve: 'P-256' };
       const keys = await crypto.subtle.generateKey(algorithm, true, ['sign']);
@@ -157,7 +171,7 @@ export function createSoftAuthenticator(relying: Relying): SoftAuthenticator {
       credentials.set(id, { keys, counter: 0 });
       return publicKeyCredential(id, {
         clientDataJSON: base64url(clientData('webauthn.create', challenge, relying.origin)),
-        attestationObject: base64url(await attestationObject(relying.rpId, rawId, keys.publicKey)),
+        attestationObject: base64url(await attestationObject(relying, rawId, keys.publicKey)),
         transports: ['internal'],
       });
     },

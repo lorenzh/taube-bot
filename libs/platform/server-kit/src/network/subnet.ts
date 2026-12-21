@@ -1,4 +1,5 @@
 import {
+  convertIPv4BinaryToString,
   convertIPv4MappedIPv6ToIPv4,
   convertIPv4ToBinary,
   convertIPv6ToBinary,
@@ -38,4 +39,18 @@ export function isInSubnet(address: string, cidr: string): boolean {
   if (network === undefined || candidate?.bits !== network.bits) return false;
   const hostBits = BigInt(network.bits - Number(prefix));
   return candidate.value >> hostBits === network.value >> hostBits;
+}
+
+/** Bits of an IPv6 prefix that one subscriber usually holds whole. */
+const IPV6_SUBSCRIBER_PREFIX = 64n;
+
+/**
+ * Key under which a client is counted, e.g. by `rateLimit`: an IPv4 address itself, an
+ * IPv6 address by its /64 prefix, since one client can use every address in it.
+ */
+export function addressBucket(address: string): string {
+  const binary = toBinary(address);
+  if (binary === undefined) return address;
+  if (binary.bits === IPV4_BITS) return convertIPv4BinaryToString(binary.value);
+  return `${(binary.value >> IPV6_SUBSCRIBER_PREFIX).toString(16)}::/64`;
 }
