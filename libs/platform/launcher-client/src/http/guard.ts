@@ -10,12 +10,18 @@ export interface Guard {
   failure(): LauncherClientOwnErrorCode;
 }
 
-export function startGuard(clock: Clock, timeoutMs: number, caller?: AbortSignal): Guard {
+/** Without `timeoutMs` only the caller's abort ends the request. */
+export function startGuard(
+  clock: Clock,
+  timeoutMs: number | undefined,
+  caller?: AbortSignal,
+): Guard {
   const timeout = new AbortController();
-  const timer = clock.setTimer(() => timeout.abort(), timeoutMs);
+  const timer =
+    timeoutMs === undefined ? undefined : clock.setTimer(() => timeout.abort(), timeoutMs);
   return {
     signal: caller === undefined ? timeout.signal : AbortSignal.any([timeout.signal, caller]),
-    stop: () => timer.cancel(),
+    stop: () => timer?.cancel(),
     failure() {
       if (timeout.signal.aborted) return LAUNCHER_CLIENT_ERROR.timeout;
       return caller?.aborted === true

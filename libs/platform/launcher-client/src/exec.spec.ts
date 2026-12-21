@@ -251,4 +251,35 @@ describe('launcher client: exec', () => {
       code: LAUNCHER_ERROR.containerNotFound,
     });
   });
+
+  it('§8.1: a line without end, longer than the limit, ends the stream with invalid-response', async () => {
+    let closed = false;
+    const huge = 'x'.repeat(256 * 1024);
+    const { client } = startFake({
+      exec: () =>
+        streamResponse([...lines(STARTED), huge, huge, huge, huge, huge], {
+          hold: true,
+          onCancel: () => (closed = true),
+        }),
+    });
+
+    const session = await openSession(client.exec(RESEARCH, REQUEST));
+
+    expect(await collect(session)).toEqual([
+      { type: 'error', code: LAUNCHER_CLIENT_ERROR.invalidResponse },
+    ]);
+    await Bun.sleep(20);
+    expect(closed).toBe(true);
+  });
+
+  it('§8.1: a request over 1 MiB is answered with launcher.invalid-request', async () => {
+    const { client } = startFake({ exec: () => streamResponse(lines(STARTED)) });
+
+    expect(await client.exec(RESEARCH, { ...REQUEST, stdin: 'x'.repeat(2 * 1024 * 1024) })).toEqual(
+      {
+        ok: false,
+        code: LAUNCHER_ERROR.invalidRequest,
+      },
+    );
+  });
 });

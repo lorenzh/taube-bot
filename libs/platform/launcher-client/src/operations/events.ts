@@ -27,7 +27,12 @@ export function eventOperations(transport: Transport): EventOperations {
   return {
     events: (options = {}) =>
       transport.run(
-        { method: 'GET', path: LAUNCHER_ROUTES.events, signal: options.signal },
+        {
+          method: 'GET',
+          path: LAUNCHER_ROUTES.events,
+          signal: options.signal,
+          unlimited: true,
+        },
         async (response) => ok(streamItems(response, LauncherEvent, options.signal)),
       ),
   };

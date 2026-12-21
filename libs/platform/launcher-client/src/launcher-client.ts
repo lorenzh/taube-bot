@@ -14,7 +14,7 @@ export interface LauncherClientOptions {
   readonly secret: string;
   /**
    * Time limit per request: until the answer is complete, or for a stream until it is
-   * open. A stream that is open has no limit; the caller aborts it.
+   * open (`exec`). A stream that is open has no limit, and `events` has none at all; the caller aborts it.
    */
   readonly timeoutMs?: number;
   readonly clock?: Clock;

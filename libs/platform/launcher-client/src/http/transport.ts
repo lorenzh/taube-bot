@@ -19,6 +19,11 @@ export interface Call {
   /** Sent as JSON; may hold vault values or stdin, so nothing here is ever logged. */
   readonly body?: unknown;
   readonly signal?: AbortSignal | undefined;
+  /**
+   * Skips the time limit; only `signal` ends the call. For a stream that may stay quiet:
+   * the launcher sends no headers of `events` before the first event.
+   */
+  readonly unlimited?: boolean;
 }
 
 export interface Transport {
@@ -39,7 +44,7 @@ export function createTransport(options: TransportOptions): Transport {
   const authorization = `${LAUNCHER_AUTH_SCHEME} ${secret}`;
   return {
     async run(call, handle) {
-      const guard = startGuard(clock, timeoutMs, call.signal);
+      const guard = startGuard(clock, call.unlimited === true ? undefined : timeoutMs, call.signal);
       try {
         const response = await fetch(new URL(call.path, baseUrl), {
           method: call.method,

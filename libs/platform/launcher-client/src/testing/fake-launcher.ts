@@ -1,5 +1,7 @@
 import {
+  ContainerName,
   EnsureRequest,
+  ExecId,
   ExecInputRequest,
   ExecRequest,
   KillRequest,
@@ -11,7 +13,8 @@ import {
   type LauncherErrorBody,
   type LauncherErrorCode,
 } from '@taube-bot/platform/launcher-contracts';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import type { z } from 'zod';
 
 // Test fake of the launcher HTTP API, built from the contracts only: the real
@@ -62,6 +65,9 @@ const BODY_SCHEMAS: Partial<Record<Operation, z.ZodType>> = {
   kill: KillRequest,
 };
 
+/** Like the launcher: a larger request body is answered with 413. */
+export const MAX_BODY_BYTES = 1024 * 1024;
+
 export const FAKE_SECRET = 'synthetic-launcher-secret-0123456789';
 
 export function jsonResponse(body: unknown, status = 200): Response {
@@ -79,6 +85,8 @@ export interface StreamOptions {
   readonly hold?: boolean;
   /** Breaks the connection after the last chunk instead of ending the body. */
   readonly breakAfter?: boolean;
+  /** Holds back the first chunk, and so the headers, until it resolves: a quiet host. */
+  readonly firstChunkGate?: Promise<void>;
   /** Runs when the client closes the connection. */
   readonly onCancel?: () => void;
 }
@@ -86,12 +94,13 @@ export interface StreamOptions {
 /** NDJSON body written chunk by chunk, so a test chooses where lines split. */
 export function streamResponse(
   chunks: readonly (string | Uint8Array)[],
-  { hold = false, breakAfter = false, onCancel }: StreamOptions = {},
+  { hold = false, breakAfter = false, firstChunkGate, onCancel }: StreamOptions = {},
 ): Response {
   const encoder = new TextEncoder();
   let next = 0;
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
+      if (next === 0) await firstChunkGate;
       await Bun.sleep(1);
       const chunk = chunks[next++];
       if (chunk !== undefined) {
@@ -115,15 +124,39 @@ export function streamResponse(
 export const lines = (...values: readonly unknown[]): string[] =>
   values.map((value) => `${JSON.stringify(value)}\n`);
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The launcher refuses a name that is not `agent-<id>` or `login-<backend>`, and a bad exec ID. */
+function checkedParams(c: Context): Response | undefined {
+  const { name, execId } = c.req.param();
+  if (name !== undefined && !ContainerName.safeParse(name).success) {
+    return errorResponse(LAUNCHER_ERROR.forbiddenContainer, 403);
+  }
+  if (execId !== undefined && !ExecId.safeParse(execId).success) {
+    return errorResponse(LAUNCHER_ERROR.invalidRequest, 400);
+  }
+  return undefined;
+}
+
 async function checkedBody(request: Request, operation: Operation): Promise<Response | unknown> {
   const schema = BODY_SCHEMAS[operation];
   if (schema === undefined) return undefined;
-  const parsed = schema.safeParse(await request.json().catch(() => undefined));
+  // Like the launcher: no body reads as `{}`.
+  const text = await request.text();
+  const parsed = schema.safeParse(text === '' ? {} : parseJson(text));
   return parsed.success ? parsed.data : errorResponse(LAUNCHER_ERROR.invalidRequest, 400);
 }
 
 function route(app: Hono, operation: Operation, calls: FakeCall[], handler: Handler | undefined) {
   app.on(METHODS[operation], LAUNCHER_ROUTES[operation], async (c) => {
+    const refused = checkedParams(c);
+    if (refused !== undefined) return refused;
     const body = await checkedBody(c.req.raw, operation);
     if (body instanceof Response) return body;
     const call: FakeCall = {
@@ -152,6 +185,12 @@ export function startFakeLauncher(
     await next();
     return undefined;
   });
+  app.use(
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: () => errorResponse(LAUNCHER_ERROR.invalidRequest, 413),
+    }),
+  );
   for (const operation of Object.keys(METHODS) as Operation[]) {
     route(app, operation, calls, handlers[operation]);
   }

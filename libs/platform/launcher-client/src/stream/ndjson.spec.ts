@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ndjsonLines } from './ndjson';
+import { LineTooLongError, MAX_LINE_LENGTH, ndjsonLines } from './ndjson';
 
 function body(...chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
@@ -33,5 +33,17 @@ describe('ndjsonLines', () => {
 
   it('§8.1: hands on a last line that has no newline, so truncation shows up as a parse error', async () => {
     expect(await collect(body(bytes('{"a":1}\n{"b":')))).toEqual(['{"a":1}', '{"b":']);
+  });
+
+  it('§8.1: a line that never ends is refused once it passes the limit', async () => {
+    const chunk = bytes('x'.repeat(MAX_LINE_LENGTH / 2 + 1));
+
+    await expect(collect(body(chunk, chunk))).rejects.toBeInstanceOf(LineTooLongError);
+  });
+
+  it('§8.1: many short lines in one large chunk are no long line', async () => {
+    const all = Array.from({ length: 2 * MAX_LINE_LENGTH }, () => '{}').join('\n');
+
+    expect(await collect(body(bytes(all)))).toHaveLength(2 * MAX_LINE_LENGTH);
   });
 });

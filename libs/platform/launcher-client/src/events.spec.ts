@@ -2,6 +2,7 @@ import { type LauncherEvent } from '@taube-bot/platform/launcher-contracts';
 import { describe, expect, it } from 'bun:test';
 import { LAUNCHER_CLIENT_ERROR } from './error-codes.constants';
 import type { EventItem } from './operations/events';
+import { createManualClock } from '@taube-bot/platform/server-kit';
 import { lines, streamResponse } from './testing/fake-launcher';
 import { useFakeLauncher } from './testing/use-fake-launcher';
 
@@ -95,5 +96,23 @@ describe('launcher client: events', () => {
     const { client } = startFake({}, { secret: 'a-secret-the-launcher-does-not-know' });
 
     expect(await client.events()).toEqual({ ok: false, code: 'launcher.unauthorized' });
+  });
+
+  it('§2.2: a quiet host is no timeout: the stream may stay silent longer than the time limit', async () => {
+    const clock = createManualClock(new Date('2026-01-01T00:00:00Z'));
+    let firstEvent = (): void => undefined;
+    const quiet = new Promise<void>((resolve) => (firstEvent = resolve));
+    const { client } = startFake(
+      { events: () => streamResponse(lines(CREATED), { firstChunkGate: quiet }) },
+      { timeoutMs: 30_000, clock },
+    );
+
+    const opening = client.events();
+    await Bun.sleep(20);
+    clock.advance(10 * 60_000);
+    firstEvent();
+    const opened = await opening;
+
+    expect(opened.ok && (await collect(opened.value))).toEqual([{ ok: true, value: CREATED }]);
   });
 });
