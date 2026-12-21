@@ -91,6 +91,10 @@
       "@taube-bot/shared/contracts/markdown-worker": [
         "./libs/shared/contracts/src/markdown-worker.ts"
       ],
+      "@taube-bot/push/contracts": ["./libs/push/contracts/src/index.ts"],
+      "@taube-bot/push/server-data": ["./libs/push/server-data/src/index.ts"],
+      "@taube-bot/push/server-domain": ["./libs/push/server-domain/src/index.ts"],
+      "@taube-bot/push/server-api": ["./libs/push/server-api/src/index.ts"],
       "@taube-bot/settings/contracts": ["./libs/settings/contracts/src/index.ts"],
       "@taube-bot/settings/server-api": ["./libs/settings/server-api/src/index.ts"],
       "@taube-bot/settings/server-data": ["./libs/settings/server-data/src/index.ts"],

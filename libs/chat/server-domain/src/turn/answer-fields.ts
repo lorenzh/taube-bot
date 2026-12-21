@@ -24,7 +24,9 @@ function statusOf(turn: ActiveTurn, { record }: RunEnd): Status {
     case 'interrupted':
       return { status: 'aborted', abortReason: null, errorCode: null };
     case 'failed':
-      return failed(CHAT_ERROR.runFailed);
+      return failed(
+        record.failure?.code === 'auth_required' ? CHAT_ERROR.loginExpired : CHAT_ERROR.runFailed,
+      );
     default:
       return failed(CHAT_ERROR.runLost);
   }

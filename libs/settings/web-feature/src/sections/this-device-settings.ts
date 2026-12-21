@@ -1,3 +1,4 @@
+import { PushSettingsSection } from './push-settings';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -37,7 +38,7 @@ const EXAMPLE_NUMBER = 1234.5;
  */
 @Component({
   selector: 'ta-this-device-settings',
-  imports: [SelectRow, SwitchRow, TranslocoPipe],
+  imports: [PushSettingsSection, SelectRow, SwitchRow, TranslocoPipe],
   providers: [provideSettingsTexts()],
   templateUrl: './this-device-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

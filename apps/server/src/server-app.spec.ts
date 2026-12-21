@@ -144,6 +144,15 @@ describe('startServerApp', () => {
     expect(await response.json()).toEqual({ events: [], nextCursor: null });
   });
 
+  it('§11.6: only an authenticated session can read push status and never receives the private key', async () => {
+    const server = startServer();
+    const guest = createBrowser(server.app, { origin: PUBLIC_ORIGIN });
+    expect((await guest.get('/api/push')).status).toBe(401);
+    const { browser } = await signedInBrowser(server);
+    const response = await browser.get('/api/push');
+    expect(await response.json()).toEqual({ publicKey: expect.any(String), approvals: false });
+  });
+
   it('§11.3: the settings routes refuse a request without a session', async () => {
     const { app } = startServer();
 

@@ -16,6 +16,7 @@ import {
 import { suggestedTaubeSessions } from '@taube-bot/settings/contracts';
 import { FormatSettingsStore } from '@taube-bot/settings/web-data-access/formats';
 import {
+  PushSettings,
   ServerSettingsLive,
   ServerSettingsStore,
 } from '@taube-bot/settings/web-data-access/server';
@@ -51,6 +52,7 @@ const GIB_DIGITS = { maximumFractionDigits: 1 } as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ServerSettings implements OnInit, OnDestroy {
+  protected readonly push = inject(PushSettings);
   protected readonly store = inject(ServerSettingsStore);
   private readonly live = inject(ServerSettingsLive);
   private readonly formats = inject(FormatSettingsStore);

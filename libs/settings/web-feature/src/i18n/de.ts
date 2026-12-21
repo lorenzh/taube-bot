@@ -11,6 +11,18 @@ export const de = {
     next: 'Nächste Sicherung',
     unknown: 'Status nicht verfügbar',
   },
+  push: {
+    title: 'Push auf diesem Gerät',
+    hint: 'Sprache und Formate werden mit dem Abo gespeichert.',
+    finished: 'Agent fertig und Mitteilungen',
+    routines: 'Routinen',
+    approvals: 'Freigaben',
+    errors: 'Fehler',
+    logins: 'Logins',
+    warning: 'Kein Gerät erhält Push für Vorschläge und Vault-Anfragen.',
+    unsupported: 'Push ist in diesem Browser nicht verfügbar.',
+    error: 'Push konnte nicht aktualisiert werden. Prüfe Verbindung und Berechtigung.',
+  },
   vault: 'Vault',
   audit: 'Audit',
   areas: {
