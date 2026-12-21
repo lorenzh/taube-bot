@@ -11,6 +11,7 @@ export const de = {
   next: 'Weitere Treffer',
   previous: 'Zurück',
   busy: 'Wird geladen …',
+  match: 'Treffer',
   child: 'Ergebnis eines Sub-Agents',
   user: 'Du',
 };

@@ -1,21 +1,24 @@
 @let chat = value();
-<h2 class="text-xl font-semibold tracking-tight wrap-anywhere">{{chat.target.name}}</h2>
-@if(chat.target.id<0){
-<aside data-match class="border-primary bg-muted rounded-md border-s-2 p-3">
-  <h3 class="font-semibold">{{'search.child'|transloco}}</h3>
-  <p class="whitespace-pre-wrap leading-relaxed break-words">{{chat.target.excerpt}}</p>
-</aside>
-} @for(message of chat.messages;track message.id){
-<article
-  [attr.data-match]="message.id===chat.target.id ? true : null"
-  class="rounded-lg border-s-2 border-transparent p-3 wrap-anywhere data-[match]:border-primary"
-  [class.bg-muted]="message.id===chat.target.id"
->
-  <header class="text-muted-foreground mb-1 text-sm tabular-nums">
-    {{message.role==='user'?('search.user'|transloco):chat.target.name}} · {{date(message.at)}}
+<h2 class="text-xl font-semibold tracking-tight wrap-anywhere">{{ chat.target.name }}</h2>
+@for (line of lines(); track line.id) {
+<article [attr.data-match]="line.selected ? true : null" class="wrap-anywhere">
+  <header
+    class="text-muted-foreground mb-1 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums"
+  >
+    <span
+      >{{ line.label ? (line.label | transloco) : chat.target.name }} · {{ date(line.at) }}</span
+    >
+    @if (line.fallback) {
+    <span class="text-foreground text-xs font-medium">{{ 'search.match' | transloco }}</span>
+    }
   </header>
-  <p class="whitespace-pre-wrap leading-relaxed">{{message.body}}</p>
+  <p class="whitespace-pre-wrap text-[15px] leading-[23px]">
+    @for (part of line.parts; track $index) {@if (part.match) {<mark
+      class="bg-primary/15 text-foreground rounded-xs dark:bg-primary/20"
+      >{{ part.text }}</mark
+    >} @else {<span>{{ part.text }}</span>}}
+  </p>
 </article>
-} @if(!chat.target.archived){
+} @if (!chat.target.archived) {
 <a hlmBtn class="h-11" [routerLink]="['/agents',chat.target.agent]">{{'search.open'|transloco}}</a>
 }

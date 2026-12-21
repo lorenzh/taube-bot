@@ -16,6 +16,7 @@ import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
 import { HlmInput } from '@taube-bot/shared/helm/input';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { formatDateTime } from '@taube-bot/shared/util';
+import { highlight } from './highlight';
 import { injectFormatSettings } from './format-settings';
 import { type Observable, type Subscription, timeout } from 'rxjs';
 
@@ -50,6 +51,24 @@ class History {
     );
   }
   readonly value = input.required<Conversation>();
+  readonly query = input.required<string>();
+  protected readonly lines = computed(() => {
+    const { target, messages } = this.value();
+    const child = { id: target.id, at: target.at, body: target.excerpt, role: 'child' };
+    const rows = target.id < 0 ? [child, ...messages] : messages;
+    return rows.map(({ id, at, body, role }) => {
+      const selected = id === target.id;
+      const parts = selected ? highlight(body, this.query()) : [{ text: body, match: false }];
+      return {
+        id,
+        at,
+        selected,
+        parts,
+        label: role === 'child' ? 'search.child' : role === 'user' ? 'search.user' : null,
+        fallback: selected && !parts.some((part) => part.match),
+      };
+    });
+  });
   private readonly settings = injectFormatSettings();
   protected date(at: string) {
     return formatDateTime(at, this.settings());
