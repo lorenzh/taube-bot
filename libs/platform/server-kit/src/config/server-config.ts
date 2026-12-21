@@ -67,6 +67,8 @@ const envSchema = z
     TAUBE_BOT_DATA: absolutePath.default(DEFAULT_DATA_DIR),
     TAUBE_BOT_SECRETS: absolutePath.default(DEFAULT_SECRETS_DIR),
     TAUBE_BOT_MIGRATIONS: absolutePath.optional(),
+    /** Built web app (`dist/apps/web/browser`); unset in dev mode, where the app's dev server serves it. */
+    TAUBE_BOT_WEB: absolutePath.optional(),
     PORT: port.default(DEFAULT_PORT),
     AGENT_PORT: port.default(DEFAULT_AGENT_PORT),
     AGENT_SUBNET: cidr.optional(),
@@ -97,6 +99,7 @@ const envSchema = z
     dataDir: env.TAUBE_BOT_DATA,
     secretsDir: env.TAUBE_BOT_SECRETS,
     migrationsDir: env.TAUBE_BOT_MIGRATIONS ?? SOURCE_MIGRATIONS_DIR,
+    ...(env.TAUBE_BOT_WEB === undefined ? {} : { webDir: env.TAUBE_BOT_WEB }),
     port: env.PORT,
     agentPort: env.AGENT_PORT,
     launcherUrl: env.LAUNCHER_URL,

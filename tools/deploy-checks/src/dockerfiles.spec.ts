@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'bun:test';
+import { argDefault, finalStage, fromLines, IMAGES, readDockerfile } from './deploy-files';
+
+/** `name:version@sha256:<digest>`: a version tag and the digest of its multi-arch index. */
+const PINNED_IMAGE = /^[a-z0-9./-]+:\d[\w.-]*@sha256:[a-f0-9]{64}$/;
+const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
+
+/** Build arguments of the agent image (spec §10.3). */
+const AGENT_VERSIONS = [
+  'TAUBE_VERSION',
+  'CLAUDE_CODE_VERSION',
+  'CLAUDE_AGENT_ACP_VERSION',
+  'CODEX_VERSION',
+  'CODEX_ACP_VERSION',
+  'GROK_VERSION',
+] as const;
+
+const agent = readDockerfile('agent');
+
+describe('Dockerfiles', () => {
+  it.each(IMAGES)('§10.3: images/%s pins every base image by version and digest', (image) => {
+    const dockerfile = readDockerfile(image);
+    const stages = new Set(fromLines(dockerfile).map(({ stage }) => stage));
+    const external = fromLines(dockerfile).filter(({ image: from }) => !stages.has(from));
+
+    expect(external.length).toBeGreaterThan(0);
+    for (const { image: from } of external) expect(from).toMatch(PINNED_IMAGE);
+  });
+
+  it('§1.1: the server image runs as a non-root user and has no Docker client', () => {
+    const server = readDockerfile('server');
+
+    expect(finalStage(server)).toMatch(/^USER\s+[1-9]\d*:[1-9]\d*\s*$/m);
+    expect(server).not.toMatch(/docker-ce|docker\.io|docker-cli|COPY --from=docker/i);
+  });
+
+  it('§11.4: the server image puts taube-bot-admin on the PATH', () => {
+    expect(finalStage(readDockerfile('server'))).toMatch(/\/usr\/local\/bin\/taube-bot-admin/);
+  });
+
+  it('§10.2: the agent image runs tini as PID 1', () => {
+    expect(finalStage(agent)).toMatch(/^ENTRYPOINT\s+\["\/usr\/bin\/tini",/m);
+  });
+
+  it.each(AGENT_VERSIONS)('§10.3: the agent image pins %s as a build argument', (name) => {
+    expect(argDefault(agent, name)).toMatch(EXACT_VERSION);
+  });
+
+  it('§10.3: the agent image installs codex-acp 2.15.0', () => {
+    expect(argDefault(agent, 'CODEX_ACP_VERSION')).toBe('2.15.0');
+  });
+});

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Start script of an agent container (spec §2.2). Reports the shared files,
+# links the instruction files, stops orphaned Taube runs, writes `init-done` and
+# then waits. The server reads the phases as JSON lines from
+# /run/taube-bot/phases.jsonl; Taube configuration and setup it starts itself
+# through the launcher (spec §3.4).
+set -uo pipefail
+
+PHASES=/run/taube-bot/phases.jsonl
+
+# phase NAME [KEY VALUE]...: appends one JSON line; an empty value becomes null.
+phase() {
+  node -e '
+    const [name, ...pairs] = process.argv.slice(1);
+    const line = { phase: name, at: new Date().toISOString() };
+    for (let i = 0; i < pairs.length; i += 2) line[pairs[i]] = pairs[i + 1] || null;
+    console.log(JSON.stringify(line));
+  ' "$@" >>"$PHASES"
+}
+
+# Spec §3.3: hash of ~/.codex/config.toml and target of ~/.codex/AGENTS.md, read
+# before the links are renewed, so a changed link shows up.
+report_shared_files() {
+  local hash="" target=""
+  if [ -f /root/.codex/config.toml ]; then
+    hash=$(sha256sum /root/.codex/config.toml | cut -d' ' -f1)
+  fi
+  target=$(readlink /root/.codex/AGENTS.md || true)
+  phase shared-files codexConfigSha256 "$hash" codexAgentsTarget "$target"
+}
+
+# Spec §9.2: renewed on every start.
+link_instructions() {
+  mkdir -p /root/.claude /root/.codex
+  ln -sfn /root/.agents/AGENTS.md /root/.claude/CLAUDE.md
+  ln -sfn /root/.agents/AGENTS.md /root/.codex/AGENTS.md
+  ln -sfn AGENTS.md /workspace/CLAUDE.md
+  phase links
+}
+
+# Spec §10.2: stop every run still marked running, sub-agents included, with the
+# dispatcher of its record; --force only when a plain stop fails.
+stop_orphaned_runs() {
+  local id dispatcher scope
+  taube sessions list --all --status running \
+    | node /usr/local/lib/taube-bot/running-sessions.mjs \
+    | while IFS=$'\t' read -r id dispatcher; do
+        if [ -n "$dispatcher" ]; then scope=(--dispatcher "$dispatcher"); else scope=(--all); fi
+        taube sessions stop "$id" "${scope[@]}" >/dev/null \
+          || taube sessions stop "$id" "${scope[@]}" --force >/dev/null \
+          || echo "taube-bot-start: could not stop run $id" >&2
+      done
+  phase cleanup
+}
+
+mkdir -p "$(dirname "$PHASES")"
+report_shared_files
+link_instructions
+stop_orphaned_runs
+phase init-done taubeVersion "$(taube --version 2>/dev/null || true)"
+
+exec sleep infinity
