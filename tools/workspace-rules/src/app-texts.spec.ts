@@ -5,6 +5,7 @@ import { AUTH_ERROR } from '@taube-bot/auth/contracts';
 import { DB_ERROR } from '@taube-bot/platform/db';
 import { LAUNCHER_CLIENT_ERROR } from '@taube-bot/platform/launcher-client';
 import { LAUNCHER_ERROR } from '@taube-bot/platform/launcher-contracts';
+import { REALTIME_ERROR } from '@taube-bot/platform/realtime/contracts';
 import { SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
 import { TAUBE_ERROR } from '@taube-bot/platform/taube';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
@@ -33,6 +34,8 @@ const VISIBLE_CATALOGS: Record<string, Readonly<Record<string, string>>> = {
   'libs/runtime/contracts/src/error-codes.constants.ts': RUNTIME_ERROR,
   // A failed migration stops the server, and /health reports the code (spec §10.4).
   'libs/platform/db/src/error-codes.constants.ts': DB_ERROR,
+  // The WebSocket closes with `realtime.session-ended` as its reason, which the app shows.
+  'libs/platform/realtime/contracts/src/error-codes.constants.ts': REALTIME_ERROR,
 };
 
 /** Catalogs the app never sees, with the reason. */
