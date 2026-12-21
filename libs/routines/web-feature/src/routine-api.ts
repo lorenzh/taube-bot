@@ -25,6 +25,9 @@ export class RoutineApi {
   readonly online = injectOnline();
   readonly busy = signal(false);
   readonly error = signal('');
+  clearScheduleError() {
+    if (this.error() === 'routines.errors.schedule') this.error.set('');
+  }
   readonly agents = signal<z.infer<typeof AGENTS>>([]);
   readonly selected = signal('');
   readonly data = signal<RoutineAnswer | null>(null);

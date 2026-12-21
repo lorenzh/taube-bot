@@ -23,6 +23,7 @@ export class RoutineForm {
   readonly row = input.required<Routine | null>();
   readonly submitCommand = output<RoutineCommand>();
   readonly cancelled = output<void>();
+  readonly scheduleEdited = output<void>();
   protected readonly name = linkedSignal(() => this.row()?.name ?? '');
   protected readonly schedule = linkedSignal(() => this.row()?.schedule ?? '');
   protected readonly prompt = linkedSignal(() => this.row()?.prompt ?? '');

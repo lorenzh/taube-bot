@@ -19,7 +19,12 @@
   </p>
   <fieldset class="min-w-0 space-y-4" [disabled]="locked()">
     @if (draft() !== undefined) {
-    <ta-routine-form [row]="draft() ?? null" (cancelled)="close()" (submitCommand)="run($event)" />
+    <ta-routine-form
+      (scheduleEdited)="api.clearScheduleError()"
+      [row]="draft() ?? null"
+      (cancelled)="close()"
+      (submitCommand)="run($event)"
+    />
     } @else {
     <button hlmBtn class="h-11" type="button" [disabled]="!api.data()" (click)="draft.set(null)">
       {{ 'routines.add' | transloco }}

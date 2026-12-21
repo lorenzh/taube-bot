@@ -8,6 +8,7 @@
     <input
       class="block w-full min-h-11 border rounded-lg px-3 font-mono text-base"
       [(ngModel)]="schedule"
+      (ngModelChange)="scheduleEdited.emit()"
       aria-describedby="cron-hint"
     />
   </label>

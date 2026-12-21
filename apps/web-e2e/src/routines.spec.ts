@@ -18,6 +18,7 @@ test('§7: create, pause, edit, resume and delete a scheduled routine', async ({
   await button('Speichern').click();
   await expect(page.getByRole('alert')).toContainText('15 Minuten');
   await cron.fill('30 7 * * *');
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: /Benachrichtigung Bei Fehlern/ }).click();
   await page.getByRole('radio', { name: /Nie/ }).click();
   await page.getByRole('button', { name: /Verpasste Läufe Einmal nachholen/ }).click();
