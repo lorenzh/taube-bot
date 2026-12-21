@@ -23,6 +23,7 @@ describe('loadConfig', () => {
         migrationsDir: REPO_MIGRATIONS,
         port: 8080,
         agentPort: 8081,
+        launcherUrl: 'http://launcher:9000',
         logLevel: 'info',
       },
     });
@@ -36,6 +37,7 @@ describe('loadConfig', () => {
       PORT: '9000',
       AGENT_PORT: '9001',
       PUBLIC_ORIGIN: 'https://bot.example.com/',
+      LAUNCHER_URL: 'http://127.0.0.1:9100',
       LOG_LEVEL: 'debug',
     });
 
@@ -50,6 +52,7 @@ describe('loadConfig', () => {
         agentPort: 9001,
         agentSubnet: '172.20.0.0/16',
         publicOrigin: 'https://bot.example.com',
+        launcherUrl: 'http://127.0.0.1:9100',
         logLevel: 'debug',
       },
     });
@@ -81,6 +84,12 @@ describe('loadConfig', () => {
     const result = loadConfig({ AGENT_SUBNET: '172.20.0.1' });
 
     expect(!result.ok && result.issues).toEqual(['AGENT_SUBNET: not a CIDR such as 172.20.0.0/16']);
+  });
+
+  it('§8.1: rejects a launcher URL with a path', () => {
+    const result = loadConfig({ LAUNCHER_URL: 'http://launcher:9000/api' });
+
+    expect(!result.ok && result.issues).toEqual(['LAUNCHER_URL: must be an origin without a path']);
   });
 
   it('§8.2: rejects equal app and agent ports', () => {

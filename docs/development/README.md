@@ -37,6 +37,7 @@ The server reads these variables once at start (`loadConfig` in `libs/platform/s
 | `AGENT_PORT`           | `8081`                         | Agent API port (network `agents`); must differ from `PORT`                                                                                                   |
 | `AGENT_SUBNET`         | none                           | CIDR of the `agents` network, e.g. `172.20.0.0/16`; required when `NODE_ENV=production`; without it only loopback may call the agent API                     |
 | `PUBLIC_ORIGIN`        | none                           | Public origin, e.g. `https://bot.example.com`; for origin checks and auth later                                                                              |
+| `LAUNCHER_URL`         | `http://launcher:9000`         | Origin of the launcher API (network `control`)                                                                                                               |
 | `LOG_LEVEL`            | `info`                         | `debug`, `info`, `warn` or `error`                                                                                                                           |
 | `NODE_ENV`             | `development`                  | `development`, `test` or `production`                                                                                                                        |
 
