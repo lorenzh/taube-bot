@@ -10,6 +10,9 @@ import { createStreamPosition, type RealtimeLog } from './stream-position';
 export const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const;
 const LAST_DELAY_MS = 30_000;
 
+/** After this many failed connects in a row the client asks whether the session still exists. */
+export const SESSION_CHECK_AFTER_FAILURES = 3;
+
 /** Without any message for two heartbeats the connection counts as dead. */
 export const SILENCE_LIMIT_MS = 2 * HEARTBEAT_INTERVAL_MS;
 
@@ -37,6 +40,11 @@ export interface RealtimeClientOptions<Catalog extends EventCatalog> {
   /** Events were lost (too old, or the server restarted): reload the state from the API. */
   readonly onResync: () => void;
   readonly onStatus?: (status: RealtimeStatus) => void;
+  /**
+   * Whether the session still exists, e.g. from `GET /api/auth/get-session`. A refused upgrade
+   * looks like any lost connection to the browser, so the client asks after repeated failures.
+   */
+  readonly isSignedIn: () => Promise<boolean>;
   readonly createSocket?: (url: string) => RealtimeSocket;
   readonly timers?: RealtimeTimers;
   readonly log?: RealtimeLog;
@@ -84,19 +92,75 @@ function abandon(socket: RealtimeSocket | undefined): void {
   socket.close();
 }
 
+/** The current socket and its timer; `drop` forgets both and reports the new status. */
+function socketSlot(timers: RealtimeTimers, onStatus: (status: RealtimeStatus) => void) {
+  const timer = singleTimer(timers);
+  let socket: RealtimeSocket | undefined;
+  let active = false;
+  return {
+    timer,
+    /** Whether the client still wants a connection (not stopped or signed out). */
+    isActive: () => active,
+    hold(next: RealtimeSocket) {
+      socket = next;
+      active = true;
+    },
+    drop(status: RealtimeStatus) {
+      active = status === 'reconnecting';
+      timer.clear();
+      abandon(socket);
+      socket = undefined;
+      onStatus(status);
+    },
+  };
+}
+
 interface SocketListeners {
   readonly watchSilence: () => void;
   readonly receive: (data: unknown) => void;
-  readonly closed: (code: number) => void;
+  readonly sessionEnded: () => void;
+  readonly lost: () => void;
 }
 
-function listen(socket: RealtimeSocket, { watchSilence, receive, closed }: SocketListeners) {
+function listen(socket: RealtimeSocket, listeners: SocketListeners) {
+  const { watchSilence, receive, sessionEnded, lost } = listeners;
   socket.onopen = watchSilence;
   socket.onmessage = (event) => {
     watchSilence();
     receive(event.data);
   };
-  socket.onclose = (event) => closed(event.code);
+  socket.onclose = (event) =>
+    event.code === REALTIME_CLOSE.sessionEnded ? sessionEnded() : lost();
+}
+
+/**
+ * Counts connects in a row that never got a greeting and schedules the next one with backoff.
+ * Every `SESSION_CHECK_AFTER_FAILURES` failures it first asks whether the session still exists
+ * (a failed check counts as yes) and signs out when it does not.
+ */
+function retryPolicy(options: {
+  readonly isSignedIn: () => Promise<boolean>;
+  readonly isActive: () => boolean;
+  readonly retry: (delayMs: number) => void;
+  readonly signOut: () => void;
+}) {
+  let failures = 0;
+  const retry = () => options.retry(reconnectDelay(failures - 1));
+  const checkSessionThenRetry = async () => {
+    const signedIn = await options.isSignedIn().catch(() => true);
+    if (!options.isActive()) return;
+    if (signedIn) retry();
+    else options.signOut();
+  };
+  return {
+    isFirstAttempt: () => failures === 0,
+    reset: () => (failures = 0),
+    failed() {
+      failures += 1;
+      if (failures % SESSION_CHECK_AFTER_FAILURES === 0) void checkSessionThenRetry();
+      else retry();
+    },
+  };
 }
 
 /**
@@ -108,33 +172,37 @@ export function createRealtimeClient<Catalog extends EventCatalog>(
 ): RealtimeClient {
   const { url, onStatus = () => undefined } = options;
   const createSocket = options.createSocket ?? ((target: string) => new WebSocket(target));
-  const timer = singleTimer(options.timers ?? browserTimers);
-  let socket: RealtimeSocket | undefined;
-  let attempt = 0;
-  const onGreeting = () => {
-    attempt = 0;
-    onStatus('open');
-  };
-  const position = createStreamPosition({ ...options, log: options.log ?? warn, onGreeting });
-  const drop = (status: RealtimeStatus) => {
-    timer.clear();
-    abandon(socket);
-    socket = undefined;
-    onStatus(status);
-  };
+  const slot = socketSlot(options.timers ?? browserTimers, onStatus);
+  const { timer, drop } = slot;
+  const signOut = () => drop('signed-out');
+  const retries = retryPolicy({
+    isSignedIn: options.isSignedIn,
+    isActive: slot.isActive,
+    retry: (delayMs) => timer.schedule(connect, delayMs),
+    signOut,
+  });
   const reconnectLater = () => {
     drop('reconnecting');
-    timer.schedule(connect, reconnectDelay(attempt));
-    attempt += 1;
+    retries.failed();
   };
+  const position = createStreamPosition({
+    ...options,
+    log: options.log ?? warn,
+    onGreeting: () => {
+      retries.reset();
+      onStatus('open');
+    },
+    onGap: reconnectLater,
+  });
   const watchSilence = () => timer.schedule(reconnectLater, SILENCE_LIMIT_MS);
-  const closed = (code: number) =>
-    code === REALTIME_CLOSE.sessionEnded ? drop('signed-out') : reconnectLater();
 
   function connect() {
-    if (attempt === 0) onStatus('connecting');
-    socket = createSocket(position.url(url));
-    listen(socket, { watchSilence, receive: position.receive, closed });
+    if (retries.isFirstAttempt()) onStatus('connecting');
+    const socket = createSocket(position.url(url));
+    slot.hold(socket);
+    const receive = position.receive;
+    listen(socket, { watchSilence, receive, sessionEnded: signOut, lost: reconnectLater });
+    watchSilence();
   }
 
   return { start: connect, stop: () => drop('stopped') };

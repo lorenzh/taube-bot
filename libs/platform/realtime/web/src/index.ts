@@ -2,6 +2,7 @@ export {
   createRealtimeClient,
   realtimeUrl,
   RECONNECT_DELAYS_MS,
+  SESSION_CHECK_AFTER_FAILURES,
   SILENCE_LIMIT_MS,
   type RealtimeClient,
   type RealtimeClientOptions,

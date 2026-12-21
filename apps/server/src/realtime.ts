@@ -21,6 +21,6 @@ export interface RealtimeStart {
 /** The WebSocket hub and its route; the upgrade checks origin and session (spec §11.5). */
 export function startRealtime({ engine, clock, logger, publicOrigin }: RealtimeStart) {
   const hub = createRealtimeHub({ events: APP_EVENTS, clock, logger });
-  const isSignedIn = async (headers: Headers) => (await engine.session(headers)) !== null;
-  return { hub, routes: createRealtimeRoutes({ hub, publicOrigin, isSignedIn }) };
+  const session = async (headers: Headers) => (await engine.session(headers))?.sessionId ?? null;
+  return { hub, routes: createRealtimeRoutes({ hub, publicOrigin, session }) };
 }

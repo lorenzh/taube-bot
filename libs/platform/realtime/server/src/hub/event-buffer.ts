@@ -1,31 +1,45 @@
-import type { EventMessage } from '@taube-bot/platform/realtime/contracts';
+/** Limits of the catch-up buffer; the oldest events leave it first. */
+export interface EventBufferLimits {
+  readonly maxEvents: number;
+  /** UTF-8 bytes of the encoded messages together. */
+  readonly maxBytes: number;
+}
 
-/** The latest events of a stream, for clients that reconnect (spec §11.5). */
+/** The latest encoded event messages of a stream, for clients that reconnect (spec §11.5). */
 export interface EventBuffer {
-  append(event: EventMessage): void;
+  append(seq: number, text: string): void;
   /** Sequence number of the latest event, 0 before the first. */
   latestSeq(): number;
   /**
-   * Events after `lastSeq`, oldest first; `undefined` when some of them already left the
+   * Messages after `lastSeq`, oldest first; `undefined` when some of them already left the
    * buffer or `lastSeq` is ahead of the stream, so the client must resync.
    */
-  since(lastSeq: number): EventMessage[] | undefined;
+  since(lastSeq: number): string[] | undefined;
 }
 
-export function createEventBuffer(capacity: number): EventBuffer {
-  const events: EventMessage[] = [];
+interface Entry {
+  readonly seq: number;
+  readonly text: string;
+  readonly bytes: number;
+}
+
+export function createEventBuffer({ maxEvents, maxBytes }: EventBufferLimits): EventBuffer {
+  const entries: Entry[] = [];
+  let bytes = 0;
   let latest = 0;
   return {
-    append(event) {
-      events.push(event);
-      if (events.length > capacity) events.shift();
-      latest = event.seq;
+    append(seq, text) {
+      const entry = { seq, text, bytes: Buffer.byteLength(text) };
+      entries.push(entry);
+      bytes += entry.bytes;
+      latest = seq;
+      while (entries.length > maxEvents || bytes > maxBytes) bytes -= entries.shift()?.bytes ?? 0;
     },
     latestSeq: () => latest,
     since(lastSeq) {
-      const oldest = events[0]?.seq ?? latest + 1;
+      const oldest = entries[0]?.seq ?? latest + 1;
       if (lastSeq > latest || lastSeq < oldest - 1) return undefined;
-      return events.filter(({ seq }) => seq > lastSeq);
+      return entries.filter(({ seq }) => seq > lastSeq).map(({ text }) => text);
     },
   };
 }

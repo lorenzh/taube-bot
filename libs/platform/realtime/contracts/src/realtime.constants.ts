@@ -10,7 +10,15 @@ export const HEARTBEAT_INTERVAL_MS = 30_000;
  */
 export const REALTIME_CLOSE = {
   sessionEnded: 4401,
+  /** The session could not be checked twice in a row; the client reconnects. */
+  sessionCheckFailed: 1011,
 } as const;
+
+/**
+ * Largest event message in UTF-8 bytes, envelope included. The server refuses to publish a
+ * larger one, and the client drops a larger message without parsing it.
+ */
+export const MAX_EVENT_MESSAGE_BYTES = 64 * 1024;
 
 /** Query parameters of the upgrade request that resume a stream after a reconnect. */
 export const RESUME_PARAMS = {

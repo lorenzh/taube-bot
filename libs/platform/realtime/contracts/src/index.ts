@@ -12,6 +12,7 @@ export {
 } from './messages';
 export {
   HEARTBEAT_INTERVAL_MS,
+  MAX_EVENT_MESSAGE_BYTES,
   REALTIME_CLOSE,
   REALTIME_PATH,
   RESUME_PARAMS,

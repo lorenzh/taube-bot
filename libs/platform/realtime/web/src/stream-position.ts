@@ -1,4 +1,5 @@
 import {
+  MAX_EVENT_MESSAGE_BYTES,
   RESUME_PARAMS,
   ServerMessage,
   type EventCatalog,
@@ -13,6 +14,8 @@ export interface MessageHandlers<Catalog extends EventCatalog> {
   readonly onResync: () => void;
   /** A connection is up: the server greeted it with `hello` or `resync`. */
   readonly onGreeting: () => void;
+  /** An event did not follow `lastSeq`: some were lost on the way, so reconnect and catch up. */
+  readonly onGap: () => void;
   readonly log: RealtimeLog;
 }
 
@@ -22,9 +25,15 @@ interface Position {
   lastSeq: number;
 }
 
+/**
+ * The server never sends more than `MAX_EVENT_MESSAGE_BYTES`; UTF-8 has at least as many
+ * bytes as the string has UTF-16 units, so a longer string is never a valid message.
+ */
 function parseMessage(data: unknown): ServerMessage | undefined {
+  const text = String(data);
+  if (text.length > MAX_EVENT_MESSAGE_BYTES) return undefined;
   try {
-    const parsed = ServerMessage.safeParse(JSON.parse(String(data)));
+    const parsed = ServerMessage.safeParse(JSON.parse(text));
     return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
@@ -63,6 +72,11 @@ function apply<Catalog extends EventCatalog>(
     case 'heartbeat':
       return;
     case 'event':
+      if (message.seq !== position.lastSeq + 1) {
+        handlers.log('realtime events missing', { lastSeq: position.lastSeq, seq: message.seq });
+        handlers.onGap();
+        return;
+      }
       // The server sent it, so the next reconnect resumes after it even when it is dropped.
       position.lastSeq = message.seq;
       handleEvent(message, handlers);

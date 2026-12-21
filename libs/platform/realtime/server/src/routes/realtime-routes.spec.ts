@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { websocket } from '@hono/bun';
 import { REALTIME_PATH } from '@taube-bot/platform/realtime/contracts';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import { Hono } from 'hono';
 import * as z from 'zod';
-import { createRealtimeHub } from '../hub/realtime-hub';
+import { createRealtimeHub, type HubLimits } from '../hub/realtime-hub';
+import { INBOUND_MESSAGE_LIMIT_BYTES, realtimeWebSocketHandler } from './websocket-handler';
 import { createRealtimeRoutes } from './realtime-routes';
 
 const PUBLIC_ORIGIN = 'https://bot.example.com';
@@ -16,15 +16,15 @@ let stopServer: (() => void) | undefined;
 
 afterEach(() => stopServer?.());
 
-function start() {
+function start(limits: Partial<HubLimits> = {}) {
   const clock = createManualClock(new Date('2026-03-01T10:00:00.000Z'));
   const logger = createLogger({ level: 'info', clock, write: () => undefined });
-  const hub = createRealtimeHub({ events: EVENTS, clock, logger, streamId: STREAM });
-  const isSignedIn = (headers: Headers) =>
-    Promise.resolve(headers.get('cookie') === SESSION_COOKIE);
+  const hub = createRealtimeHub({ events: EVENTS, clock, logger, limits, streamId: STREAM });
+  const session = (headers: Headers) =>
+    Promise.resolve(headers.get('cookie') === SESSION_COOKIE ? 'session-a' : null);
   const app = new Hono();
-  app.route(REALTIME_PATH, createRealtimeRoutes({ hub, publicOrigin: PUBLIC_ORIGIN, isSignedIn }));
-  const server = Bun.serve({ port: 0, fetch: app.fetch, websocket });
+  app.route(REALTIME_PATH, createRealtimeRoutes({ hub, publicOrigin: PUBLIC_ORIGIN, session }));
+  const server = Bun.serve({ port: 0, fetch: app.fetch, websocket: realtimeWebSocketHandler });
   stopServer = () => {
     hub.stop();
     void server.stop(true);
@@ -44,7 +44,10 @@ function open(url: string, headers: Record<string, string>) {
     socket.addEventListener('open', () => resolve());
     socket.addEventListener('error', () => reject(new Error('upgrade refused')));
   });
-  return { socket, messages, opened };
+  const closed = new Promise<number>((resolve) =>
+    socket.addEventListener('close', (event) => resolve(event.code)),
+  );
+  return { socket, messages, opened, closed };
 }
 
 const until = async (check: () => boolean) => {
@@ -135,5 +138,55 @@ describe('realtime routes', () => {
     });
 
     expect(response.status).toBe(426);
+  });
+
+  it('§11.5: refuses an upgrade when the session has as many connections as allowed', async () => {
+    const { url, http } = start({ connectionsPerSession: 1 });
+    const first = open(url, { origin: PUBLIC_ORIGIN, cookie: SESSION_COOKIE });
+    await first.opened;
+
+    const response = await fetch(http, {
+      headers: upgradeHeaders({ origin: PUBLIC_ORIGIN, cookie: SESSION_COOKIE }),
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ code: 'realtime.too-many-connections' });
+    first.socket.close();
+  });
+
+  it('§11.5: a closed connection frees its place', async () => {
+    const { url } = start({ connectionsPerSession: 1 });
+    const first = open(url, { origin: PUBLIC_ORIGIN, cookie: SESSION_COOKIE });
+    await first.opened;
+    first.socket.close();
+    await first.closed;
+
+    const second = open(url, { origin: PUBLIC_ORIGIN, cookie: SESSION_COOKIE });
+
+    await second.opened;
+    second.socket.close();
+  });
+
+  it('§11.5: closes a connection that sends a message over 1 KiB', async () => {
+    const { url } = start();
+    const client = open(url, { origin: PUBLIC_ORIGIN, cookie: SESSION_COOKIE });
+    await client.opened;
+
+    client.socket.send('x'.repeat(INBOUND_MESSAGE_LIMIT_BYTES + 1));
+
+    expect(await client.closed).toBe(1009);
+  });
+
+  it('§11.5: a refused handshake frees its place', async () => {
+    const { url, http } = start({ connectionsPerSession: 1 });
+
+    const response = await fetch(http, {
+      headers: { upgrade: 'websocket', origin: PUBLIC_ORIGIN, cookie: SESSION_COOKIE },
+    });
+    const client = open(url, { origin: PUBLIC_ORIGIN, cookie: SESSION_COOKIE });
+
+    expect(response.status).toBe(426);
+    await client.opened;
+    client.socket.close();
   });
 });

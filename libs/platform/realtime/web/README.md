@@ -3,16 +3,17 @@
 ## Purpose
 
 The app's WebSocket client (spec §11.5, §10.4). It checks every message and every event
-payload with Zod and drops and logs what does not match, so a store never sees it. It
-reconnects with backoff (1, 2, 5, 10, then every 30 s) and resumes after the last `seq`. It
-asks the app to reload after `resync`, reconnects after 60 s without any message, and stays
-closed after close code 4401, which means the session ended.
+payload with Zod and drops and logs what does not match or is over 64 KiB, so a store never
+sees it. It reconnects with backoff (1, 2, 5, 10, then every 30 s), resumes after the last
+`seq` and treats a `seq` that does not follow as a gap. It asks the app to reload after
+`resync`, gives a connection up after 60 s without any message, asks `isSignedIn` after every
+3 failed connects in a row, and stays closed once the session ended.
 
 ## Public API
 
-- `createRealtimeClient({ url, events, onEvent, onResync, onStatus })`: `start()`, `stop()`
+- `createRealtimeClient({ url, events, onEvent, onResync, onStatus, isSignedIn })`: `start()`, `stop()`
 - `realtimeUrl(location, path)`: `wss://host/ws` (or `ws://` on plain HTTP)
-- `RECONNECT_DELAYS_MS`, `SILENCE_LIMIT_MS`
+- `RECONNECT_DELAYS_MS`, `SILENCE_LIMIT_MS`, `SESSION_CHECK_AFTER_FAILURES`
 - Types `RealtimeClient`, `RealtimeClientOptions`, `RealtimeStatus`, `RealtimeSocket`, `RealtimeTimers`, `RealtimeLog`
 
 ## Tests

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'bun:test';
-import { HEARTBEAT_INTERVAL_MS, REALTIME_CLOSE } from '@taube-bot/platform/realtime/contracts';
+import {
+  HEARTBEAT_INTERVAL_MS,
+  MAX_EVENT_MESSAGE_BYTES,
+  REALTIME_CLOSE,
+} from '@taube-bot/platform/realtime/contracts';
 import * as z from 'zod';
-import { createRealtimeClient, RECONNECT_DELAYS_MS } from './realtime-client';
+import {
+  createRealtimeClient,
+  RECONNECT_DELAYS_MS,
+  SESSION_CHECK_AFTER_FAILURES,
+  SILENCE_LIMIT_MS,
+} from './realtime-client';
 import type { RealtimeSocket } from './realtime-client';
 import { createFakeTimers } from './testing/fake-timers';
 
@@ -33,6 +42,7 @@ class FakeSocket implements RealtimeSocket {
 }
 
 function setup() {
+  const session = { signedIn: true, checks: 0 };
   const sockets: FakeSocket[] = [];
   const timers = createFakeTimers();
   const events: unknown[] = [];
@@ -51,6 +61,10 @@ function setup() {
       return socket;
     },
     timers,
+    isSignedIn: () => {
+      session.checks += 1;
+      return Promise.resolve(session.signedIn);
+    },
     log: (message, fields) => logs.push({ message, fields }),
   });
   const latest = () => {
@@ -58,8 +72,20 @@ function setup() {
     if (socket === undefined) throw new Error('no socket yet');
     return socket;
   };
-  return { client, sockets, latest, timers, events, logs, statuses, resyncs: () => resyncs };
+  return {
+    client,
+    sockets,
+    latest,
+    timers,
+    events,
+    logs,
+    statuses,
+    session,
+    resyncs: () => resyncs,
+  };
 }
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const note = (seq: number, title: string) => ({
   kind: 'event',
@@ -116,13 +142,14 @@ describe('realtime client', () => {
     expect(latest().url).toBe(`${URL}?stream=${STREAM}&lastSeq=5`);
   });
 
-  it('§11.5: waits longer after each failed attempt, up to the last delay', () => {
+  it('§11.5: waits longer after each failed attempt, up to the last delay', async () => {
     const { client, sockets, latest, timers } = setup();
     client.start();
 
     for (const delay of [...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1) ?? 0]) {
       const before = sockets.length;
       latest().serverCloses(1006);
+      await settle();
       timers.advance(delay - 1);
       expect(sockets).toHaveLength(before);
       timers.advance(1);
@@ -163,5 +190,90 @@ describe('realtime client', () => {
 
     expect(sockets).toHaveLength(1);
     expect(statuses.at(-1)).toBe('signed-out');
+  });
+
+  it('§11.5: a gap in seq reconnects and resumes after the last event it got', () => {
+    const { client, sockets, latest, timers, events, logs } = setup();
+    client.start();
+    latest().receive({ kind: 'hello', stream: STREAM, seq: 0 });
+    latest().receive(note(1, 'One'));
+
+    latest().receive(note(3, 'Three'));
+    timers.advance(RECONNECT_DELAYS_MS[0] ?? 0);
+
+    expect(events).toEqual([{ seq: 1, type: 'note.added', payload: { title: 'One' } }]);
+    expect(sockets[0]?.closedByClient).toBe(true);
+    expect(latest().url).toBe(`${URL}?stream=${STREAM}&lastSeq=1`);
+    expect(logs).toContainEqual({
+      message: 'realtime events missing',
+      fields: { lastSeq: 1, seq: 3 },
+    });
+  });
+
+  it('§11.5: drops a message larger than the server ever sends without parsing it', () => {
+    const { client, latest, events, logs } = setup();
+    client.start();
+    latest().receive({ kind: 'hello', stream: STREAM, seq: 0 });
+
+    latest().receive(note(1, 'x'.repeat(MAX_EVENT_MESSAGE_BYTES)));
+
+    expect(events).toEqual([]);
+    expect(logs).toEqual([{ message: 'realtime message dropped', fields: {} }]);
+  });
+
+  it('§11.5: stops as signed out when the session is gone after failed connects', async () => {
+    const { client, sockets, latest, timers, statuses, session } = setup();
+    session.signedIn = false;
+    client.start();
+
+    for (let failure = 1; failure <= SESSION_CHECK_AFTER_FAILURES; failure += 1) {
+      latest().serverCloses(1006);
+      await settle();
+      timers.advance(30_000);
+    }
+
+    expect(session.checks).toBe(1);
+    expect(sockets).toHaveLength(SESSION_CHECK_AFTER_FAILURES);
+    expect(statuses.at(-1)).toBe('signed-out');
+  });
+
+  it('§11.5: keeps retrying when the session still exists after failed connects', async () => {
+    const { client, sockets, latest, timers, session } = setup();
+    client.start();
+
+    for (let failure = 1; failure <= SESSION_CHECK_AFTER_FAILURES; failure += 1) {
+      latest().serverCloses(1006);
+      await settle();
+      timers.advance(30_000);
+    }
+
+    expect(session.checks).toBe(1);
+    expect(sockets).toHaveLength(SESSION_CHECK_AFTER_FAILURES + 1);
+  });
+
+  it('§11.5: gives up a connect that never opens', () => {
+    const { client, sockets, timers } = setup();
+    client.start();
+
+    timers.advance(SILENCE_LIMIT_MS + (RECONNECT_DELAYS_MS[0] ?? 0));
+
+    expect(sockets[0]?.closedByClient).toBe(true);
+    expect(sockets).toHaveLength(2);
+  });
+
+  it('§11.5: a stop during the session check stays stopped', async () => {
+    const { client, sockets, latest, timers } = setup();
+    client.start();
+    for (let failure = 1; failure < SESSION_CHECK_AFTER_FAILURES; failure += 1) {
+      latest().serverCloses(1006);
+      timers.advance(30_000);
+    }
+
+    latest().serverCloses(1006);
+    client.stop();
+    await settle();
+    timers.advance(30_000);
+
+    expect(sockets).toHaveLength(SESSION_CHECK_AFTER_FAILURES);
   });
 });

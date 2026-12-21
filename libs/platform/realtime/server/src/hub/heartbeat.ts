@@ -7,38 +7,53 @@ import {
 import type { Clock, Logger, Timer } from '@taube-bot/platform/server-kit';
 import type { RealtimeConnection } from './realtime-hub';
 
+/**
+ * One failed session check is accepted (e.g. a busy database); a second one in a row
+ * closes the connection, so a broken session store never keeps sockets open unchecked.
+ */
+export const MAX_FAILED_SESSION_CHECKS = 2;
+
 export interface HeartbeatOptions {
   readonly clock: Clock;
   readonly logger: Logger;
-  /** The hub's open connections; a connection whose session ended is removed. */
-  readonly connections: Set<RealtimeConnection>;
+  /** The hub's open connections at this moment. */
+  readonly connections: () => readonly RealtimeConnection[];
+  /** Sends through the hub, which drops a client that cannot take the message. */
+  readonly deliver: (connection: RealtimeConnection, text: string) => void;
+  /** Removes the connection from the hub and closes it. */
+  readonly end: (connection: RealtimeConnection, code: number, reason: string) => void;
 }
 
 const HEARTBEAT = JSON.stringify({ kind: 'heartbeat' } satisfies ServerMessage);
 
 /**
- * Spec §11.5: every 30 s each connection gets a heartbeat, so the client notices a dead
- * connection, and its session is checked again, so a sign-out closes it within 30 s.
+ * Spec §11.5: every 30 s each connection's session is checked again, so a sign-out closes
+ * it within 30 s, and a valid one gets a heartbeat, so the client notices a dead connection.
  */
-async function beat(connection: RealtimeConnection, { logger, connections }: HeartbeatOptions) {
-  try {
-    if (await connection.isSignedIn()) {
-      connection.send(HEARTBEAT);
-      return;
-    }
-    connections.delete(connection);
-    connection.close(REALTIME_CLOSE.sessionEnded, REALTIME_ERROR.sessionEnded);
-  } catch (error) {
-    // The session store failed (e.g. the database is busy); keep the connection until the next beat.
-    logger.error('realtime session check failed', { error });
-  }
-}
-
 export function startHeartbeat(options: HeartbeatOptions): { stop(): void } {
+  const { clock, logger, connections, deliver, end } = options;
+  const failures = new WeakMap<RealtimeConnection, number>();
+  const failed = (connection: RealtimeConnection, error: unknown) => {
+    const count = (failures.get(connection) ?? 0) + 1;
+    failures.set(connection, count);
+    logger.error('realtime session check failed', { error, count });
+    if (count < MAX_FAILED_SESSION_CHECKS) return;
+    end(connection, REALTIME_CLOSE.sessionCheckFailed, REALTIME_ERROR.sessionCheckFailed);
+  };
+  const beat = async (connection: RealtimeConnection) => {
+    try {
+      const signedIn = await connection.isSignedIn();
+      failures.delete(connection);
+      if (!signedIn) end(connection, REALTIME_CLOSE.sessionEnded, REALTIME_ERROR.sessionEnded);
+      else deliver(connection, HEARTBEAT);
+    } catch (error) {
+      failed(connection, error);
+    }
+  };
   let timer: Timer | undefined;
   const schedule = () => {
-    timer = options.clock.setTimer(() => {
-      [...options.connections].forEach((connection) => void beat(connection, options));
+    timer = clock.setTimer(() => {
+      connections().forEach((connection) => void beat(connection));
       schedule();
     }, HEARTBEAT_INTERVAL_MS);
   };
