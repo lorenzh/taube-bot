@@ -25,6 +25,16 @@ jobs:
       - run: bunx --bun playwright install --with-deps chromium
 
       - run: bun nx format:check
+      # Spec §10.4: the checked-in migrations match the Drizzle schemas.
+      - name: Schema and migrations match
+        timeout-minutes: 5
+        run: |
+          bun run db:generate
+          if [ -n "$(git status --porcelain -- migrations)" ]; then
+            git status --porcelain -- migrations
+            echo "::error::drizzle-kit generate created a migration. Run 'bun run db:generate' and commit migrations/."
+            exit 1
+          fi
       - run: bun nx run-many -t lint typecheck test build
       - run: bun nx e2e web-e2e
         env:

@@ -23,6 +23,7 @@
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true,
     "paths": {
+      "@taube-bot/platform/db": ["./libs/platform/db/src/index.ts"],
       "@taube-bot/platform/server-kit": ["./libs/platform/server-kit/src/index.ts"],
       "@taube-bot/shared/contracts": ["./libs/shared/contracts/src/index.ts"],
       "@taube-bot/settings/web-data-access": ["./libs/settings/web-data-access/src/index.ts"],

@@ -77,7 +77,9 @@ Every Nx project has exactly three tags, one per dimension. `tools/workspace-rul
 - Logs are structured JSON lines, written with `createLogger` from `@taube-bot/platform/server-kit`. Never log environment variables, tokens, stdin or secret values.
 - Read the environment once at start with `loadConfig`; pass the typed config on, never `process.env`.
 - Code that depends on time takes a `Clock` (`systemClock` in production, `createManualClock` in tests) instead of calling `Date` or `setTimeout`.
+- A domain's tables live in `libs/<domain>/server-data/src/**/*.schema.ts`; `drizzle.config.ts` collects only files with that name. Run `bun run db:generate` after a change.
 - A checked-in migration is never changed; add a new one.
+- No foreign keys between domains: a table refers to a row of another domain only by its branded ID column (for example `agentId` typed as `AgentId`), because a `server-data` library may not import another domain's `server-data`. The domain logic keeps such references valid. Foreign keys inside one domain are fine.
 
 ## UI
 
