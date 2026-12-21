@@ -122,7 +122,7 @@ The vault key and the launcher secret live outside `DATA` and outside the backup
 
 ## Repository map
 
-Every Nx project has a row here with its path, status `exists` and its tags; the architecture test in `tools/workspace-rules` fails otherwise. The tag scheme is explained in [Conventions](conventions.md#structure).
+Every Nx project has a row here with its path, status `exists` and its tags; the architecture test in `tools/workspace-rules` fails otherwise. Status values: `exists` is an Nx project in the repository, `folder` a plain folder in the repository that is no Nx project (the test checks that it exists), `planned` a part of the design that is not built yet. The tag scheme is explained in [Conventions](conventions.md#structure).
 
 | Path                                             | Status  | Tags                                                    | Content                                                                                                   |
 | ------------------------------------------------ | ------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -147,7 +147,7 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `libs/shared/util`                               | exists  | `scope:shared` `type:util` `platform:shared`            | Domain-free helpers: `assertNever`, format functions                                                      |
 | `libs/shared/ui`                                 | planned | `scope:shared` `type:web-ui` `platform:web`             | Base UI components                                                                                        |
 | `libs/shared/i18n`                               | planned | `scope:shared` `type:util` `platform:web`               | Transloco setup                                                                                           |
-| `migrations/`                                    | exists  | –                                                       | Drizzle migrations as SQL, checked in; none yet                                                           |
+| `migrations/`                                    | folder  | –                                                       | Drizzle migrations as SQL, checked in; none yet                                                           |
 | `images/{server,launcher,agent}`                 | planned | –                                                       | Dockerfiles; the agent image is built on the host, never pulled                                           |
 
 Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `search`, `push`, `settings`, `backup`, `logins`, `launcher`. A domain gets only the libraries it needs.

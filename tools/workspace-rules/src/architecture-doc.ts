@@ -53,3 +53,13 @@ export function missingProjects(rows: readonly MapRow[], roots: readonly string[
     .filter(({ status, path }) => status === 'exists' && !roots.includes(path))
     .map(({ path }) => path);
 }
+
+/** Paths of rows with status `folder` (a plain folder, not an Nx project) that do not exist. */
+export function missingFolders(
+  rows: readonly MapRow[],
+  exists: (path: string) => boolean,
+): string[] {
+  return rows
+    .filter(({ status, path }) => status === 'folder' && !exists(path))
+    .map(({ path }) => path);
+}
