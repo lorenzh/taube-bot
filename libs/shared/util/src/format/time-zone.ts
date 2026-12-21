@@ -36,3 +36,14 @@ export function resolveDisplayZone(settings: FormatSettings): TimeZone {
 export function inDisplayZone(value: DateInput, settings: FormatSettings): Date {
   return new TZDate(new Date(value), resolveDisplayZone(settings));
 }
+
+/** The next occurrence of a daily wall-clock time in the specified zone. */
+export function nextDailyTime(now: Date, zone: string, hour: number, minute: number): Date {
+  const next = new TZDate(now, zone);
+  next.setHours(hour, minute, 0, 0);
+  if (next <= now) {
+    next.setDate(next.getDate() + 1);
+    next.setHours(hour, minute, 0, 0);
+  }
+  return new Date(next.getTime());
+}

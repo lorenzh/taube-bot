@@ -1,3 +1,4 @@
+import { backupRoutes } from './backup';
 import { createPush } from '@taube-bot/push/server-domain';
 import { createPushRoutes } from '@taube-bot/push/server-api';
 import { PUSH_PATH } from '@taube-bot/push/contracts';
@@ -143,6 +144,13 @@ export function startServerApp(start: ServerAppStart) {
     publish: realtime.hub.publish.bind(realtime.hub),
   });
   const routes = {
+    '/api/backup': backupRoutes({
+      clock,
+      logger,
+      guard,
+      dataDir,
+      notify: () => push.notify({ kind: 'backupFailed' }),
+    }),
     [PUSH_PATH]: createPushRoutes(push, guard),
     '/api/search': searchRoutes(db, guard),
     [AGENTS_PATH]: agents.routes,
