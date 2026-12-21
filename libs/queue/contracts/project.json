@@ -1,0 +1,16 @@
+{
+  "name": "queue-contracts",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/queue/contracts/src",
+  "tags": ["scope:queue", "type:contracts", "platform:shared"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/queue/contracts" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/queue/contracts/tsconfig.lib.json --noEmit && tsc -p libs/queue/contracts/tsconfig.json --noEmit"
+    }
+  }
+}

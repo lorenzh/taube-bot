@@ -1,4 +1,5 @@
 import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/server-kit';
+import { openQueue } from '@taube-bot/queue/server-domain';
 import type { Hono, MiddlewareHandler } from 'hono';
 import { createAgentApp } from './agent-app';
 import { AGENTS_PATH, startAgents } from './agents';
@@ -25,6 +26,8 @@ if (migration.ok) {
 // Placeholder until authentication exists: the session check replaces it for every domain route.
 const sessionGuard: MiddlewareHandler = (_c, next) => next();
 
+const queue = openQueue({ db, clock: systemClock });
+
 const routes: Record<string, Hono> = migration.ok
   ? {
       [AGENTS_PATH]: startAgents({
@@ -33,6 +36,7 @@ const routes: Record<string, Hono> = migration.ok
         clock: systemClock,
         logger,
         guard: sessionGuard,
+        deletionHooks: [queue.onAgentDeleted],
       }),
     }
   : {};
