@@ -1,0 +1,16 @@
+{
+  "name": "launcher-server-data",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/launcher/server-data/src",
+  "tags": ["scope:launcher", "type:server-data", "platform:server"],
+  "targets": {
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "libs/launcher/server-data" }
+    },
+    "typecheck": {
+      "command": "tsc -p libs/launcher/server-data/tsconfig.lib.json --noEmit && tsc -p libs/launcher/server-data/tsconfig.json --noEmit"
+    }
+  }
+}
