@@ -8,6 +8,12 @@
       </h1>
       @if (signedIn()) {
       <a
+        routerLink="/search"
+        class="hover:bg-accent inline-flex size-11 items-center justify-center rounded-md"
+        [attr.aria-label]="'app.search' | transloco"
+        ><ng-icon name="lucideSearch" aria-hidden="true"
+      /></a>
+      <a
         class="hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 inline-flex size-11 items-center justify-center rounded-md outline-none focus-visible:ring-3"
         routerLink="/settings"
         [attr.aria-label]="'app.settings' | transloco"
