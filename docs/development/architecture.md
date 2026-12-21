@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design setting), `apps/server` (Hono with `GET /api/health`, migrates the database at start), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/settings/web-data-access` (design of this device), `libs/platform/server-kit`, `libs/platform/db` (Drizzle on `bun:sqlite`, migration runner), the agents domain (`libs/agents/*`, `/api/agents`), `migrations/` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
+> **Status:** the repository holds the workspace skeleton: `apps/web` (an app shell with top bar, placeholder routes and the design setting), `apps/server` (Hono with `GET /api/health`, migrates the database at start), `libs/shared/contracts`, `libs/shared/util`, `libs/shared/ui` with the Spartan helm components in `libs/shared/helm`, `libs/settings/web-data-access` (design of this device), `libs/platform/server-kit`, `libs/platform/db` (Drizzle on `bun:sqlite`, migration runner), the agents domain (`libs/agents/*`, `/api/agents`), `apps/launcher` with `libs/launcher/*` and `libs/platform/launcher-contracts` (the launcher API on a fake-tested Docker client), `migrations/` and the import rules in `tools/workspace-rules`. Everything else on this page is the planned design. Sections say which parts exist.
 
 ## Overview
 
@@ -99,6 +99,37 @@ stateDiagram-v2
 - Containers are disposable. The launcher recreates one when the image, the Claude token, the limits or the template change. All data lives on the host.
 - Resources: memory per agent container is a setting (default 3 GB, 1.5 GB up to the budget in 0.5 GB steps). Agent budget = host RAM − 2 GB. Settings only save when `maxRunning` × memory per container fits the budget. When `maxRunning` is reached, the server stops the container that has been idle longest.
 
+## Launcher
+
+Exists: `apps/launcher` with the libraries `libs/launcher/{server-data,server-domain,server-api}` and the API schemas in `libs/platform/launcher-contracts`, which the launcher and the server's launcher client share. The server does not call it yet; the launcher client and the compose files follow. The server imports only `launcher-contracts`; the import rules keep the Docker client in `libs/launcher/server-data` out of it (spec §1.1).
+
+- API on port 9000 in the network `control`. Every request carries `Authorization: Bearer <launcher.secret>`; the launcher reads the secret from `TAUBE_BOT_SECRETS/launcher.secret` at start and compares in constant time. The secret has at least 32 characters, and a request body at most 1 MiB (`413` otherwise).
+- Operations, each a route in `LAUNCHER_ROUTES` of `@taube-bot/platform/launcher-contracts`: `host` (Docker's `MemTotal`, the agent budget, CPUs), `status` (every `agent-*` and `login-*` container), `events` (`create`, `start`, `die`, `oom` as JSON lines), `ensure`, `recreate`, `start`, `stop`, `remove`, `exec` (frames `started`, `output`, `exit` as JSON lines), `input` (more stdin for an exec with a TTY) and `kill`.
+- Request bodies are strict Zod objects: a field such as `image`, `binds`, `ports`, `capabilities` or `privileged` makes the request invalid. Only names `agent-<slug>` and `login-codex|grok|claude` are accepted; the role must fit the name (`taube` only for `agent-taube`).
+- The template is fixed in `libs/launcher/server-domain/src/template`: image `taube-bot/agent:current` (local, never pulled), mounts per role from the table below, tmpfs at `/run/taube-bot`, network `agents`, memory equal to swap, `--init`, not privileged, no added capabilities, `no-new-privileges`, at most 1024 processes, `TZ`, `CLAUDE_CODE_OAUTH_TOKEN` when given and `TAUBE_BOT_AGENT_ID` in agent containers. Login containers run `sleep infinity`; the login command runs through `exec`.
+- Agent budget = host RAM − 2 GiB, where host RAM is Docker's `MemTotal` rounded up to the next whole GiB: an 8 GB host reports about 7.6 GiB, which counts as 8 GiB and gives a budget of 6 GiB, enough for the default 2 × 3 GiB.
+- Limits are clamped: memory of an agent container to the agent budget, of a login container to 1 GiB, CPUs to 4 and the host's count. Less than 0.1 CPU is invalid, because Docker reads `NanoCpus` 0 as no limit. `start` refuses an agent container whose memory and that of the running agent containers exceed the budget; login containers do not count.
+- `ensure` stores a hash of the image ID and the create body as label `taube-bot.config-hash`. It creates a missing container, recreates a stopped one whose hash differs, refuses a running outdated one (`launcher.container-running`) and leaves the rest. `recreate` always replaces.
+- `ensure`, `recreate`, `start`, `stop` and `remove` of one container run one after another; operations on different containers run side by side.
+- Every container the launcher creates carries the label `taube-bot.role`. `ensure`, `start`, `stop`, `remove`, `exec` and `kill` refuse a container whose label is missing or does not fit its name (`launcher.forbidden-container`), so the launcher never touches a container it did not create.
+- `exec` and `kill` reach only `agent-*` and `login-*` containers. Every exec gets `TAUBE_BOT_EXEC_ID=<container>.<uuid>` in its environment; `kill` runs a short script in the same container that signals every process with that ID, children included. The exec ID names the container, so `kill` needs no launcher state. `kill` is best effort: a hostile process in the container can clear its environment and so escape it; stopping the container ends it for sure.
+- Exec output waits in a queue of at most 8 MiB. When the caller does not read it in time, the exec ends with the frame `error` `launcher.exec-output-overflow` and the launcher closes the connection to Docker. After the output ends, the launcher asks Docker for the exit code a few times with a short backoff before it gives up with `error` `launcher.docker-failed`. Docker must answer an exec start within 10 s.
+- The launcher logs method, path and status of requests and the names of containers, never a request body, environment values or stdin.
+
+| Host path (`DATA/…`) | Target           | `taube` | `agent` | `login-codex` | `login-grok` | `login-claude` |
+| -------------------- | ---------------- | ------- | ------- | ------------- | ------------ | -------------- |
+| `workspaces/<id>`    | `/workspace`     | rw      | rw      | –             | –            | –              |
+| `workspaces`         | `/agents`        | ro      | –       | –             | –            | –              |
+| `homes/<id>`         | `/root`          | rw      | rw      | –             | –            | –              |
+| `global`             | `/root/.agents`  | ro      | ro      | –             | –            | –              |
+| `cred/codex`         | `/root/.codex`   | rw      | rw      | rw            | –            | –              |
+| `cred/grok`          | `/root/.grok`    | rw      | rw      | –             | rw           | –              |
+| tmpfs                | `/run/taube-bot` | rw      | rw      | –             | –            | –              |
+
+Bind sources are host paths: `TAUBE_BOT_DATA` of the launcher names `DATA` on the host, and the directories must exist before `ensure`, because Docker does not create bind sources given as mounts. The server creates `workspaces/<id>` and `homes/<id>` with the agent (see [Agent records](#agent-records-exists)); the launcher refuses a missing one with `launcher.mount-missing` (409).
+
+The server can write below `DATA`, so a compromised server could replace `workspaces/<id>` with a symlink to `/` and have Docker mount the host root. Before `ensure`, `recreate` and `start`, the launcher therefore checks every bind source: each path component below `DATA` must be a real directory, not a symlink, and the resolved path must equal `DATA/<expected path>`. Otherwise it refuses with `launcher.mount-rejected` (403) and logs the container and the code. The launcher sees `DATA` read-only at the same path as on the host, so the paths it checks are the paths Docker mounts (the compose file mounts `DATA:DATA:ro`). The check runs right before Docker mounts; a swap in that short window is not covered.
+
 ## Sub-agents
 
 An agent starts sub-agents itself with the Taube CLI in its own container. The server has no dispatch of its own for them. It reads which sub-agents run and shows them in two lists, running and finished, each with a title and the last event. Details open a read-only chat.
@@ -139,9 +170,12 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `apps/web`                                       | exists  | `scope:web` `type:app` `platform:web`                   | Angular PWA; top bar and placeholder routes `/`, `/agents/:id`, `/settings`                               |
 | `apps/web-e2e`                                   | exists  | `scope:web` `type:e2e` `platform:server`                | Playwright E2E, Chrome desktop and Pixel 7; the tests run on Bun                                          |
 | `apps/server`                                    | exists  | `scope:server` `type:app` `platform:server`             | Hono on Bun; `src/app.ts` builds the app API, `src/agent-app.ts` the agent API, `src/main.ts` serves both |
-| `apps/launcher`                                  | planned | `scope:launcher` `type:app` `platform:server`           | Launcher API with the fixed container template                                                            |
+| `apps/launcher`                                  | exists  | `scope:launcher` `type:app` `platform:server`           | Launcher start: config, secret, Docker socket, Bun server on port 9000                                    |
 | `apps/ta`                                        | planned | `scope:ta` `type:app` `platform:server`                 | `ta` CLI and `vault run`, compiled with Bun for Linux on ARM64                                            |
 | `tools/workspace-rules`                          | exists  | `scope:tools` `type:tool` `platform:server`             | Tag scheme and import rules for ESLint, their tests, architecture test                                    |
+| `libs/launcher/server-data`                      | exists  | `scope:launcher` `type:server-data` `platform:server`   | Docker Engine API client over the unix socket, exec hijack, event stream; fake Docker for tests           |
+| `libs/launcher/server-domain`                    | exists  | `scope:launcher` `type:server-domain` `platform:server` | Fixed container template, mounts per role, limits and budget, config hash, launcher operations            |
+| `libs/launcher/server-api`                       | exists  | `scope:launcher` `type:server-api` `platform:server`    | Hono routes of the launcher API with the shared secret                                                    |
 | `libs/<domain>/contracts`                        | planned | `scope:<domain>` `type:contracts` `platform:shared`     | Zod schemas, types and error catalog of a domain (app, server, `ta`)                                      |
 | `libs/<domain>/server-api`                       | planned | `scope:<domain>` `type:server-api` `platform:server`    | Hono routes: validate, call, answer                                                                       |
 | `libs/<domain>/server-domain`                    | planned | `scope:<domain>` `type:server-domain` `platform:server` | Domain logic, without HTTP or SQL; its `index.ts` is the domain's API                                     |
@@ -157,6 +191,7 @@ Every Nx project has a row here with its path, status `exists` and its tags; the
 | `libs/agents/server-data`                        | exists  | `scope:agents` `type:server-data` `platform:server`     | Table `agents` and its repository                                                                         |
 | `libs/platform/server-kit`                       | exists  | `scope:platform` `type:platform` `platform:server`      | Server config from the environment, JSON-line logger, injectable clock, subnet guard for the agent API    |
 | `libs/platform/db`                               | exists  | `scope:platform` `type:platform` `platform:server`      | Drizzle on `bun:sqlite`, migration runner with pre-migration backup                                       |
+| `libs/platform/launcher-contracts`               | exists  | `scope:platform` `type:platform` `platform:shared`      | Launcher API: strict request schemas, frames, events, status, routes, error catalog; launcher and client  |
 | `libs/platform/{taube,launcher-client,realtime}` | planned | `scope:platform` `type:platform` `platform:<side>`      | Taube calls, launcher client, WebSocket                                                                   |
 | `libs/shared/contracts`                          | exists  | `scope:shared` `type:contracts` `platform:shared`       | Branded IDs, result type, errors, input parsing, format settings                                          |
 | `libs/shared/util`                               | exists  | `scope:shared` `type:util` `platform:shared`            | Domain-free helpers: `assertNever`, format functions                                                      |
@@ -176,6 +211,7 @@ Domains: `auth`, `agents`, `chat`, `subagents`, `routines`, `vault`, `audit`, `s
 - Inside a domain, only downwards: `server-api` → `server-domain` → `server-data`; `web-feature` → `web-ui`, `web-data-access`. `web-ui` imports neither a store nor an API client. Every type may use `contracts` and `util`; all but `contracts`, `util` and `web-ui` may use `libs/platform`.
 - Between domains: only through `contracts` or the public `index.ts` of a `server-domain`, and only along this table. `libs/shared` and `libs/platform` are open to every domain. Cycles are forbidden.
 - Apps, E2E and tools (`type:app`, `type:e2e`, `type:tool`) may import every library they wire, within their platform.
+- `libs/launcher/*` holds the Docker client and is private to the launcher: only `apps/launcher` and the launcher libraries import it (`PRIVATE_SCOPES` in `tag-scheme.mjs`). The server and every other app use `libs/platform/launcher-contracts` and the launcher API (spec §1.1).
 
 | Domain      | May depend on       |
 | ----------- | ------------------- |

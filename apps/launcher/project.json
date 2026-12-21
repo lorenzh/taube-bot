@@ -1,0 +1,33 @@
+{
+  "name": "launcher",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/launcher/src",
+  "tags": ["scope:launcher", "type:app", "platform:server"],
+  "targets": {
+    "serve": {
+      "continuous": true,
+      "command": "bun --watch apps/launcher/src/main.ts"
+    },
+    "start": {
+      "continuous": true,
+      "command": "bun apps/launcher/src/main.ts"
+    },
+    "build": {
+      "command": "bun build apps/launcher/src/main.ts --compile --outfile dist/apps/launcher/launcher",
+      "outputs": ["{workspaceRoot}/dist/apps/launcher"],
+      "configurations": {
+        "linux-arm64": {
+          "command": "bun build apps/launcher/src/main.ts --compile --target=bun-linux-arm64 --outfile dist/apps/launcher/launcher-linux-arm64"
+        }
+      }
+    },
+    "test": {
+      "command": "bun test",
+      "options": { "cwd": "apps/launcher" }
+    },
+    "typecheck": {
+      "command": "tsc -p apps/launcher/tsconfig.app.json --noEmit"
+    }
+  }
+}
