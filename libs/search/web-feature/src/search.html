@@ -5,7 +5,7 @@
   </button>
   <ta-search-history [value]="chat" />
   } @else {
-  <h2 class="text-[22px] font-semibold tracking-tight">{{'search.title'|transloco}}</h2>
+  <h2 class="text-xl font-semibold tracking-tight">{{'search.title'|transloco}}</h2>
   <form role="search" class="flex gap-2" (submit)="$event.preventDefault();find()">
     <input
       #field
