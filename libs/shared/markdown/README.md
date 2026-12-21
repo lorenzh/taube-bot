@@ -6,7 +6,7 @@ Shows untrusted agent text as Markdown (spec §10.4). A Web Worker renders it wi
 
 ## Public API
 
-- `MarkdownView` (`<ta-markdown [text]>`): the plain text first, the rendered Markdown once ready; a text over `MARKDOWN_MAX_CHARS` (256 KiB), a failed render or a render over 10 s stays plain text. Links open in a new tab with `rel="noopener noreferrer"`. No syntax highlighting.
+- `MarkdownView` (`<ta-markdown [text]>`): the plain text first, the rendered Markdown once ready; a text over `MARKDOWN_MAX_CHARS` (256 KiB), a failed render or a render over 10 s stays plain text. Links open in a new tab with `rel="noopener noreferrer"`. The worker highlights tagged Bash, JavaScript, JSON, Python and TypeScript blocks with highlight.js. Unknown languages, blocks over 8,192 characters and highlighted output over 32,768 characters use escaped text. DOMPurify preserves six token classes only on spans inside code.
 - `MARKDOWN_WORKER_FACTORY`, `WorkerPort`: the worker behind an injection token, so a test renders in the same thread.
 
 The messages between page and worker (`MarkdownRequest`, `MarkdownResponse`, the limits) and the policy names are in `@taube-bot/shared/contracts`.

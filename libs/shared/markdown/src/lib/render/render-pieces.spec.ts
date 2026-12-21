@@ -5,7 +5,7 @@ import { renderPieces } from './render-pieces';
 const html = (markdown: string) => renderPieces(markdown).join('');
 
 describe('renderPieces', () => {
-  it('§10.4: renders headings, lists, a table, a quote and code without highlighting', () => {
+  it('§10.4: renders headings, lists, a table, a quote and highlighted code', () => {
     const out = html(
       [
         '# Titel',
@@ -29,7 +29,23 @@ describe('renderPieces', () => {
     expect(out).toContain('<li>eins</li>');
     expect(out).toContain('<table>');
     expect(out).toContain('<blockquote>');
-    expect(out).toContain('<pre><code class="language-ts">const x = 1;\n</code></pre>');
+    expect(out).toContain('<span class="hljs-keyword">const</span>');
+  });
+
+  it.each(['unknown', '', 'constructor', 'ts"><img src=x>'])(
+    '§10.4: shows %s code as escaped text',
+    (language) => {
+      const out = html(['~~~' + language, '<img src=x>', '~~~'].join('\n'));
+      expect(out).toBe('<pre><code>&lt;img src=x&gt;\n</code></pre>\n');
+    },
+  );
+
+  it('§10.4: keeps large blocks plain and limits markup expansion', () => {
+    for (const code of ['const x = 1;'.repeat(800), '1,'.repeat(4000)]) {
+      expect(html(['~~~ts', code, '~~~'].join('\n'))).toBe(
+        '<pre><code>' + code + '\n</code></pre>\n',
+      );
+    }
   });
 
   it('§10.4: shows raw HTML as text, in a block and inline', () => {

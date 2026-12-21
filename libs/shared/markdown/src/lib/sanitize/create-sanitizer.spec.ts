@@ -10,6 +10,16 @@ describe('createSanitizer', () => {
     expect(sanitize(html)).toBe(html);
   });
 
+  it('§10.4: preserves only recognized token classes inside code', () => {
+    const token = '<span class="hljs-keyword">const</span>';
+    expect(sanitize('<pre><code>' + token + '</code></pre>')).toContain(token);
+    expect(sanitize(token)).not.toContain('class');
+    expect(sanitize('<code><span class="hljs-keyword fixed">x</span></code>')).not.toContain(
+      'class',
+    );
+    expect(sanitize('<code><span class="fixed">x</span></code>')).not.toContain('class');
+  });
+
   it.each([
     ['a script element', '<p>a</p><script>window.pwned = 1</script>', '<p>a</p>'],
     ['an event handler', '<p onclick="window.pwned = 1">a</p>', '<p>a</p>'],

@@ -93,3 +93,17 @@
   background: var(--muted);
   font-weight: 600;
 }
+.ta-markdown-body pre code :is(.hljs-keyword, .hljs-attr) {
+  color: light-dark(#6b21a8, #d8b4fe);
+  font-weight: 600;
+}
+.ta-markdown-body pre code :is(.hljs-number, .hljs-literal) {
+  color: light-dark(#1e40af, #93c5fd);
+}
+.ta-markdown-body pre code .hljs-string {
+  color: light-dark(#166534, #86efac);
+}
+.ta-markdown-body pre code .hljs-comment {
+  color: var(--muted-foreground);
+  font-style: italic;
+}

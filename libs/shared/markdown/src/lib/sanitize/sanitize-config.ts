@@ -10,6 +10,7 @@ const ALLOWED_TAGS = [
   'em',
   'del',
   'code',
+  'span',
   'pre',
   'blockquote',
   'ul',
@@ -29,8 +30,8 @@ const ALLOWED_TAGS = [
   'td',
 ];
 
-/** `start` numbers a list, `align` a table column; no `class`, `style`, `id` or event handler. */
-const ALLOWED_ATTR = ['href', 'title', 'start', 'align'];
+/** `start` numbers a list, `align` a table column; the sanitizer limits classes to code tokens. */
+const ALLOWED_ATTR = ['href', 'title', 'start', 'align', 'class'];
 
 /** Only these schemes survive in `href`, whatever the tag. */
 const ALLOWED_URI = /^(?:https?:|mailto:)/i;

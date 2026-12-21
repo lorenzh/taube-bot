@@ -67,7 +67,7 @@ test('§10.4: an answer is shown as Markdown', async ({ page }) => {
     'chat.message',
     answerEvent(
       agent.id,
-      '## Plan\n\n- eins\n- **zwei**\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n`code`',
+      '## Plan\n\n- eins\n- **zwei**\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n`code`\n\n~~~ts\nconst x = "<img src=x>";\n~~~',
     ),
   );
 
@@ -76,7 +76,10 @@ test('§10.4: an answer is shown as Markdown', async ({ page }) => {
   await expect(answer.locator('li')).toHaveText(['eins', 'zwei']);
   await expect(answer.locator('li strong')).toHaveText('zwei');
   await expect(answer.locator('td')).toHaveText(['1', '2']);
-  await expect(answer.locator('code')).toHaveText('code');
+  await expect(answer.locator('p code')).toHaveText('code');
+  await expect(answer.locator('pre code .hljs-keyword')).toHaveText('const');
+  await expect(answer.locator('pre code')).toHaveText('const x = "<img src=x>";');
+  await expect(answer.locator('img')).toHaveCount(0);
 });
 
 test('§10.4: a hostile answer shows as inert text and nothing runs', async ({ page }) => {

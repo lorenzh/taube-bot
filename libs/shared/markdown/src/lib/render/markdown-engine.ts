@@ -1,3 +1,4 @@
+import { code } from './highlight-code';
 import { Marked, type Tokens } from 'marked';
 import { escapeHtml } from './html-escape';
 import { isSafeLink } from './link-policy';
@@ -9,6 +10,7 @@ export function createMarkdownEngine(): Marked {
     gfm: true,
     renderer: {
       ...safeRenderer,
+      code,
       link(
         this: { parser: { parseInline(tokens: Tokens.Generic[]): string } },
         token: Tokens.Link,
