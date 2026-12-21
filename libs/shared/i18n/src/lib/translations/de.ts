@@ -112,6 +112,15 @@ export const de = {
       'daily-limit': 'Dieser Agent hat in 24 Stunden 10 Vault-Einträge angelegt.',
       'not-requested': 'Nur eine offene Anfrage kann abgelehnt werden.',
       'agent-not-found': 'Diesen Agent gibt es nicht.',
+      'program-not-allowed':
+        'Dieses Programm steht nicht auf der Programmliste des Vault-Eintrags.',
+      'command-blocked': 'Dieser Befehl könnte den geheimen Wert zeigen und ist gesperrt.',
+      'host-not-allowed': 'Der Befehl nennt einen anderen Host als den des Vault-Eintrags.',
+      'command-too-long': 'Der Befehl ist zu lang für das Audit.',
+      'run-limit': 'Dieser Agent führt schon 4 Befehle mit Vault-Werten aus.',
+      'run-unavailable': 'Der Container des Agenten läuft nicht.',
+      'run-failed': 'Der Befehl konnte nicht zu Ende ausgeführt werden.',
+      'run-timeout': 'Der Befehl hat sein Zeitlimit erreicht und wurde gestoppt.',
     },
     runtime: {
       'memory-over-budget': 'Der Speicher der Container übersteigt das Budget der Agents.',

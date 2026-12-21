@@ -1,9 +1,12 @@
 import { createAgentApiRoutes } from '@taube-bot/agent-api/server-api';
 import { createAgentApiService } from '@taube-bot/agent-api/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
+import type { AuditLog } from '@taube-bot/audit/server-domain';
 import type { ChatService } from '@taube-bot/chat/server-domain';
+import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { QueueService } from '@taube-bot/queue/server-domain';
+import { createVaultRunner, type VaultRunner } from '@taube-bot/vault/server-domain';
 import type { Hono } from 'hono';
 import type { ServerRuntime } from './runtime';
 import type { TurnEnds } from './turn-ends';
@@ -13,11 +16,38 @@ export interface AgentApiStart {
   readonly agents: AgentsService;
   readonly chat: Pick<ChatService, 'page'>;
   readonly queue: Pick<QueueService, 'listSent'>;
-  readonly runtime: Pick<ServerRuntime, 'verifyToken' | 'status'>;
+  readonly runtime: Pick<ServerRuntime, 'verifyToken' | 'status' | 'dispatch'>;
   readonly vault: Pick<StartedVault, 'service' | 'queries'>;
+  readonly audit: AuditLog;
+  /** `undefined` without the launcher secret: `vault run` answers `vault.run-unavailable`. */
+  readonly launcher: LauncherClient | undefined;
   readonly turns: Pick<TurnEnds, 'onEnded'>;
   readonly clock: Clock;
   readonly logger: Logger;
+}
+
+/**
+ * `vault run` (spec §5.3) on the launcher's `exec`; the container control counts the runs,
+ * so no idle stop cuts one off (spec §2.1). Without `vault.key` there is none.
+ */
+function startVaultRunner({
+  vault,
+  audit,
+  launcher,
+  runtime,
+  clock,
+  logger,
+}: AgentApiStart): VaultRunner | undefined {
+  if (vault.service === undefined) return undefined;
+  return createVaultRunner({
+    vault: vault.service,
+    audit,
+    launcher,
+    clock,
+    logger,
+    onRunStarted: (agentId) => runtime.dispatch(agentId, { type: 'vaultRunStarted' }),
+    onRunEnded: (agentId) => runtime.dispatch(agentId, { type: 'vaultRunEnded' }),
+  });
 }
 
 /**
@@ -26,16 +56,8 @@ export interface AgentApiStart {
  * bundled vault calls to the audit. The returned routes mount at `AGENT_API_BASE_PATH` on the
  * agent port.
  */
-export function startAgentApi({
-  agents,
-  chat,
-  queue,
-  runtime,
-  vault,
-  turns,
-  clock,
-  logger,
-}: AgentApiStart): Hono {
+export function startAgentApi(start: AgentApiStart): Hono {
+  const { agents, chat, queue, runtime, vault, turns, clock, logger } = start;
   const service = createAgentApiService({
     verifyToken: runtime.verifyToken,
     agents,
@@ -43,6 +65,7 @@ export function startAgentApi({
     queue,
     statusOf: runtime.status,
     vault: vault.service?.agent,
+    vaultRunner: startVaultRunner(start),
     queries: vault.queries,
     // The push domain does not exist yet: a notification is logged, without its text.
     notify: ({ agentId, text }) =>

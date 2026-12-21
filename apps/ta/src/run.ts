@@ -1,6 +1,6 @@
 import { AGENT_API_ERROR } from '@taube-bot/agent-api/contracts';
 import { createApiClient } from './api-client';
-import type { Command } from './command';
+import type { Command, OutcomeCommand } from './command';
 import { COMMANDS } from './commands';
 import { commandHelp, groupHelp, overviewHelp } from './help';
 import type { Io } from './io';
@@ -15,10 +15,15 @@ type Resolved =
   | { readonly kind: 'command'; readonly command: Command; readonly rest: readonly string[] }
   | { readonly kind: 'unknown'; readonly message: string };
 
-/** The command a command line names: the longest path that is a prefix of its words. */
+/**
+ * The command a command line names: the longest path that is a prefix of its words. Words
+ * after `--` belong to the program of `vault run`, so a `--help` there is the program's.
+ */
 function resolve(args: readonly string[]): Resolved {
-  const wantsHelp = args.some((word) => HELP_FLAGS.includes(word));
-  const words = args.filter((word) => !HELP_FLAGS.includes(word));
+  const end = args.includes('--') ? args.indexOf('--') : args.length;
+  const own = args.slice(0, end);
+  const wantsHelp = own.some((word) => HELP_FLAGS.includes(word));
+  const words = [...own.filter((word) => !HELP_FLAGS.includes(word)), ...args.slice(end)];
   const command = COMMANDS.find(({ path }) => path.every((part, index) => words[index] === part));
   if (command !== undefined) {
     const rest = words.slice(command.path.length);
@@ -34,7 +39,7 @@ function resolve(args: readonly string[]): Resolved {
   return { kind: 'unknown', message: `unknown command "${words.join(' ')}"; run ta --help` };
 }
 
-async function execute(command: Command, rest: readonly string[], io: Io): Promise<Outcome> {
+async function execute(command: OutcomeCommand, rest: readonly string[], io: Io): Promise<Outcome> {
   const args = parseArguments(rest, command.spec);
   if (!args.ok) return args;
   return command.run(args.value, createApiClient(io));
@@ -59,5 +64,7 @@ export async function run(args: readonly string[], io: Io): Promise<number> {
     return EXIT.ok;
   }
   if (resolved.kind === 'unknown') return report(usageError(resolved.message), io);
-  return report(await execute(resolved.command, resolved.rest, io), io);
+  const { command, rest } = resolved;
+  if (command.kind === 'stream') return command.stream(rest, io);
+  return report(await execute(command, rest, io), io);
 }

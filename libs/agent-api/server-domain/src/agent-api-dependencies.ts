@@ -5,7 +5,7 @@ import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { QueueService } from '@taube-bot/queue/server-domain';
 import type { ContainerStatus } from '@taube-bot/runtime/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
-import type { VaultAgentCommands } from '@taube-bot/vault/server-domain';
+import type { VaultAgentCommands, VaultRunner } from '@taube-bot/vault/server-domain';
 
 /** What a push for `ta notify` needs (spec §11.6: the agent's name and the text). */
 export interface AgentNotification {
@@ -24,6 +24,8 @@ export interface AgentApiDependencies {
   statusOf(agentId: AgentId): ContainerStatus;
   /** `undefined` while `vault.key` is missing: every `ta vault` call answers `vault.key-missing`. */
   readonly vault: VaultAgentCommands | undefined;
+  /** `vault run` (spec §5.3); `undefined` while `vault.key` is missing. */
+  readonly vaultRunner: VaultRunner | undefined;
   /** The vault audit's per-turn bundles; written at the end of a turn. */
   readonly queries: Pick<QueryBundler, 'flush'>;
   /** Sends the push; there is none until the push domain exists. */

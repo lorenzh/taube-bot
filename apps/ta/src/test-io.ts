@@ -11,6 +11,7 @@ export interface SeenRequest {
   readonly headers: Headers;
   readonly body: unknown;
   readonly redirect: RequestInit['redirect'];
+  readonly signal: AbortSignal | undefined;
 }
 
 export type Answer = (request: SeenRequest) => Response | Promise<Response>;
@@ -19,6 +20,10 @@ export interface TestIo {
   readonly io: Io;
   readonly requests: SeenRequest[];
   readonly printed: string[];
+  /** What a started program wrote, per stream. */
+  readonly written: { stdout: string; stderr: string };
+  /** Sends SIGINT to the fake process. */
+  interrupt(): void;
 }
 
 export const json = (value: unknown, status = 200): Response =>
@@ -31,11 +36,19 @@ export function createTestIo(
 ): TestIo {
   const requests: SeenRequest[] = [];
   const printed: string[] = [];
+  const written = { stdout: '', stderr: '' };
+  const listeners = new Set<() => void>();
   const known = files ?? { [AGENT_API_CLIENT.tokenFile]: `${TOKEN}\n` };
   const io: Io = {
     env: { [AGENT_API_CLIENT.addressEnv]: ADDRESS, ...env },
     readFile: async (path, maxBytes) => known[path]?.slice(0, maxBytes),
     print: (text) => void printed.push(text),
+    write: (stream, text) => void (written[stream] += text),
+    cwd: () => '/workspace',
+    onInterrupt: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     async fetch(url, init) {
       const body = typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
       const request = {
@@ -44,10 +57,14 @@ export function createTestIo(
         headers: new Headers(init.headers),
         body,
         redirect: init.redirect,
+        signal: init.signal ?? undefined,
       };
       requests.push(request);
       return answer(request);
     },
   };
-  return { io, requests, printed };
+  const interrupt = () => {
+    for (const listener of listeners) listener();
+  };
+  return { io, requests, printed, written, interrupt };
 }
