@@ -6,6 +6,8 @@ The container state machine of spec §2.1 as pure logic, the supervisor that kee
 
 ## Public API
 
+- The optional `checkBackend` port checks the target before setup and returns the cause of a failed start. A fresh or replaced container triggers another check.
+
 - `transition(status, event)`: the next status and the effects to carry out, in order; it reads no clock. An event that does not apply in a state changes nothing.
 - `createContainerSupervisor(deps)`, `ContainerSupervisor`: `dispatch`, `status`, `lastActivityAt`, `reevaluate`, `restore` (with a `StoredAgent`), `forget`. It runs the idle and retry timers on an injected `Clock` and hands out the `maxRunning` slots.
 - `chooseEviction(candidates)`: the agent idle longest among those without activity, to free a slot.

@@ -1,4 +1,5 @@
 import type { Proposals } from '@taube-bot/agents/server-domain';
+import type { StartedLogins } from './logins';
 import { observers } from './subagents';
 import type { PushNotify } from '@taube-bot/push/server-domain';
 import { agentNotifications } from './push';
@@ -20,6 +21,7 @@ export const CHAT_PATH = CHAT_API_PATH;
 
 export interface ChatStart {
   readonly proposalReport?: Proposals['report'];
+  readonly logins: StartedLogins;
   readonly notify: PushNotify;
   readonly db: Database;
   readonly dataDir: string;
@@ -91,21 +93,12 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
 }
 
 function chatService(
-  {
-    db,
-    queue,
-    clock,
-    logger,
-    settings,
-    publish,
-    agents,
-    launcher,
-    proposalReport,
-    notify,
-  }: ChatStart,
+  start: ChatStart,
   late: { runtime?: ServerRuntime; subs?: Subagents },
   taube: ReturnType<typeof createTaubeClient>,
 ) {
+  const { db, queue, clock, logger, publish, settings } = start;
+  const { agents, launcher, proposalReport, logins, notify } = start;
   return openChat({
     db,
     queue,
@@ -114,7 +107,6 @@ function chatService(
     publish,
     taube,
     proposalReport: (agent) => proposalReport?.(agent),
-    onAnswer: agentNotifications(agents, notify),
     subagentHeader: (agent, since) => late.subs?.header(agent, since),
     runtime: {
       status: (agentId) => late.runtime?.status(agentId) ?? { state: 'stopped' },
@@ -126,7 +118,12 @@ function chatService(
       return agent.ok ? agent.value : undefined;
     },
     idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, settings.current().idleMinutes),
-    grokSessionMode: () => undefined,
+    grokSessionMode: logins.service.grokMode,
+    modeMissing: logins.service.modeMissing,
+    onAnswer(id, kind) {
+      logins.answer(id, kind === 'routineFinished' ? 'finished' : kind);
+      if (kind === 'finished') agentNotifications(agents, notify)(id, kind);
+    },
     containersAvailable: () => launcher !== undefined,
   });
 }
@@ -144,6 +141,7 @@ function control(
     onStatusChange: (agentId, status) => {
       service.onContainerStatus(agentId, status);
       monitor.status(agentId, status);
+      rest.logins.status(agentId, status);
     },
     onEffect: (agentId, effect) => {
       if (effect.type === 'runNextTurn' || effect.type === 'abortRunningTurn') {

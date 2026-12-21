@@ -1,0 +1,38 @@
+@let challenge = session();
+<div class="space-y-3">
+  <p role="status" class="text-sm">{{ 'logins.waiting' | transloco }}</p>
+  @if(challenge.url;as url){
+  <a class="flex items-center min-h-11 underline" [href]="url" target="_blank" [attr.rel]="linkRel"
+    >{{ 'logins.open' | transloco }} ↗</a
+  >
+  } @if(challenge.code;as code){
+  <code class="block text-lg select-all">{{code}}</code>
+  }
+  <pre class="whitespace-pre-wrap text-xs">{{challenge.output}}</pre>
+  @if(challenge.acceptsCode){
+  <label class="block text-sm"
+    >{{ 'logins.code' | transloco }}
+    <input
+      #input
+      type="password"
+      autocomplete="off"
+      class="block w-full min-h-11 px-3 text-base rounded-lg border"
+    />
+  </label>
+  <button hlmBtn type="button" class="h-11" [disabled]="locked()" (click)="paste(input)">
+    {{ 'logins.send' | transloco }}
+  </button>
+  @if(invalid()){
+  <p role="alert">{{ 'logins.invalid' | transloco }}</p>
+  } }
+  <button
+    hlmBtn
+    type="button"
+    class="h-11"
+    variant="outline"
+    [disabled]="locked()"
+    (click)="cancel()"
+  >
+    {{ 'logins.cancel' | transloco }}
+  </button>
+</div>

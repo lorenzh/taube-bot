@@ -17,6 +17,8 @@ import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger, ServerConfig } from '@taube-bot/platform/server-kit';
 import { openQueue } from '@taube-bot/queue/server-domain';
 import { AgentId } from '@taube-bot/shared/contracts';
+
+import { startLogins } from './logins';
 import { startAgentApi } from './agent-api';
 import { AGENTS_PATH, startAgents } from './agents';
 import { startAudit } from './audit';
@@ -66,6 +68,7 @@ export interface ServerAppStart {
 
 type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'> &
   Pick<ChatStart, 'settings' | 'guard' | 'publish' | 'notify'> & {
+    readonly secretsDir: string;
     readonly dataDir: string;
     readonly vault: StartedVault;
     readonly audit: AuditLog;
@@ -86,22 +89,28 @@ function startAgentsAndChat(start: AgentsAndChatStart) {
   const late: { runtime?: ServerRuntime } = {};
   const isTurnRunning = (id: AgentId) => late.runtime?.isTurnRunning(id) ?? false;
   const agents = startAgents({ db, dataDir, clock, logger, guard, isTurnRunning });
-  const { proposals, routes: proposalRoutes } = startProposals({
-    db,
-    clock,
-    audit,
-    guard,
+  const context = { db, clock, logger, guard, notify: rest.notify };
+  const logins = startLogins({
+    ...context,
+    dataDir,
+    secretsDir: rest.secretsDir,
     agents: agents.service,
-    notify: rest.notify,
+    runtime: () => late.runtime,
+    ...(launcher ? { launcher } : {}),
+  });
+  const { proposals, routes: proposalRoutes } = startProposals({
+    ...context,
+    audit,
+    agents: agents.service,
     notice: (line) => chat.service.systemLine(AgentId.parse(TAUBE_AGENT_ID), line),
   });
-  const chatOptions = { ...rest, queue, launcher, agents: agents.service };
+  const chatOptions = { ...rest, queue, launcher, agents: agents.service, logins };
   const chat = startChat({ ...chatOptions, proposalReport: proposals.report });
   late.runtime = chat.runtime;
   const hooks = { chat: chat.service, runtime: chat.runtime, queue, vault };
   for (const hook of agentDeletionHooks(hooks)) agents.service.onDelete(hook);
   const { agentApi, routines } = startCommands(start, agents, chat, proposals.submit);
-  return { agents, chat, agentApi, proposalRoutes, routines };
+  return { agents, chat, agentApi, logins, proposalRoutes, routines };
 }
 
 function startCommands(
@@ -173,10 +182,10 @@ function startServices({ db, config, clock, logger, launcher }: ServerAppStart) 
  */
 export function startServerApp(start: ServerAppStart) {
   const { db, config, clock, logger, launcher } = start;
-  const { dataDir, publicOrigin, edgeSubnet, webDir } = config;
+  const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
   const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
-  const shared = { db, dataDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi, proposalRoutes, routines } = startAgentsAndChat({
+  const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
+  const { agents, chat, agentApi, logins, proposalRoutes, routines } = startAgentsAndChat({
     ...shared,
     notify: push.notify,
     settings: settings.service,
@@ -184,6 +193,7 @@ export function startServerApp(start: ServerAppStart) {
   });
   const routes = {
     '/api/proposals': proposalRoutes,
+    '/api/logins': logins.routes,
     '/api/backup': backupRoutes({
       clock,
       logger,

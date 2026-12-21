@@ -75,7 +75,7 @@ export const en: Messages<typeof de> = {
       'dispatch-failed': 'The message could not be handed to the agent.',
       'run-failed': 'The agent could not finish this answer.',
       'run-lost': 'The end of this answer could not be read.',
-      'session-mode-missing': 'Choose a session mode for Grok in the settings first.',
+      'session-mode-missing': 'Check the session mode under Settings → Backend logins.',
       'answer-too-large': 'The answer is too long to store.',
       'continue-failed':
         'Continuing the conversation failed, so a new session started with the last messages.',

@@ -5,6 +5,7 @@ import type { de } from './de';
 // language fails the type check.
 export const en: Messages<typeof de> = {
   heading: 'Settings',
+  logins: 'Backend logins',
   routines: 'Routines',
   backup: {
     title: 'Backup',

@@ -21,6 +21,7 @@ const STEPS: readonly StartStep[] = [
   waitForInit,
   writeToken,
   configureTaube,
+  async ({ deps }, ctx) => deps.checkBackend?.(ctx.agentId, !!ctx.changed, ctx.signal),
   runSetup,
 ];
 

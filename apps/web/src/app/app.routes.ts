@@ -13,6 +13,7 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('@taube-bot/search/web-feature').then((m) => m.SearchPage),
       },
       { path: 'settings', loadChildren: () => import('./settings.routes') },
+      { path: 'logins', loadChildren: () => import('./logins.routes') },
       { path: 'routines', loadChildren: () => import('./routines.routes') },
       { path: 'vault', loadChildren: () => import('./vault.routes') },
       { path: 'audit', loadChildren: () => import('./vault.routes').then((m) => m.auditRoutes) },

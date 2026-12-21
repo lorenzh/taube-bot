@@ -67,7 +67,7 @@ export const de = {
     'setup-global': 'Das globale Setup ist fehlgeschlagen.',
     'setup-agent': 'Das Setup des Agents ist fehlgeschlagen.',
     'login-missing': 'Der Login des Backends fehlt.',
-    'session-mode-missing': 'Der Sitzungsmodus für Grok fehlt.',
+    'session-mode-missing': 'Dem Backend fehlt der erforderliche Sitzungsmodus.',
   },
   start: {
     title: 'Container startet',
