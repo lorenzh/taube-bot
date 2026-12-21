@@ -150,6 +150,34 @@ Good to know:
 - The server runs as user 10001 with the file capabilities `DAC_OVERRIDE`, `DAC_READ_SEARCH` and `FOWNER`, because agents are root in their containers and leave files only root may read. It mounts all of `DATA` read-write, with `cred` read-only.
 - Agent containers can reach the server's app port 8080 and each other on the network `agents`; the app still requires a login.
 
+## Health and outages
+
+Inspect both services with `docker compose ps`. Docker probes every 30 seconds with a
+five-second timeout and marks a service unhealthy after three consecutive failures
+outside its startup grace period. A failing launcher does not take down the server's
+health endpoint. An unhealthy status alone does not restart a container.
+
+With a valid launcher secret and a migrated database, the server also checks
+`GET /host` on the launcher over the internal network. It starts after 30 seconds,
+bounds each request to 30 seconds and waits 30 seconds after each result before
+checking again. The first failure logs `launcher health check failed` with an error
+code and triggers one push to devices subscribed to errors. A successful response
+logs `launcher recovered` and arms the next alert. Restarting the server resets
+this state. Push delivery is best effort.
+
+- **Launcher alert:** Check the launcher container, its connection to Docker and
+  the shared secret mount on both services. Keep the Docker socket exclusive to
+  the launcher. Inspect logs locally and keep credentials and setup tokens private.
+- **No alert:** Check the device's notification permission and error subscription.
+  A missing or unreadable launcher secret prevents the monitor from starting;
+  check the server startup logs. A stopped server cannot send alerts. Monitor
+  `GET /api/health` independently from outside the stack.
+- **Isolated smoke test:** In a disposable deployment with synthetic data,
+  stop the launcher with `docker compose stop launcher`. Verify one failure log,
+  a healthy server and no repeat alerts across multiple probes. Run
+  `docker compose start launcher`, wait for the recovery log, then confirm
+  that both services are healthy again. Avoid this test during active work.
+
 ## Checklist
 
 Everything here is manual on the host; the repository cannot run Docker.
