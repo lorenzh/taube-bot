@@ -73,6 +73,7 @@ export type ChatMessage = z.infer<typeof ChatMessage>;
 
 /** Body of `POST /api/chat/:agentId/messages`. */
 export const SendMessageInput = z.strictObject({
+  replyTo: RequestId.optional(),
   content: z.string().refine((text) => text.trim() !== '', 'must not be blank'),
   /** After a pause "Fortsetzen" is preselected (spec §9.4). */
   mode: SendMode.default('continue'),

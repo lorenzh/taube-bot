@@ -1,0 +1,53 @@
+@let item = row();
+<div class="flex flex-wrap justify-between items-center gap-2">
+  <h3 class="font-semibold">{{ item.name }}</h3>
+  <span class="bg-muted px-2 py-1 text-xs rounded-full"
+    >{{ (item.enabled ? 'routines.active' : 'routines.paused') | transloco }}</span
+  >
+</div>
+<code class="text-sm">{{ item.schedule }}</code>
+<div class="text-sm text-muted-foreground">
+  <p>{{ 'routines.next' | transloco }} · {{ next() }}</p>
+  <p>
+    {{ 'routines.last' | transloco }} · {{ last() }} {{ item.lastStatus ? (status() | transloco) :
+    '' }}
+  </p>
+</div>
+<div class="flex flex-wrap gap-2">
+  <button hlmBtn class="h-11" type="button" variant="outline" (click)="toggle()">
+    {{ (item.enabled ? 'routines.pause' : 'routines.resume') | transloco }}
+  </button>
+  <button hlmBtn class="h-11" type="button" variant="outline" (click)="edit.emit()">
+    {{ 'routines.edit' | transloco }}
+  </button>
+  <button hlmBtn class="h-11" type="button" variant="ghost" (click)="openHistory()">
+    {{ 'routines.history' | transloco }}
+  </button>
+  <button
+    hlmBtn
+    class="h-11 text-destructive"
+    type="button"
+    variant="ghost"
+    (click)="deleting.set(true)"
+  >
+    {{ 'routines.remove' | transloco }}
+  </button>
+</div>
+@if (deleting()) {
+<p>{{ 'routines.confirm' | transloco }}</p>
+<button hlmBtn variant="destructive" class="h-11" type="button" (click)="remove()">
+  {{ 'routines.delete' | transloco }}
+</button>
+<button hlmBtn class="h-11" type="button" variant="ghost" (click)="deleting.set(false)">
+  {{ 'routines.cancel' | transloco }}
+</button>
+} @if (showHistory()) {
+<h4 class="text-sm font-semibold">{{ 'routines.historyHint' | transloco }}</h4>
+@for (event of history(); track $index) {
+<div class="border-t py-2 text-sm">
+  <p>{{ event.at }} · {{ event.status | transloco }}</p>
+  <p class="whitespace-pre-wrap">{{ event.result }}</p>
+</div>
+} @empty {
+<p>{{ 'routines.noRuns' | transloco }}</p>
+} }

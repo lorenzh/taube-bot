@@ -2,6 +2,7 @@
 // read `settings.heading`. Error texts live in the root translations.
 export const de = {
   heading: 'Einstellungen',
+  routines: 'Routinen',
   backup: {
     title: 'Datensicherung',
     pending: 'Seit Serverstart noch keine Sicherung',

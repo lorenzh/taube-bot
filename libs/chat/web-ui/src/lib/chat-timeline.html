@@ -15,6 +15,7 @@
   [item]="item"
   [canRetry]="item.kind === 'message' && item.message.id === retryId()"
   (retry)="retry.emit()"
+  (reply)="reply.emit($event)"
 />
 @if (item.kind === "message") {
 <ng-container

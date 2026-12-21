@@ -67,7 +67,7 @@ function showFailure(deps: ChatDependencies, turn: ActiveTurn) {
   if (chatSessionId === undefined) return;
   const fields = {
     chatSessionId,
-    kind: turn.entry.kind,
+    kind: turn.entry.feedbackSession?.startsWith('routine:') ? 'routine' : turn.entry.kind,
     text: '',
     status: 'failed' as const,
     abortReason: null,
