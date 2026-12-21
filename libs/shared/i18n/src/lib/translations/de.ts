@@ -64,7 +64,6 @@ export const de = {
       'setup-timed-out': 'Das Setup-Skript lief länger als 15 Minuten.',
     },
     chat: {
-      'login-expired': 'Login abgelaufen. Melde das Backend erneut an.',
       'dispatch-uncertain':
         'Unklar, ob der Agent diese Nachricht erhalten hat. Prüfe die Antwort und sende sie bei Bedarf erneut.',
       'agent-deleting': 'Dieser Agent wird gerade gelöscht und nimmt keine Nachrichten mehr an.',

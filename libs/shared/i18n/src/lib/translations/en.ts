@@ -63,7 +63,6 @@ export const en: Messages<typeof de> = {
       'setup-timed-out': 'The setup script ran longer than 15 minutes.',
     },
     chat: {
-      'login-expired': 'Login expired. Sign in to the backend again.',
       'dispatch-uncertain':
         'It is unclear whether the agent received this message. Check the answer, then send it again if needed.',
       'agent-deleting': 'This agent is being deleted and takes no new messages.',
