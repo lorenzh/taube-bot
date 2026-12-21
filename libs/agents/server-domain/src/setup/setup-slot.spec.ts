@@ -89,4 +89,22 @@ describe('one setup script at a time', () => {
     test.runs[0]?.finish(137);
     expect((await finishOtto(waiting)).ok).toBe(true);
   });
+
+  it('§3.4: a setup that waits for the slot ends at once when its start is aborted', async () => {
+    const [mira, otto] = [test.createAgent('Mira'), test.createAgent('Otto')];
+    const hanging = test.setupRuns.run(startInput(mira));
+    const abort = new AbortController();
+    const waiting = test.setupRuns.run(startInput(otto, { signal: abort.signal }));
+    await settle();
+
+    abort.abort();
+
+    expect(await isSettled(waiting)).toBe(true);
+    expect(await waiting).toEqual({ ok: false, code: 'agents.setup-failed' });
+    test.runs[0]?.finish(0);
+    await settle();
+    test.runs[1]?.finish(0);
+    expect((await hanging).ok).toBe(true);
+    expect(test.kindsRun()).toEqual(['mira:global', 'mira:agent']);
+  });
 });

@@ -90,6 +90,10 @@ export const en: Messages<typeof de> = {
       'entry-waiting': 'A message is still waiting.',
       'feedback-limit': 'Too many sub-agent reports in the last hour.',
     },
+    audit: {
+      'invalid-event': 'This audit event is invalid and was not recorded.',
+      'secret-field-change': 'Secret values are never recorded in the audit.',
+    },
     runtime: {
       'memory-over-budget': 'The container memory exceeds the agent budget.',
       'invalid-memory-input': 'The memory input is not a usable number.',

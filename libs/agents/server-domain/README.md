@@ -1,0 +1,18 @@
+# @taube-bot/agents/server-domain
+
+## Purpose
+
+Logic of the agents domain without HTTP: create, rename, change and delete agents with their workspace and home folders (spec §9.1, §3.1), render the instruction files (spec §9.2, §9.3) and run the setup scripts (spec §3.4).
+
+## Public API
+
+- `openAgents({ db, dataDir, … })` returns an `AgentsService` on the server's database; `createAgentsService` builds it from ports.
+- `AgentsService`: `list`, `get`, `create`, `update`, `delete`, `ensureTaube`, `onDelete(hook)`. Deleting runs the registered hooks first (`AgentDeletionHook`).
+- `slugFromName`, `createAgentFolders`: ID slug and the folders below `DATA`.
+- `renderGlobalInstructions`, `renderWorkspaceInstructions`, `createInstructionFiles`: the files the server writes before each start.
+- `createAgentSetupScripts`: reads and writes `/workspace/setup.sh`.
+- `openSetupRuns`, `createSetupRuns`, `setupHash`, `SetupRunner`: one setup script at a time on the host, at most 15 min each, saved by hash after exit 0.
+
+## Tests
+
+`bun nx test agents-server-domain`: specs for the service, the folders, the slugs and the setup scripts.
