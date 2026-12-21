@@ -10,8 +10,9 @@ The server's typed client of the launcher API (spec §8.1). It sends the shared 
 - `DEFAULT_TIMEOUT_MS` (30 s), `LauncherClientOptions`.
 - `loadLauncherSecret`, `LAUNCHER_SECRET_FILE`, `MIN_SECRET_LENGTH`: read the shared secret file.
 - `LAUNCHER_CLIENT_ERROR`, `LauncherClientErrorCode`: error codes of the client itself, besides those of the launcher.
-- Fake for tests (`src/testing/`): `startFakeLauncher`, `useFakeLauncher()`, a fake launcher server on loopback.
 
 ## Tests
 
 `bun nx test platform-launcher-client`: specs for calls, exec, events, the NDJSON stream and the secret, against the fake launcher.
+
+Testing: `src/testing/` holds a fake launcher server on loopback (`startFakeLauncher`, `useFakeLauncher()`) for tests of other projects.

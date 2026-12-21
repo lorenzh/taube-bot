@@ -1,21 +1,17 @@
 import { describe, expect, it } from 'bun:test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readmeProblem, REQUIRED_HEADINGS } from './lib-readme';
-import { WORKSPACE_ROOT } from './workspace';
+import { readProjects, WORKSPACE_ROOT } from './workspace';
 
 const readme = (...headings: string[]): string =>
   ['# Library', ...headings.flatMap((heading) => [`## ${heading}`, 'Text.'])].join('\n\n');
 
-/** Library roots: every `libs/<group>/<name>` folder with a `project.json`. */
-function libraryRoots(): string[] {
-  const libs = join(WORKSPACE_ROOT, 'libs');
-  return readdirSync(libs).flatMap((group) =>
-    readdirSync(join(libs, group))
-      .map((name) => join('libs', group, name))
-      .filter((root) => existsSync(join(WORKSPACE_ROOT, root, 'project.json'))),
-  );
-}
+/** Roots of every Nx project below `libs/`, however deep. */
+const libraryRoots = (): string[] =>
+  readProjects()
+    .map(({ root }) => root)
+    .filter((root) => root.startsWith('libs/'));
 
 describe('lib README: every library documents itself', () => {
   it('accepts a README with the headings Purpose, Public API and Tests', () => {
@@ -51,7 +47,8 @@ describe('lib README: every library documents itself', () => {
   });
 
   it('every library under libs/ has a README with the required headings', () => {
-    const problems = libraryRoots()
+    const roots = libraryRoots();
+    const problems = roots
       .map((root) => {
         const path = join(WORKSPACE_ROOT, root, 'README.md');
         const problem = readmeProblem(existsSync(path) ? readFileSync(path, 'utf8') : undefined);
@@ -60,5 +57,12 @@ describe('lib README: every library documents itself', () => {
       .filter(Boolean);
 
     expect(problems).toEqual([]);
+  });
+
+  it('checks as many libraries as the workspace has projects below libs/', () => {
+    const projectCount = readProjects().filter(({ root }) => root.startsWith('libs/')).length;
+
+    expect(libraryRoots()).toHaveLength(projectCount);
+    expect(projectCount).toBeGreaterThan(0);
   });
 });
