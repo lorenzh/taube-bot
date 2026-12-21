@@ -60,6 +60,11 @@ export interface AuditLogOptions {
   readonly clock: Clock;
 }
 
+/** Takes any input, so a "changed" event that reached `append` through a cast is seen. */
+function isChange(event: AuditEventInput): boolean {
+  return event.type === AUDIT_EVENT_TYPE.changed;
+}
+
 /** Unreadable rows are skipped: their run cannot be named. */
 function interruptionOf(started: AuditRecord): AuditEventInput | undefined {
   if (started.type !== AUDIT_EVENT_TYPE.runStarted) return undefined;
@@ -82,7 +87,11 @@ export function createAuditLog({ repository, clock }: AuditLogOptions): AuditLog
     return parsed.success ? ok(store(parsed.data)) : err(AUDIT_ERROR.invalidEvent);
   };
   return {
-    append: validateAndStore,
+    append(event) {
+      // The types already exclude "changed"; this guards against a cast at runtime, since
+      // only appendEntryChange knows the entry's secret field names.
+      return isChange(event) ? err(AUDIT_ERROR.invalidEvent) : validateAndStore(event);
+    },
     appendEntryChange(event, secretFields) {
       const namesSecret = event.payload.changes.some(({ field }) => secretFields.includes(field));
       return namesSecret ? err(AUDIT_ERROR.secretFieldChange) : validateAndStore(event);

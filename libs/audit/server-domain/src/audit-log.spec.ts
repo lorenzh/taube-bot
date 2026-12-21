@@ -17,6 +17,7 @@ import {
   runFinished,
   runStarted,
 } from './testing/audit-fixtures';
+import type { AppendableEventInput } from './audit-log';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const everything = () => AuditListQuery.parse({ limit: 200 });
@@ -153,5 +154,21 @@ describe('audit log', () => {
     );
 
     expect(result).toMatchObject({ ok: true, value: { type: 'changed' } });
+  });
+
+  it('§5.4: append refuses a "changed" event that a cast slipped past the types', () => {
+    const { audit } = createTestAudit(openMigratedTestDatabase());
+    const changed = {
+      type: AUDIT_EVENT_TYPE.changed,
+      actor: USER_ACTOR,
+      agentId: null,
+      vaultEntryId: GITHUB,
+      taubeSessionId: null,
+      link: null,
+      payload: { changes: [{ field: 'pat', before: null, after: 'synthetic-canary-2b81' }] },
+    } as unknown as AppendableEventInput;
+
+    expect(audit.append(changed)).toEqual({ ok: false, code: AUDIT_ERROR.invalidEvent });
+    expect(audit.list(everything()).events).toEqual([]);
   });
 });
