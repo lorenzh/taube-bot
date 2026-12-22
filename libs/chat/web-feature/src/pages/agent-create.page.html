@@ -22,21 +22,12 @@
     {{ 'chat.create.nameTooLong' | transloco: {limit: nameLimit} }}
   </p>
   }
-  <label class="block text-sm font-medium">
-    {{ 'chat.create.instruction' | transloco }}
-    <textarea
-      #instruction
-      rows="4"
-      [value]="store.draft().instruction"
-      [disabled]="busy()"
-      [attr.aria-invalid]="tooLong()"
-      (input)="store.edit({instruction:instruction.value})"
-      class="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 mt-1.5 block w-full rounded-md border p-3 text-base font-normal shadow-xs outline-none focus-visible:ring-3 md:text-sm"
-    ></textarea>
-  </label>
-  @if(tooLong()){
-  <p role="alert" class="text-sm text-destructive">{{ 'chat.create.tooLong' | transloco }}</p>
-  } @if(store.phase()==='loading'){
+  <ta-agent-instruction
+    [value]="store.draft().instruction"
+    [locked]="busy()"
+    (edited)="store.edit({instruction:$event})"
+  />
+  @if(store.phase()==='loading'){
   <p role="status">{{ 'chat.settings.loading' | transloco }}</p>
   } @else if(store.targets().length){
   <ta-agent-options

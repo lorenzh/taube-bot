@@ -53,8 +53,14 @@ function sessionChanged(current: AgentRow, next: AgentRow): boolean {
   );
 }
 
-function refreshWorkingMode(deps: AgentsDependencies, current: AgentRow, next: AgentRow): boolean {
-  if (current.workingMode === next.workingMode || deps.maxSessions === undefined) return true;
+function refreshWorkspaceInstructions(
+  deps: AgentsDependencies,
+  current: AgentRow,
+  next: AgentRow,
+): boolean {
+  if (deps.maxSessions === undefined) return true;
+  if (current.workingMode === next.workingMode && current.instruction === next.instruction)
+    return true;
   const instructions = renderWorkspaceInstructions({
     ...next,
     agentId: next.id,
@@ -83,7 +89,7 @@ export function updateAgent(
   const reset = sessionChanged(current, next);
   if (reset && deps.isTurnRunning(id)) return err(AGENTS_ERROR.turnRunning);
   if (!writeSetupScript(deps, id, input)) return err(AGENTS_ERROR.fileWriteFailed);
-  if (!refreshWorkingMode(deps, current, next)) return err(AGENTS_ERROR.fileWriteFailed);
+  if (!refreshWorkspaceInstructions(deps, current, next)) return err(AGENTS_ERROR.fileWriteFailed);
   const updated = deps.repository.update(id, changes);
   if (updated === undefined) return err(AGENTS_ERROR.notFound);
   if (reset) deps.startNewSession?.(id);

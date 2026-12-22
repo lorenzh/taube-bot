@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { CreateAgentInput, type Agent } from '@taube-bot/agents/contracts';
 import { AgentId } from '@taube-bot/shared/contracts';
-import { existsSync, readlinkSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import {
   createAgentsTestSetup,
@@ -103,6 +110,33 @@ describe('list', () => {
 });
 
 describe('update', () => {
+  it('§9.3: editing and clearing instructions keeps the working mode and session', () => {
+    const { id } = create('Mira');
+    const file = join(workspaceOf(id), 'AGENTS.md');
+    setup.runningTurns.add(id);
+
+    expect(setup.service.update(id, { instruction: 'Use short answers.' }).ok).toBe(true);
+    const edited = readFileSync(file, 'utf8');
+    expect(edited).toContain('# Working mode: orchestrator');
+    expect(edited).toEndWith('\n\nUse short answers.\n');
+
+    expect(setup.service.update(id, { instruction: '' }).ok).toBe(true);
+    expect(readFileSync(file, 'utf8')).toBe(edited.replace('\nUse short answers.\n', ''));
+    expect(setup.service.get(id)).toMatchObject({ value: { instruction: '' } });
+    expect(setup.startedSessions).toEqual([]);
+  });
+
+  it('§9.3: a failed instruction write leaves the saved instruction unchanged', () => {
+    const { id } = create('Mira');
+    mkdirSync(join(workspaceOf(id), 'AGENTS.md'));
+
+    expect(setup.service.update(id, { instruction: 'Use short answers.' })).toEqual({
+      ok: false,
+      code: 'agents.file-write-failed',
+    });
+    expect(setup.service.get(id)).toMatchObject({ value: { instruction: '' } });
+  });
+
   it('§9.1: rename changes no paths', () => {
     const { id } = create('Mira');
     writeFileSync(join(workspaceOf(id), 'notes', 'memory.md'), 'synthetic note');

@@ -10,13 +10,13 @@ import { agent } from '../testing';
 import AgentSettingsPage from './agent-settings.page';
 
 const url = '/api/agents/writer';
-const writer = { ...agent(), model: 'old', effort: 'low' };
+const writer = { ...agent(), instruction: 'Write clearly.', model: 'old', effort: 'low' };
 const ready = [
   { target: 'claude', models: ['old'], efforts: ['low'] },
   { target: 'codex', models: ['new'], efforts: ['high'] },
 ];
 
-async function render(targets = ready) {
+function setup() {
   TestBed.configureTestingModule({
     providers: [
       provideI18n(),
@@ -30,9 +30,14 @@ async function render(targets = ready) {
   const fixture = TestBed.createComponent(AgentSettingsPage);
   fixture.componentRef.setInput('id', 'writer');
   fixture.detectChanges();
+  return { fixture, http, root: fixture.nativeElement as HTMLElement };
+}
+
+async function render(targets = ready) {
+  const { fixture, http, root } = setup();
   http.expectOne(url).flush(writer);
   http.expectOne('/api/logins/targets').flush(targets);
-  const root = fixture.nativeElement as HTMLElement;
+
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(root.querySelectorAll('ta-select-row')).toHaveLength(4);
@@ -46,7 +51,13 @@ async function render(targets = ready) {
   };
   const button = (id: string) =>
     root.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`) as HTMLButtonElement;
-  return { fixture, http, rows, choose, button, root };
+  const field = root.querySelector('textarea') as HTMLTextAreaElement;
+  const enter = (value: string) => {
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+  return { fixture, http, rows, choose, button, root, field, enter };
 }
 
 describe('agent settings', () => {
@@ -143,6 +154,103 @@ describe('agent settings', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(button('save').disabled).toBe(true);
+    });
+    http.verify();
+  });
+});
+
+describe('agent instructions', () => {
+  it('displays the current text and saves edits and deletion without starting a session', async () => {
+    const { fixture, http, root, field, enter, button } = await render([]);
+    expect(field.value).toBe(writer.instruction);
+    expect(root.textContent).toContain('Anweisungen (optional)');
+    expect(root.textContent).toContain('neue Sitzung');
+    enter('Temporary');
+    enter(writer.instruction);
+    expect(button('save').disabled).toBe(true);
+    for (const instruction of ['  Draft\ntext  ', '']) {
+      enter(instruction);
+      button('save').click();
+      button('save').click();
+      fixture.detectChanges();
+      expect(field.disabled).toBe(true);
+      const patch = http.expectOne({ method: 'PATCH', url });
+      expect(patch.request.timeout).toBe(15_000);
+      expect(patch.request.body).toEqual({ instruction });
+      patch.flush({ ...writer, instruction });
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(field.disabled).toBe(false);
+        expect(button('save').disabled).toBe(true);
+        expect(field.value).toBe(instruction);
+      });
+    }
+    http.verify();
+  });
+
+  it('rejects oversized UTF-8 input without clipping and confirms combined edits', async () => {
+    const { fixture, http, root, field, enter, choose, button } = await render();
+    const instruction = 'ü'.repeat(8192);
+    enter(instruction + 'x');
+    expect(field.value).toBe(instruction + 'x');
+    expect(button('save').disabled).toBe(true);
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('16 KiB');
+    enter(instruction);
+    choose(2, '');
+    button('save').click();
+    fixture.detectChanges();
+    http.expectNone(url);
+    expect(field.disabled).toBe(true);
+    button('confirm').click();
+    const patch = http.expectOne({ method: 'PATCH', url });
+    expect(patch.request.body).toEqual({ instruction, effort: null });
+    patch.flush({ ...writer, instruction, effort: null });
+    await fixture.whenStable();
+    http.verify();
+  });
+
+  it('preserves a draft on failure for retry', async () => {
+    const { fixture, http, root, field, enter, button } = await render();
+    enter('Keep this');
+    button('save').click();
+    http.expectOne(url).error(new ProgressEvent('timeout'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.querySelector('[role=alert]')?.textContent).toContain('antwortet nicht');
+    });
+    expect(field.value).toBe('Keep this');
+    button('save').click();
+    const patch = http.expectOne({ method: 'PATCH', url });
+    expect(patch.request.body).toEqual({ instruction: 'Keep this' });
+    patch.flush({ ...writer, instruction: 'Keep this' });
+    await fixture.whenStable();
+    http.verify();
+  });
+
+  it.each(['agent', 'targets'])('offers a retry when loading %s fails', async (failure) => {
+    const { fixture, http, root } = setup();
+    const record = http.expectOne(url);
+    const targets = http.expectOne('/api/logins/targets');
+    expect(record.request.timeout).toBe(15_000);
+    expect(targets.request.timeout).toBe(15_000);
+    if (failure === 'agent') {
+      record.error(new ProgressEvent('timeout'));
+      targets.flush(ready);
+    } else {
+      record.flush(writer);
+      targets.error(new ProgressEvent('timeout'));
+    }
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.querySelector('[role=alert]')).toBeTruthy();
+    });
+    expect(root.querySelector('textarea')).toBeNull();
+    root.querySelector('button')?.click();
+    http.expectOne(url).flush(writer);
+    http.expectOne('/api/logins/targets').flush(ready);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.querySelector('textarea')?.value).toBe(writer.instruction);
     });
     http.verify();
   });

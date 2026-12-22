@@ -1,10 +1,10 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import type { Agent, SubagentTarget } from '@taube-bot/agents/contracts';
+import { Instruction, type Agent, type SubagentTarget } from '@taube-bot/agents/contracts';
 import { AgentIdParam, CHAT_ERROR } from '@taube-bot/chat/contracts';
 import { ChatApi } from '../api/chat-api';
 
-type Settings = Pick<Agent, 'backend' | 'model' | 'effort' | 'workingMode'>;
+type Settings = Pick<Agent, 'backend' | 'model' | 'effort' | 'workingMode' | 'instruction'>;
 interface State {
   agent: Agent | null;
   draft: Settings | null;
@@ -23,6 +23,7 @@ function changes(agent: Agent | null, draft: Settings | null) {
   if (patch.backend || agent.model !== draft.model) patch.model = draft.model;
   if (patch.backend || agent.effort !== draft.effort) patch.effort = draft.effort;
   if (agent.workingMode !== draft.workingMode) patch.workingMode = draft.workingMode;
+  if (agent.instruction !== draft.instruction) patch.instruction = draft.instruction;
   return patch;
 }
 
@@ -31,6 +32,14 @@ export const AgentSettingsStore = signalStore(
   withComputed((store) => ({
     patch: computed(() => changes(store.agent(), store.draft())),
     target: computed(() => store.targets().find((row) => row.target === store.draft()?.backend)),
+  })),
+  withComputed((store) => ({
+    valid: computed(() => {
+      const patch = store.patch();
+      return (
+        Object.keys(patch).length > 0 && Instruction.safeParse(patch.instruction ?? '').success
+      );
+    }),
   })),
   withMethods((store, api = inject(ChatApi)) => {
     let request = 0;
@@ -72,7 +81,7 @@ export const AgentSettingsStore = signalStore(
     async save() {
       const agent = store.agent();
       const patch = store.patch();
-      if (!agent || store.phase() === 'saving' || !Object.keys(patch).length) return;
+      if (!agent || store.phase() === 'saving' || !store.valid()) return;
       if (
         store.phase() !== 'confirm' &&
         ('backend' in patch || 'model' in patch || 'effort' in patch)

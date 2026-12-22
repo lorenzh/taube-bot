@@ -22,6 +22,12 @@
 } @if(store.failure();as failure){
 <p role="alert" class="text-sm text-destructive">{{failure|errorMessage}}</p>
 } @if(store.draft();as draft){
+<ta-agent-instruction
+  [value]="draft.instruction"
+  [hint]="'chat.settings.instructionHint' | transloco"
+  [locked]="locked()"
+  (edited)="store.edit({instruction:$event})"
+/>
 <ta-agent-options
   [draft]="draft"
   [targets]="store.targets()"
@@ -62,7 +68,7 @@
   class="h-11"
   type="button"
   data-testid="save"
-  [disabled]="busy()||unchanged()"
+  [disabled]="busy() || !store.valid()"
   (click)="store.save()"
 >
   {{'chat.settings.save'|transloco}}
