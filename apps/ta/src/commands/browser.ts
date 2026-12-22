@@ -1,11 +1,8 @@
 import { connectCdp } from '../browser/cdp-client';
 import { browserTools, runBrowserTool, type BrowserDeps } from '../browser/tools';
 import { WHO, type Command } from '../command';
-import {
-  CDP_SOCKET,
-  DEFAULT_GEOMETRY,
-  DEFAULT_IDLE_MINUTES,
-} from '../desktop/desktop.constants';
+import { CDP_SOCKET } from '../desktop/desktop.constants';
+import { requireBrowser } from '../desktop/policy';
 import { ensureDesktop, probe, processEnsureDeps } from '../desktop/ensure';
 import { mcp } from './mcp';
 
@@ -14,10 +11,7 @@ const TIMEOUTS = { readyTimeoutMs: 30_000, callTimeoutMs: 30_000 } as const;
 
 const desktopBrowser: BrowserDeps = {
   async open() {
-    await ensureDesktop(
-      { geometry: DEFAULT_GEOMETRY, idleMinutes: DEFAULT_IDLE_MINUTES },
-      processEnsureDeps,
-    );
+    await ensureDesktop(requireBrowser(), processEnsureDeps);
     return connectCdp(CDP_SOCKET, TIMEOUTS);
   },
   running: () => probe(CDP_SOCKET),
