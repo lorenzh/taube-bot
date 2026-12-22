@@ -162,6 +162,8 @@ export const de = {
   },
   page: {
     back: 'Zurück zur Agent-Liste',
+    search: 'Suche',
+    appSettings: 'App-Einstellungen',
     menu: 'Chat-Menü',
     newSession: 'Neue Session beginnen',
     loading: 'Chat wird geladen …',

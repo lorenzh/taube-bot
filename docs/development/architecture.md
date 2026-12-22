@@ -268,6 +268,8 @@ The server reads a full list on connect and follows one session stream per runni
 
 ## Agent creation and settings
 
+The chat and its agent settings declare `ownHeader` in their route data. When either page opens, the app shell leaves the top bar to the page. The chat gear opens the current agent’s settings. Search and app settings are available in the chat menu. Returning to the agent list restores the global bar.
+
 The signed-in owner opens `/create-agent` from the agent list. The form sends the name, optional instructions and runtime choices to `POST /api/agents`. The server assigns the ID and creates a separate workspace. After creation the app opens the chat using the returned ID. Creating a bot sends no chat message.
 
 The name determines the initial ID. The built-in ID `taube` is reserved. Other collisions receive a numeric suffix. If the connection drops during submission, check the list before retrying because the server may already have created the bot.

@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronLeft } from '@ng-icons/lucide';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,10 +21,10 @@ import { injectOnline } from '../lib/online';
 @Component({
   selector: 'ta-agent-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, HlmButton, TranslocoPipe, ErrorMessagePipe, AgentOptions],
-  providers: [provideChatTexts(), AgentSettingsStore],
+  imports: [NgIcon, RouterLink, HlmButton, TranslocoPipe, ErrorMessagePipe, AgentOptions],
+  providers: [provideIcons({ lucideChevronLeft }), provideChatTexts(), AgentSettingsStore],
   templateUrl: './agent-settings.page.html',
-  host: { class: 'mx-auto block w-full max-w-xl space-y-4 p-4' },
+  host: { class: 'mx-auto block w-full max-w-xl space-y-4 px-4 pb-4' },
 })
 export default class AgentSettingsPage {
   protected readonly names = backendNames;

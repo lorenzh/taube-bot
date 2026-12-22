@@ -1,4 +1,5 @@
 <div class="flex min-h-dvh min-w-0 flex-col">
+  @if (!ownHeader()) {
   <header
     class="bg-background sticky top-0 z-10 border-b pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
   >
@@ -15,8 +16,7 @@
       @if (signedIn()) { @for (item of links; track item.path) {
       <a
         [routerLink]="item.path"
-        routerLinkActive
-        [ariaCurrentWhenActive]="currentPage"
+        [attr.aria-current]="item.active() ? 'page' : null"
         class="text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground focus-visible:ring-ring/50 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-xl outline-none focus-visible:ring-3"
         [attr.aria-label]="item.label | transloco"
       >
@@ -25,9 +25,13 @@
       } }
     </div>
   </header>
+  }
   <main
     class="mx-auto w-full min-w-0 max-w-2xl flex-1 pb-[env(safe-area-inset-bottom)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
   >
-    <router-outlet />
+    <router-outlet
+      #outlet="outlet"
+      (activate)="ownHeader.set(outlet.activatedRouteData['ownHeader'] === true)"
+    />
   </main>
 </div>

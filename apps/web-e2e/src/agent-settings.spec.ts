@@ -14,6 +14,8 @@ test('§9.1: confirm a session change and preserve per-agent choices across relo
     await expect(settings).toBeVisible();
     expect((await settings.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await settings.click();
+    await expect(page.getByRole('link', { name: 'Zurück zum Chat' })).toBeVisible();
+    await expect(page.getByRole('banner')).toBeHidden();
     await choose(page, /^Backend /, 'Grok');
     await choose(page, /^Modell /, 'synthetic-model');
     await choose(page, /^Reasoning-Effort /, 'low');

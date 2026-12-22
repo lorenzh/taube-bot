@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { provideSpartanHlm } from '@taube-bot/shared/helm/utils/overlay';
 import { err } from '@taube-bot/shared/contracts';
 import { byTestId, chatState, fakeServer, message, pageProviders, STOPPED } from '../testing';
 import ChatPage from './chat.page';
@@ -9,7 +11,7 @@ async function render(configure: (server: Server) => void = () => undefined, id 
   const server = fakeServer();
   configure(server);
   const { providers, push, resync } = pageProviders(server);
-  TestBed.configureTestingModule({ providers });
+  TestBed.configureTestingModule({ providers: [...providers, provideSpartanHlm()] });
   const fixture = TestBed.createComponent(ChatPage);
   fixture.componentRef.setInput('id', id);
   const root = fixture.nativeElement as HTMLElement;
@@ -183,12 +185,40 @@ describe('ChatPage', () => {
     expect(server.calls).toContain('send writer continue Synthetic question');
   });
 
+  it('labels search and app settings separately in the chat menu', async () => {
+    const { fixture, root } = await render();
+    byTestId(root, 'chat-menu')[0]?.click();
+    await fixture.whenStable();
+    const menu = byTestId(document.body, 'menu')[0];
+    expect(menu?.querySelector('[href="/search"]')?.textContent?.trim()).toBe('Suche');
+    expect(menu?.querySelector('[href="/settings"]')?.textContent?.trim()).toBe(
+      'App-Einstellungen',
+    );
+  });
+
+  it('keeps a path back to chat while a subagent loads and after a failure', async () => {
+    const server = fakeServer();
+    server.answers['state'] = err('chat.agent-not-found');
+    TestBed.configureTestingModule({ providers: pageProviders(server).providers });
+    await TestBed.inject(Router).navigate([], { queryParams: { subagent: 'child' } });
+    const fixture = TestBed.createComponent(ChatPage);
+    fixture.componentRef.setInput('id', 'writer');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('nav a')?.getAttribute('href')).toBe('/agents/writer');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(byTestId(root, 'chat-failure')).toHaveLength(1);
+    });
+    expect(root.querySelector('nav a')?.getAttribute('href')).toBe('/agents/writer');
+  });
+
   it('§9.4: starts a new session from the menu', async () => {
     const { fixture, root, server } = await render();
 
     byTestId(root, 'chat-menu')[0]?.click();
     await fixture.whenStable();
-    byTestId(root, 'new-session')[0]?.click();
+    byTestId(document.body, 'new-session')[0]?.click();
     await fixture.whenStable();
 
     expect(server.calls).toContain('newSession writer');

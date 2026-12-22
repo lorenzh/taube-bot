@@ -31,7 +31,7 @@ import { ChatThread } from '../lib/chat-thread';
   imports: [ChildPanel, ChatHeader, ChatThread, ErrorMessagePipe, HlmButton, TranslocoPipe],
   providers: [provideChatTexts(), ChatStore],
   templateUrl: './chat.page.html',
-  host: { class: 'flex min-h-[calc(100dvh-3.5rem)] flex-col' },
+  host: { class: 'flex min-h-dvh flex-col' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ChatPage {
@@ -41,7 +41,7 @@ export default class ChatPage {
 
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly child = computed(() => this.params()?.get('subagent'));
-  protected readonly listing = computed(() => this.params()?.has('subagents'));
+  protected readonly showChildren = computed(() => this.child() || this.params()?.has('subagents'));
   protected readonly draft = signal('');
   protected readonly store = inject(ChatStore);
   protected readonly name = computed(() => this.store.agent()?.name ?? this.id());
