@@ -1,3 +1,4 @@
+import { SkillsTool, type SkillsResult } from '@taube-bot/agents/contracts/skills';
 import { MemoryTool, type MemoryResult } from '@taube-bot/chat/contracts';
 import { RoutineCommand, type RoutineAnswer } from '@taube-bot/routines/contracts';
 import { bodyLimit } from 'hono/body-limit';
@@ -26,6 +27,7 @@ export { AGENT_API_BASE_PATH };
 
 export interface AgentApiRoutesOptions {
   readonly service: AgentApiService;
+  skills?: ((agent: AgentId, tool: SkillsTool) => Promise<SkillsResult>) | undefined;
   memory?: ((agent: AgentId, tool: MemoryTool) => MemoryResult) | undefined;
   routines?: ((agent: AgentId, cmd: RoutineCommand) => RoutineAnswer) | undefined;
   subagents?: ((agent: AgentId, status: string, offset: number) => unknown[]) | undefined;
@@ -43,6 +45,7 @@ export function createAgentApiRoutes({
   subagents,
   routines,
   memory,
+  skills,
 }: AgentApiRoutesOptions): Hono {
   const routes = new Hono<AgentApiEnv>();
   routes.use(requireToken(service, logger));
@@ -50,7 +53,7 @@ export function createAgentApiRoutes({
     await next();
     c.res.headers.set('Cache-Control', 'no-store');
   });
-  addDataRoutes(routes, { memory, routines });
+  addDataRoutes(routes, { memory, routines, skills });
   routes.get(AGENT_API_PATH.subagents, (c) => {
     const status = SubagentStatus.safeParse(c.req.query('status') ?? 'all');
     const offset = SubagentOffset.safeParse(c.req.query('offset') ?? '0');
@@ -73,7 +76,7 @@ export function createAgentApiRoutes({
 }
 function addDataRoutes(
   routes: Hono<AgentApiEnv>,
-  { memory, routines }: Pick<AgentApiRoutesOptions, 'memory' | 'routines'>,
+  { memory, routines, skills }: Pick<AgentApiRoutesOptions, 'memory' | 'routines' | 'skills'>,
 ) {
   routes.post(
     AGENT_API_PATH.routines,
@@ -85,6 +88,15 @@ function addDataRoutes(
     },
   );
 
+  routes.post(
+    AGENT_API_PATH.skills,
+    bodyLimit({ maxSize: 16 * 1024, onError: tooLarge }),
+    async (c) => {
+      const cmd = await readBody(c, SkillsTool);
+      if (!cmd.ok || !skills) return errorResponse(c, SHARED_ERROR.invalidInput);
+      return c.json(await skills(c.get('agentId'), cmd.value));
+    },
+  );
   routes.post(
     AGENT_API_PATH.memory,
     bodyLimit({ maxSize: 16 * 1024, onError: tooLarge }),

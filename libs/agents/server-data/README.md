@@ -14,6 +14,10 @@ Drizzle tables and repositories of the agents domain: the agent records (spec §
 - `agentSetupHashes`, `AgentSetupHashesRow`: the `agent_setup_hashes` table.
 - `createSetupHashRepository(db)`, `SetupHashRepository`, `StoredSetupHashes`: read and save the global and agent script hashes.
 
+`createSkillInstaller()` returns a `SkillInstaller` that searches the public catalog, inspects public GitHub repositories and downloads a named skill at a fixed commit over the private installer socket.
+
+`assertPublicText` rejects NUL characters and common credential patterns. `skillStore` persists skill revisions and approval requests. `SkillStore` and `SkillRevision` describe that storage interface and its revisions. See [Skill management](../../../docs/skills.md).
+
 ## Tests
 
-No specs of its own: the repositories run in the specs of `agents-server-domain` on a migrated in-memory database (`bun nx test agents-server-domain`).
+`bun nx test agents-server-data` checks installer input and file limits. The repositories run in the specs of `agents-server-domain` on a migrated in-memory database (`bun nx test agents-server-domain`).

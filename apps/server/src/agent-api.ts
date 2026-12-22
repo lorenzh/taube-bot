@@ -18,6 +18,7 @@ import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
   memory?: Parameters<typeof createAgentApiRoutes>[0]['memory'];
+  skills?: Parameters<typeof createAgentApiRoutes>[0]['skills'];
   submitProposal: Proposals['submit'];
   routines?: Parameters<typeof createAgentApiRoutes>[0]['routines'];
   readonly notify: PushNotify;
@@ -90,6 +91,7 @@ export function startAgentApi(start: AgentApiStart): Hono {
     logger,
     subagents: start.subagents,
     memory: start.memory,
+    skills: start.skills,
     routines: start.routines,
   });
 }

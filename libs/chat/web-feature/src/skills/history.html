@@ -1,0 +1,18 @@
+@let item=entry(); @for(row of history();track row.version){
+<div class="space-y-2 border-t pt-3">
+  <p>{{'skills.version'|transloco}} {{row.version}} · {{display.date(row.updatedAt)}}</p>
+  @if(row.version!==item.version){
+  <div class="flex flex-wrap gap-2">
+    <button hlmBtn class="h-11" type="button" variant="outline" (click)="compare.emit(row.version)">
+      {{'skills.compare'|transloco}}
+    </button>
+    <button hlmBtn class="h-11" type="button" variant="outline" (click)="restore.emit(row.version)">
+      {{'skills.restore'|transloco}}
+    </button>
+  </div>
+  }
+</div>
+} @if(previous();as old){
+<p class="font-medium">{{'skills.previous'|transloco}}</p>
+<ta-skill-files [bundle]="old" />
+}

@@ -54,6 +54,7 @@
         "./libs/agent-api/server-domain/src/testing/index.ts"
       ],
       "@taube-bot/agents/contracts": ["./libs/agents/contracts/src/index.ts"],
+      "@taube-bot/agents/contracts/skills": ["./libs/agents/contracts/src/skills.ts"],
       "@taube-bot/agents/server-api": ["./libs/agents/server-api/src/index.ts"],
       "@taube-bot/agents/server-data": ["./libs/agents/server-data/src/index.ts"],
       "@taube-bot/agents/server-domain": ["./libs/agents/server-domain/src/index.ts"],
@@ -63,6 +64,9 @@
       "@taube-bot/runtime/server-domain": ["./libs/runtime/server-domain/src/index.ts"],
       "@taube-bot/chat/contracts": ["./libs/chat/contracts/src/index.ts"],
       "@taube-bot/chat/web-data-access": ["./libs/chat/web-data-access/src/index.ts"],
+      "@taube-bot/chat/web-data-access/skills": [
+        "./libs/chat/web-data-access/src/api/skills-api.ts"
+      ],
       "@taube-bot/chat/web-feature": ["./libs/chat/web-feature/src/index.ts"],
       "@taube-bot/chat/web-ui": ["./libs/chat/web-ui/src/index.ts"],
       "@taube-bot/chat/server-api": ["./libs/chat/server-api/src/index.ts"],

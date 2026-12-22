@@ -1,6 +1,6 @@
 # Host setup
 
-Taube Bot runs on one Linux host (linux/arm64 or linux/amd64) with Docker. `docker-compose.yml` in the repository root runs two services, `server` and `launcher`, and builds the agent image. nginx is not part of it: it runs in its own container, terminates TLS and forwards to the server.
+Taube Bot runs on one Linux host (linux/arm64 or linux/amd64) with Docker. `docker-compose.yml` in the repository root runs three services, `server`, `launcher` and `skills`, and builds the agent image. nginx is not part of it: it runs in its own container, terminates TLS and forwards to the server.
 
 > **Status:** the images and the Compose file exist, but much of the server is still being built. The repository checks these files only statically (`bun nx test deploy-checks`); every step below runs on a real Docker host. Use the [checklist](#checklist) to verify a host.
 
@@ -39,7 +39,7 @@ Compose hands them to the containers as secrets under `/run/secrets`: the server
 
 ## 3. Create DATA
 
-All data lives in one host directory, `DATA`, by default `/srv/taube-bot`. The server creates `db/`, `backup/`, `workspaces/`, `homes/` and `trash/` itself; create the rest, because Docker does not create bind sources:
+All data lives in one host directory, `DATA`, by default `/srv/taube-bot`. The server creates `db/`, `backup/`, `workspaces/`, `homes/`, `skills/` and `trash/` itself; create the rest, because Docker does not create bind sources:
 
 ```sh
 sudo install -d -o 10001 -g 10001 -m 0755 /srv/taube-bot /srv/taube-bot/global
@@ -71,10 +71,10 @@ Compose passes the subnets both to the networks and to the server, so they alway
 
 ## 5. Build the images
 
-All three images are built on the host; none is pulled from a registry. Docker builds them for the host's own architecture.
+All four project images are built on the host. Docker builds them for the host's own architecture.
 
 ```sh
-docker compose build server launcher
+docker compose build server launcher skills
 docker compose build agent
 ```
 
@@ -137,15 +137,19 @@ docker compose up -d
 docker compose ps
 ```
 
-Both services should become `healthy` within a minute. The server answers `GET /api/health`; the launcher's healthcheck calls its API with the shared secret, which also checks that it reaches Docker.
+All three services should become `healthy` within a minute. The server answers `GET /api/health`; the launcher's healthcheck calls its API with the shared secret, which also checks that it reaches Docker.
+
+The skills installer checks its private Unix socket at `/run/skills/installer.sock`. For a selective deployment, start it with `docker compose up -d --wait --no-deps skills` before recreating the server. Only these two services mount the `skills-api` volume. The installer has its own bridge network for outbound HTTPS and receives no host directories, backend credentials or Docker socket.
+
+Search terms go to skills.sh. Use public keywords only. The installer fetches public GitHub repositories with Git, checks the exact commit for downloads and stages the selected skill with the image's pinned `npx --offline skills`. Each job has a fresh temporary directory. Concurrent jobs are rejected while the installer is busy. Bundles must contain at most 100 UTF-8 files of up to 128 KiB each and 512 KiB combined. Hidden files, links and common credential patterns are rejected. Review all files and instructions before approving a skill. These checks cannot identify every secret or unsafe instruction.
 
 For the first login, open `PUBLIC_ORIGIN` and register a passkey with the setup token. The server logs it at start while no passkey exists (`docker compose logs server`); `docker compose exec server taube-bot-admin setup-token` prints a fresh one.
 
-Update server and launcher with `docker compose build server launcher && docker compose up -d`. The server backs up the database before it migrates.
+Update server, launcher and skills with `docker compose build server launcher skills && docker compose up -d`. The server backs up the database before it migrates.
 
 Good to know:
 
-- `pull_policy: build` makes every `docker compose up` rebuild the server and launcher images; with an unchanged checkout this comes from the build cache and takes seconds.
+- `pull_policy: build` makes every `docker compose up` rebuild all three service images; with an unchanged checkout this comes from the build cache and takes seconds.
 - `docker compose down` fails to remove the network `edge` while nginx is attached. Run `docker network disconnect edge <nginx-container>` first, or use `docker compose stop`.
 - The server runs as user 10001 with the file capabilities `DAC_OVERRIDE`, `DAC_READ_SEARCH` and `FOWNER`, because agents are root in their containers and leave files only root may read. It mounts all of `DATA` read-write, with `cred` read-only.
 - Agent containers can reach the server's app port 8080 and each other on the network `agents`; the app still requires a login.
@@ -158,7 +162,7 @@ If the installation option is missing, verify that the proxy serves `/manifest.w
 
 ## Health and outages
 
-Inspect both services with `docker compose ps`. Docker probes every 30 seconds with a
+Inspect all three services with `docker compose ps`. Docker probes every 30 seconds with a
 five-second timeout and marks a service unhealthy after three consecutive failures
 outside its startup grace period. A failing launcher does not take down the server's
 health endpoint. An unhealthy status alone does not restart a container.
@@ -190,11 +194,11 @@ Everything here is manual on the host; the repository cannot run Docker.
 
 | Check                                                                                                                                 | How                                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Manual on the host: all three images build on linux/arm64 and linux/amd64                                                             | `docker compose build server launcher`, `docker compose build agent`                                                     |
+| Manual on the host: all four images build on linux/arm64 and linux/amd64                                                              | `docker compose build server launcher skills`, `docker compose build agent`                                              |
 | Manual on the host: the agent image builds without logins (spec §10.3)                                                                | fresh host, `docker compose build agent`                                                                                 |
 | Manual on the host: `taube`, `claude`, `codex`, `grok`, `codex-acp`, `claude-agent-acp`, `bun` and `tini` exist in the agent image    | `docker run --rm taube-bot/agent:current sh -c 'command -v taube claude codex grok codex-acp claude-agent-acp bun tini'` |
 | Manual on the host: Taube finds the adapters on the `PATH` with `--installed-only` (U4)                                               | in an agent container after a login: `taube surfaces codex --models`                                                     |
-| Manual on the host: server and launcher are `healthy`                                                                                 | `docker compose ps`                                                                                                      |
+| Manual on the host: server, launcher and skills are `healthy`                                                                         | `docker compose ps`                                                                                                      |
 | Manual on the host: the server container has no Docker socket and no Docker client (spec §1.1)                                        | `docker compose exec server sh -c 'ls /var/run/docker.sock; command -v docker'` fails twice                              |
 | Manual on the host: the server runs as `10001` with only `DAC_OVERRIDE`, `DAC_READ_SEARCH` and `FOWNER`                               | `docker compose exec server id`; `grep CapEff /proc/1/status` shows `000000000000000e`                                   |
 | Manual on the host: the launcher sees `DATA` read-only at its host path                                                               | `docker compose exec launcher touch /srv/taube-bot/x` fails with a read-only error                                       |

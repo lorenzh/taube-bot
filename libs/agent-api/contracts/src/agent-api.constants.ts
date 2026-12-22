@@ -5,6 +5,7 @@ export const AGENT_API_BASE_PATH = '/agent/v1';
 export const AGENT_API_PATH = {
   notify: '/notify',
   subagents: '/subagents',
+  skills: '/skills',
   memory: '/memory',
   routines: '/routines',
   vault: '/vault',
@@ -64,6 +65,8 @@ export const AGENT_API_CLIENT = {
   tokenFileEnv: 'TAUBE_BOT_TOKEN_FILE',
   /** A call that takes longer is given up (the server answers in milliseconds). */
   timeoutMs: 30_000,
+  /** Inspection and download can each take up to 55 seconds. */
+  skillsTimeoutMs: 120_000,
   /** An answer over this many bytes is refused. */
   responseMaxBytes: 8 * 1024 * 1024,
 } as const;

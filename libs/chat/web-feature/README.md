@@ -34,3 +34,12 @@ realtime stream the spec drives. The flows in a browser are covered in `apps/web
 The lazy `memory` pages have a separate translation scope. Global records and server configuration are under `/memory` and `/memory/settings`. Each agent has its own `memory`, `summaries` and `context` routes. Inherited global records link to the global editor. Updates and restores carry the visible version to prevent stale writes.
 
 The inspector previews a fresh start by default. A request or session reference loads a historical snapshot instead. Only identifiers belong in links. The editor retrieves source text from the chat API, and searches, drafts and snapshots stay out of browser storage. The UI renders remembered text as plain text.
+
+## Skills
+
+The lazy pages at `/skills` and `/agents/:id/skills` manage global and agent-specific skills.
+The browser passes a search query, repository or pasted command to the server for inspection.
+It renders skill files as plain text and sends each selected installation separately with its
+repository, name and commit. An inherited skill can be disabled or replaced for one agent.
+A local edit copies only SKILL.md. The global list shows requests across all agents. The chat
+refreshes requests from its own agent when it opens and when the running turn changes.

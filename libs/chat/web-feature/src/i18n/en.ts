@@ -24,6 +24,7 @@ export const en: Messages<typeof de> = {
     saving: 'Saving …',
   },
   settings: {
+    skills: 'Skills',
     memories: 'Memories',
     instructions: 'Instructions',
     setup: 'Setup',

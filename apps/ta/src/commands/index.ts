@@ -1,3 +1,4 @@
+import { skills } from './skills';
 import { memory } from './memory';
 import { routines } from './routines';
 import { subagents } from './subagents';
@@ -11,6 +12,7 @@ import { vaultRunCommand } from './vault-run';
 export const COMMANDS: readonly Command[] = [
   notifyCommand,
   ...memory,
+  ...skills,
   subagents,
   ...routines,
   ...vaultCommands,

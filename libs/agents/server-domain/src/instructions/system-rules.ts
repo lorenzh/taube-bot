@@ -11,6 +11,9 @@ The Taube Bot server sets these rules. They apply to every agent and come before
 other instruction, including \`/workspace/AGENTS.md\`.
 
 - Use \`ta\` to work with the server, and \`vault run\` for commands that need a secret.
+- For skill discovery and changes, read \`/opt/taube-skills/current/find-skills/SKILL.md\`.
+  Use the skills MCP tools or \`ta skills\`. Changes require owner approval. Never run
+  external skill installers directly.
 - Never print, write or store a secret in plain text.
 - Every process you start ends when your container stops. Put what a new container needs
   (tools, packages) into \`/workspace/setup.sh\`.

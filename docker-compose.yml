@@ -39,10 +39,17 @@ services:
         source: ${TAUBE_BOT_DATA:-/srv/taube-bot}/cred
         target: /data/cred
         read_only: true
+      - type: volume
+        source: skills-api
+        target: /run/skills
+        read_only: true
+        volume: { nocopy: true }
     tmpfs: [/tmp]
     secrets: [launcher.secret, vault.key]
     networks: [edge, control, agents]
     depends_on:
+      skills:
+        condition: service_healthy
       launcher:
         condition: service_started
     healthcheck:
@@ -86,6 +93,36 @@ services:
       start_period: 10s
       retries: 3
 
+  # Public catalog egress only. The server calls the installer via a Unix socket.
+  skills:
+    build:
+      context: .
+      dockerfile: images/skills/Dockerfile
+    image: taube-bot/skills:current
+    pull_policy: build
+    restart: unless-stopped
+    init: true
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [catalog]
+    volumes:
+      - type: volume
+        source: skills-api
+        target: /run/skills
+    tmpfs:
+      - /tmp:size=256m,noexec,nodev,nosuid,mode=1777
+    mem_limit: 512m
+    pids_limit: 64
+    cpus: 1
+    healthcheck:
+      test: ['CMD', 'bun', '/app/healthcheck.ts']
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
   # Build only (spec §10.3): `docker compose build agent`. The launcher starts
   # agent and login containers from this image; Compose never runs it.
   agent:
@@ -96,7 +133,11 @@ services:
     pull_policy: build
     profiles: [build]
 
+volumes:
+  skills-api:
+
 networks:
+  catalog:
   # nginx joins this network from its own container (external network `edge`).
   edge:
     name: edge

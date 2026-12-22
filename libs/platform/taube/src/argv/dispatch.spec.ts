@@ -170,3 +170,17 @@ it('registers only the internal stdio command for enabled memory tools', () => {
     });
   }
 });
+it('registers skill tools independently of memory', () => {
+  for (const [target] of TARGETS) {
+    const input = { target, agentId: AGENT, requestId: REQUEST, skillTools: true };
+    const args = newSessionArgv(input);
+    expect(JSON.parse(args[args.indexOf('--mcp-server') + 1] ?? '')).toEqual({
+      name: 'skills',
+      command: '/usr/local/bin/ta',
+      args: ['skills', 'mcp'],
+      env: [],
+    });
+    const both = newSessionArgv({ ...input, memoryTools: true });
+    expect(both.filter((arg) => arg === '--mcp-server')).toHaveLength(2);
+  }
+});

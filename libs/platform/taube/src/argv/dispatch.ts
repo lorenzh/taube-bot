@@ -17,6 +17,7 @@ export type DispatchTarget =
 
 export interface NewSessionInput {
   readonly agentId: AgentId;
+  readonly skillTools?: boolean | undefined;
   readonly memoryTools?: boolean | undefined;
   readonly target: DispatchTarget;
   /** ID of the queue entry; Taube finds the run again by it (spec §2.4). */
@@ -46,6 +47,20 @@ function selectionArgs({ model, effort }: Pick<NewSessionInput, 'model' | 'effor
   ];
 }
 
+function mcpArgs(name: 'memory' | 'skills', enabled?: boolean): string[] {
+  return enabled
+    ? [
+        '--mcp-server',
+        JSON.stringify({
+          name,
+          command: '/usr/local/bin/ta',
+          args: [name, 'mcp'],
+          env: [],
+        }),
+      ]
+    : [];
+}
+
 const allowArgs = (): string[] => ALLOWED_TOOL_KINDS.flatMap((kind) => ['--allow', kind]);
 
 /**
@@ -59,17 +74,8 @@ export function newSessionArgv(input: NewSessionInput): string[] {
     'dispatch',
     input.target.backend,
     ...selectionArgs(input),
-    ...(input.memoryTools
-      ? [
-          '--mcp-server',
-          JSON.stringify({
-            name: 'memory',
-            command: '/usr/local/bin/ta',
-            args: ['memory', 'mcp'],
-            env: [],
-          }),
-        ]
-      : []),
+    ...mcpArgs('memory', input.memoryTools),
+    ...mcpArgs('skills', input.skillTools),
     '--detach',
     '--request-id',
     input.requestId,

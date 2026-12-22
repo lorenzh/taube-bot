@@ -20,3 +20,5 @@ Logic of the agents domain without HTTP: create, rename, change and delete agent
 ## Tests
 
 `bun nx test agents-server-domain`: specs for the service, the folders, the slugs and the setup scripts.
+
+`openSkills` combines built-in, global and per-agent skills. It enforces scope and owner approval, guards revisions during downloads and publishes the effective read-only files. See [Skill management](../../../docs/skills.md).

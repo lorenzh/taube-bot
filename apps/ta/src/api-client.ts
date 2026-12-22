@@ -1,6 +1,7 @@
 import {
   AGENT_API_BASE_PATH,
   AGENT_API_CLIENT,
+  AGENT_API_PATH,
   AGENT_API_ERROR,
   AGENT_API_LIMITS,
   AGENT_TOKEN_SCHEME,
@@ -94,7 +95,11 @@ function fetchApi(io: Io, target: Target, request: ApiRequest, signal: AbortSign
 }
 
 async function send(io: Io, target: Target, request: ApiRequest) {
-  const signal = AbortSignal.timeout(AGENT_API_CLIENT.timeoutMs);
+  const signal = AbortSignal.timeout(
+    request.path === AGENT_API_PATH.skills
+      ? AGENT_API_CLIENT.skillsTimeoutMs
+      : AGENT_API_CLIENT.timeoutMs,
+  );
   const response = await fetchApi(io, target, request, signal);
   const text = await readCapped(response, AGENT_API_CLIENT.responseMaxBytes);
   return text === undefined ? undefined : { response, text };

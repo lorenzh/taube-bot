@@ -54,11 +54,13 @@ if (launcher && 'notify' in started && started.notify) {
 
 // App API for nginx (network `edge`), agent API for agent containers (network `agents`).
 const appServer = Bun.serve({
+  idleTimeout: 125,
   port: value.port,
   fetch: started.app.fetch,
   websocket: realtimeWebSocketHandler,
 });
 const agentServer = Bun.serve({
+  idleTimeout: 125,
   port: value.agentPort,
   fetch: createAgentApp({
     agentSubnet: value.agentSubnet,

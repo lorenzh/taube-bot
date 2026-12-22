@@ -30,6 +30,13 @@
   [routerLink]="['/agents',id(),'memory']"
   >{{'chat.settings.memories'|transloco}}</a
 >
+<a
+  hlmBtn
+  class="h-11 w-full justify-start"
+  variant="outline"
+  [routerLink]="['/agents',id(),'skills']"
+  >{{'chat.settings.skills'|transloco}}</a
+>
 <ta-agent-options
   [draft]="draft"
   [targets]="store.targets()"

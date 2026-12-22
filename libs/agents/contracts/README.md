@@ -16,6 +16,12 @@ Zod schemas, constants and error codes of the agents domain: the `Agent` record 
 - `AGENTS_ERROR`, `AgentsErrorCode`: error catalog.
 - `utf8Length`: byte length used by the size limits.
 
+## Skill schemas
+
+The secondary entry point `@taube-bot/agents/contracts/skills` exports the owner and agent
+commands, catalog hits, file bundles, proposals and results. Keeping these schemas out of
+the main entry point lets the web app load them only when a skill view opens.
+
 ## Tests
 
 `bun nx test agents-contracts`: specs for the agent schemas and the sub-agent targets.

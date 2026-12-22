@@ -1,0 +1,54 @@
+@let item=entry();
+<details class="rounded-xl border text-sm">
+  <summary class="cursor-pointer p-4">
+    <strong>{{item.name}}</strong>
+    <span class="bg-secondary text-secondary-foreground ml-1 rounded-full px-2 py-1 text-xs"
+      >{{origin()|transloco}}</span
+    >
+    @if(!item.enabled){<span class="text-muted-foreground ml-1 text-xs"
+      >{{'skills.inactive'|transloco}}</span
+    >}
+    <span class="text-muted-foreground mt-1 block">{{item.description}}</span>
+  </summary>
+  <fieldset class="min-w-0 space-y-3 px-4 pb-4" [disabled]="api.busy()">
+    <p class="text-muted-foreground text-xs">
+      {{item.source}} · {{item.ref}} · {{'skills.version'|transloco}} {{item.version}}
+    </p>
+    <ta-skill-actions
+      [entry]="item"
+      (inspect)="inspect($event)"
+      (changeSkill)="change($event)"
+      (preview)="preview()"
+      (remove)="deleting.set(true)"
+    />
+    @if(deleting()){
+    <div class="flex flex-wrap gap-2">
+      <button hlmBtn class="h-11" variant="destructive" type="button" (click)="change('remove')">
+        {{'skills.confirm'|transloco}}
+      </button>
+      <button hlmBtn class="h-11" variant="outline" type="button" (click)="deleting.set(false)">
+        {{'skills.cancel'|transloco}}
+      </button>
+    </div>
+    } @if(candidate();as update){ @if(update.ref===item.ref){
+    <p role="status">{{'skills.latest'|transloco}}</p>
+    } @else{
+    <p>{{'skills.risk'|transloco}}</p>
+    <ta-skill-files [bundle]="update" />
+    <button hlmBtn class="h-11" type="button" (click)="change('update')">
+      {{'skills.update'|transloco}}
+    </button>
+    } }
+    <ta-skill-status />
+    @if(files();as data){
+    <ta-skill-files [bundle]="data" />
+    }
+    <ta-skill-history
+      [entry]="item"
+      [history]="history()"
+      [previous]="previous()"
+      (compare)="compare($event)"
+      (restore)="change('restore',$event)"
+    />
+  </fieldset>
+</details>

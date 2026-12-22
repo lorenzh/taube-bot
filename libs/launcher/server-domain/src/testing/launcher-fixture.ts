@@ -25,6 +25,8 @@ const DATA_FOLDERS = [
   'workspaces/taube',
   'homes/research',
   'homes/taube',
+  'skills/research',
+  'skills/taube',
   'global',
   'cred/codex',
   'cred/grok',

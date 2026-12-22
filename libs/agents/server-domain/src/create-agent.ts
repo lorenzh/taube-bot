@@ -17,6 +17,7 @@ const TAUBE_BACKEND = 'claude';
 function insertAgent(deps: AgentsDependencies, row: AgentRow, setupScript: string): Agent {
   // Files first: a failure there leaves no record without folders.
   deps.folders.create(row.id);
+  deps.prepareSkills?.(row.id);
   deps.setupScripts.write(row.id, setupScript);
   deps.repository.insert(row);
   return toAgent(deps, row);

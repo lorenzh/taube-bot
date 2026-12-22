@@ -7,6 +7,7 @@ import {
   lucideHistory,
   lucideBrain,
   lucideBookOpen,
+  lucidePuzzle,
 } from '@ng-icons/lucide';
 import { GlobalEditor } from '@taube-bot/chat/web-feature';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
@@ -53,6 +54,7 @@ const AREA_IDS: readonly AreaId[] = ['device', 'server'];
       lucideHistory,
       lucideBrain,
       lucideBookOpen,
+      lucidePuzzle,
     }),
   ],
   templateUrl: './settings.page.html',
@@ -62,6 +64,7 @@ export default class SettingsPage {
   protected readonly sections = [
     { path: '/memory', label: 'settings.memories', icon: 'lucideBookOpen' },
     { path: '/memory/settings', label: 'settings.context', icon: 'lucideBrain' },
+    { path: '/skills', label: 'settings.skills', icon: 'lucidePuzzle' },
     { path: '/logins', label: 'settings.logins', icon: 'lucideKeyRound' },
     { path: '/routines', label: 'settings.routines', icon: 'lucideCalendarClock' },
     { path: '/vault', label: 'settings.vault', icon: 'lucideVault' },

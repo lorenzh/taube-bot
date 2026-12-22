@@ -13,6 +13,7 @@ export interface AgentsSetup {
   readonly dataDir: string;
   readonly clock: Clock;
   readonly logger: Logger;
+  readonly prepareSkills?: (id: AgentId) => void;
   readonly startNewSession?: (id: AgentId) => void;
   readonly maxSessions?: number;
   readonly isTurnRunning: (id: AgentId) => boolean;
