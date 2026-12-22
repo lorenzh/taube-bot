@@ -14,6 +14,7 @@ import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
 import { SelectRow } from '@taube-bot/shared/ui';
 import { MemoryHeader, MemoryStatus, pageHost, injectDisplay } from './common';
+import { SummaryBody } from './summary-body';
 import { bytes } from './presentation';
 import { provideMemoryTexts } from './texts';
 
@@ -25,7 +26,7 @@ export function setBackend(input: ContextSettings, backend: Backend): ContextSet
 
 @Component({
   selector: 'ta-settings-feedback',
-  imports: [TranslocoPipe, HlmButton],
+  imports: [TranslocoPipe, HlmButton, SummaryBody],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-feedback.html',
 })

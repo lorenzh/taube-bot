@@ -1,13 +1,12 @@
 @let item=row(); @for(version of versions();track version.version){
 <section class="space-y-2 border-t pt-2">
   <p class="text-xs text-muted-foreground">
-    {{'memory.version'|transloco}} {{display.num(version.version)}} ·
-    {{display.date(version.updatedAt)}} · {{summaryStatus(version.status)|transloco}}
+    <ta-summary-origin [row]="version" /> · {{display.date(version.updatedAt)}} ·
+    {{summaryStatus(version.status)|transloco}}
   </p>
   @if(version.text;as old){
   <h3 class="font-semibold">{{old.topic}}</h3>
-  <p>{{old.short}}</p>
-  <p class="whitespace-pre-wrap">{{old.full}}</p>
+  <ta-summary-body [text]="old" />
   @if(version.version!==item.version){
   <button
     hlmBtn

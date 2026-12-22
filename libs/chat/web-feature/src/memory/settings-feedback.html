@@ -5,8 +5,7 @@
     · {{display.num(bytes(result.sample))}} {{'memory.bytes'|transloco}}
   </h2>
   <p>{{result.sample?.topic}}</p>
-  <p>{{result.sample?.short}}</p>
-  <p class="whitespace-pre-wrap">{{result.sample?.full}}</p>
+  @if(result.sample;as text){<ta-summary-body [text]="text" />}
 </section>
 }@else if(api.error()&&!configured()){<button hlmBtn type="button" (click)="retry.emit()">
   {{'memory.retry'|transloco}}</button

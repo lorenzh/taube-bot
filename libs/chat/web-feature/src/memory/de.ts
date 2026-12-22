@@ -1,4 +1,12 @@
 export const de = {
+  contextFrame: 'Kontextregeln',
+  header: 'Kopfzeile',
+  toolNote: 'Werkzeughinweis',
+  matched: 'Passender Treffer',
+  localExtract: 'Lokal · Textauszug',
+  manual: 'Manuell bearbeitet',
+  shortVariant: 'Kurzfassung',
+  effortLabel: 'Aufwand',
   ms: 'ms',
   section: 'Zum Abschnitt',
   accepted: 'Angenommen',
