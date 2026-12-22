@@ -6,6 +6,8 @@ Domain-free types and helpers for the contracts of every domain: branded IDs, `R
 
 ## Public API
 
+- `AGENT_ID_PATTERN`, `AGENT_ID_MAX_LENGTH` validate the public agent slug used in chat links.
+
 - `brandedId(brand)`, `AgentId`, `TaubeSessionId`, `RequestId`, `VaultEntryId`: IDs that cannot be mixed up; only parsing produces one.
 - `Result`, `ok()`, `err()`, `Ok`, `Err`: typed results with an error code instead of a thrown string.
 - `ErrorCatalog`, `ErrorCode`: the type of a domain's error code object.

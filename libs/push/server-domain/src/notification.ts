@@ -1,11 +1,12 @@
 import type { PushSubscription, PushTopics } from '@taube-bot/push/contracts';
+import { AGENT_ID_PATTERN, type AgentId } from '@taube-bot/shared/contracts';
 
 export type PushEvent =
-  | { kind: 'finished' | 'proposal' | 'vault'; agentName: string }
-  | { kind: 'routine' | 'notify'; agentName: string; text: string }
+  | { kind: 'finished' | 'proposal' | 'vault'; agentId: AgentId; agentName: string }
+  | { kind: 'routine' | 'notify'; agentId: AgentId; agentName: string; text: string }
   | { kind: 'backupFailed' | 'launcherFailed' }
-  | { kind: 'loginExpired'; agentName: string; backend: string }
-  | { kind: 'startFailed'; agentName: string; cause: string };
+  | { kind: 'loginExpired'; agentId: AgentId; agentName: string; backend: string }
+  | { kind: 'startFailed'; agentId?: AgentId; agentName: string; cause: string };
 export type PushNotify = (event: PushEvent) => void;
 const topics: Record<PushEvent['kind'], keyof PushTopics> = {
   finished: 'finished',
@@ -45,6 +46,13 @@ function text(event: PushEvent, en: boolean): string {
   }
   return messages[event.kind][en ? 1 : 0];
 }
+// Only a single slug may follow /agents/. Names and message bodies are display text.
+function destination(event: PushEvent) {
+  if (!('agentName' in event)) return '/settings?area=server';
+  if (!event.agentId) return '/logins';
+  return AGENT_ID_PATTERN.test(event.agentId) ? '/agents/' + event.agentId : '/';
+}
+
 const MAX_TEXT = 100;
 export function notification(event: PushEvent, device: PushSubscription) {
   if (!device.topics[topics[event.kind]]) return undefined;
@@ -52,5 +60,6 @@ export function notification(event: PushEvent, device: PushSubscription) {
   const body = Array.from(text(event, device.formats.language === 'en').slice(0, MAX_TEXT * 2))
     .slice(0, MAX_TEXT)
     .join('');
-  return { notification: { title, body } };
+  const action = { operation: 'navigateLastFocusedOrOpen', url: destination(event) };
+  return { notification: { title, body, data: { onActionClick: { default: action } } } };
 }

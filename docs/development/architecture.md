@@ -318,6 +318,8 @@ One user, passkeys only (spec §11.4), through Better Auth with its passkey plug
 
 ## Push
 
+The default notification click action navigates the last focused app window or opens one. Completions, routine results, notifications, vault requests and agent failures link to the agent chat by stable ID. Proposals open the built-in chat. Backend mode warnings open logins and host failures open server settings. An expired app session requires a passkey before returning to the requested chat.
+
 A signed-in Chrome device uses Angular SwPush in the production build. The Angular service worker caches shell assets only. Navigation to `/api` and `/ws` is excluded. A subscription includes its topics and format preferences. Settings warns when no device accepts approval requests. Both ordinary completions and feedback completions use the agent topic. Routine, proposal and operations integrations call the application notification port.
 
 The push domain stores VAPID keys and up to 64 subscriptions in the server database. Protect backups accordingly. The client never receives the private key or another subscription. Delivery uses encrypted Web Push to Chrome FCM endpoints only, without redirects. A failed delivery is logged without its endpoint, error details or message. Up to 64 requests run at once with a ten-second timeout. Delivery is best effort and excess requests are dropped. A 404 or 410 removes just that subscription revision.

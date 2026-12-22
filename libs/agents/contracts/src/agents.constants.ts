@@ -28,17 +28,7 @@ export const INSTRUCTION_MAX_BYTES = 16 * 1024;
  */
 export const SETUP_SCRIPT_MAX_BYTES = 16 * 1024;
 
-/**
- * Longest agent ID: the launcher names the container `agent-<id>` and accepts only
- * `^agent-[a-z0-9][a-z0-9-]{0,62}$` (spec §8.1).
- */
-export const AGENT_ID_MAX_LENGTH = 63;
-
-/**
- * Shape of an agent ID: lowercase letters and digits joined by single dashes (spec §9.1), at
- * most `AGENT_ID_MAX_LENGTH` characters.
- */
-export const AGENT_ID_PATTERN = /^(?=.{1,63}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export { AGENT_ID_MAX_LENGTH, AGENT_ID_PATTERN } from '@taube-bot/shared/contracts';
 
 /** Longest display name; the ID slug is derived from it. */
 export const AGENT_NAME_MAX_LENGTH = 64;

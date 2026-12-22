@@ -44,7 +44,7 @@ export function rotation(stop: (agent: AgentId) => void) {
 }
 
 type Notice =
-  | { kind: 'loginExpired'; agentName: string; backend: Backend }
+  | { kind: 'loginExpired'; agentId: AgentId; agentName: string; backend: Backend }
   | { kind: 'startFailed'; agentName: string; cause: 'session-mode-missing' };
 interface Options extends Pick<ServerAppStart, 'clock' | 'db' | 'logger' | 'launcher'> {
   dataDir: string;
@@ -132,7 +132,7 @@ export function startLogins(options: Options) {
       if (!agent.ok) return;
       const { name: agentName, backend } = agent.value;
       service.turn(backend, kind);
-      if (kind === 'loginExpired') notify?.({ kind, agentName, backend });
+      if (kind === 'loginExpired') notify?.({ kind, agentId: id, agentName, backend });
     },
   };
 }

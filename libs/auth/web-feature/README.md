@@ -9,6 +9,8 @@ texts. It connects `auth-web-data-access` to `auth-web-ui`.
   recovery token from `taube-bot-admin setup-token`; `/login` links to it.
 - `PasskeySettings` and `DeviceSettings` for the settings page.
 - Guards: `signedInGuard` sends signed-out devices to the setup (no passkey yet) or the login.
+  A direct `/agents/:id` link with a valid slug and no query or fragment reopens that chat after
+  passkey login. Reloading or leaving the login page discards the destination.
 - `provideSignedOutRedirect` leads a device to the login when its session ends.
 - The Transloco scope `auth` with all texts is in `src/i18n`; each page and section provides it.
 

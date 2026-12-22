@@ -14,9 +14,10 @@ export function agentNotifications(agents: Pick<AgentsService, 'get'>, notify: P
     if (!agent.ok) return;
     const { name: agentName, backend } = agent.value;
     if (kind === 'loginExpired' || cause === 'login-missing')
-      notify({ kind: 'loginExpired', agentName, backend });
-    else if (kind === 'startFailed') notify({ kind, agentName, cause: cause ?? 'container' });
-    else notify({ kind, agentName });
+      notify({ kind: 'loginExpired', agentId, agentName, backend });
+    else if (kind === 'startFailed')
+      notify({ kind, agentId, agentName, cause: cause ?? 'container' });
+    else notify({ kind, agentId, agentName });
   };
 }
 export function observedVault(
