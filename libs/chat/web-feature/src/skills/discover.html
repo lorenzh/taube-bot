@@ -1,0 +1,81 @@
+<fieldset class="min-w-0 space-y-4 text-sm" [disabled]="api.busy()">
+  <div class="space-y-1">
+    <label class="font-medium" for="skill-query">{{'skills.query'|transloco}}</label>
+    <div class="flex gap-2">
+      <input
+        hlmInput
+        class="h-11 min-w-0 flex-1"
+        id="skill-query"
+        type="search"
+        maxlength="128"
+        #query
+        (keydown.enter)="find(query.value,true)"
+      />
+      <button hlmBtn class="h-11" type="button" (click)="find(query.value,true)">
+        {{'skills.search'|transloco}}
+      </button>
+    </div>
+  </div>
+  <div class="space-y-1">
+    <label class="font-medium" for="skill-source">{{'skills.source'|transloco}}</label>
+    <div class="flex gap-2">
+      <input
+        hlmInput
+        class="h-11 min-w-0 flex-1"
+        id="skill-source"
+        maxlength="512"
+        #source
+        [placeholder]="'skills.placeholder'|transloco"
+        (keydown.enter)="find(source.value,false)"
+      />
+      <button
+        hlmBtn
+        class="h-11"
+        variant="outline"
+        type="button"
+        (click)="find(source.value,false)"
+      >
+        {{'skills.inspect'|transloco}}
+      </button>
+    </div>
+  </div>
+  @if(hits();as results){
+  <div class="divide-y rounded-xl border">
+    @for(hit of results;track hit.source+'/'+hit.name){
+    <div class="space-y-2 p-3">
+      <label class="flex min-h-11 items-center gap-3">
+        <input
+          type="checkbox"
+          class="size-5 shrink-0"
+          [disabled]="!hit.ref||installed().includes(hit)"
+          [checked]="selected().includes(hit)"
+          (change)="toggle(hit)"
+        />
+        <span
+          ><strong>{{hit.name}}</strong
+          ><span class="text-muted-foreground block text-xs">{{hit.source}} {{hit.ref}}</span></span
+        >
+      </label>
+      <p>{{hit.description}}</p>
+      @if(installed().includes(hit)){
+      <p role="status">{{'skills.installed'|transloco}}</p>
+      } @else {
+      <button type="button" hlmBtn class="h-11" variant="outline" (click)="inspect(hit)">
+        {{'skills.files'|transloco}}
+      </button>
+      } @if(preview()===hit?preview():null;as data){
+      <ta-skill-files [bundle]="data" />
+      }
+    </div>
+    } @empty {
+    <p class="p-3">{{'skills.empty'|transloco}}</p>
+    }
+  </div>
+  } @if(selected().length){
+  <p>{{'skills.risk'|transloco}}</p>
+  <button hlmBtn class="h-11 w-full" type="button" (click)="install()">
+    {{'skills.install'|transloco}} ({{selected().length}}) · {{scope()}}
+  </button>
+  }
+</fieldset>
+<ta-skill-status />

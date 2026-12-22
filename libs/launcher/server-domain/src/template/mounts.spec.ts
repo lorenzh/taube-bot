@@ -16,6 +16,7 @@ const binds = (mounts: ReturnType<typeof mountsFor>) =>
 const OWN_MOUNTS = (id: string) => [
   `${DATA}/workspaces/${id}:/workspace:rw`,
   `${DATA}/homes/${id}:/root:rw`,
+  `${DATA}/skills/${id}:/opt/taube-skills:ro`,
   `${DATA}/global:/root/.agents:ro`,
   `${DATA}/cred/codex:/root/.codex:rw`,
   `${DATA}/cred/grok:/root/.grok:rw`,
@@ -23,7 +24,7 @@ const OWN_MOUNTS = (id: string) => [
 ];
 
 describe('mountsFor', () => {
-  it('§3.2: agent role mounts only its own workspace, its home, global read-only, the shared logins and the run tmpfs', () => {
+  it('§3.2: agent role mounts only its own workspace, its home, skills and global read-only, the shared logins and the run tmpfs', () => {
     expect(binds(mountsFor({ role: 'agent', agentId: research }, DATA))).toEqual(
       OWN_MOUNTS('research'),
     );

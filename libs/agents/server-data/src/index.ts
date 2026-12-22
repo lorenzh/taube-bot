@@ -8,3 +8,6 @@ export {
 } from './setup-hash-repository';
 export { agentSetupHashes, type AgentSetupHashesRow } from './setup-hashes.schema';
 export { proposalRepository } from './proposal-repository';
+export { createSkillInstaller, type SkillInstaller } from './skill-installer';
+export { skillStore, type SkillRevision, type SkillStore } from './skill-store';
+export { assertPublicText } from './skill-installer-files';

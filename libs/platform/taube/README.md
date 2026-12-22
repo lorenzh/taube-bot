@@ -19,3 +19,5 @@ Builds and runs the Taube CLI calls of spec §10.2 through the launcher's `exec`
 ## Tests
 
 `bun nx test platform-taube`: specs for the argv per backend, the parsers (synthetic fixtures), the version check and the client against the fake launcher of `@taube-bot/platform/launcher-client/testing`.
+
+`skillTools` registers the internal `ta skills mcp` server independently of `memoryTools`. Native follow-ups inherit both settings.

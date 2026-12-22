@@ -7,7 +7,7 @@ import { createLogger, loadConfig, systemClock } from '@taube-bot/platform/serve
 import { openQueue } from '@taube-bot/queue/server-domain';
 import { AgentId } from '@taube-bot/shared/contracts';
 import type { MiddlewareHandler } from 'hono';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { statSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startAgents } from './agents';
@@ -27,7 +27,7 @@ function startServer() {
   if (!config.ok) throw new Error(config.issues.join('\n'));
   const { db } = startDatabase({ ...config.value, clock: systemClock });
   const queue = openQueue({ db, clock: systemClock });
-  const { service, routes } = startAgents({
+  const { service, routes, skillRoutes, skills } = startAgents({
     db,
     dataDir,
     clock: systemClock,
@@ -38,7 +38,7 @@ function startServer() {
     targets: () => [{ target: 'codex', models: ['synthetic'], efforts: ['high'] }],
   });
   service.onDelete(queue.onAgentDeleted);
-  return { resets, db, queue, agents: routes, service, dir: dataDir };
+  return { resets, db, queue, skillRoutes, skills, agents: routes, service, dir: dataDir };
 }
 
 describe('startAgents', () => {
@@ -182,5 +182,38 @@ it('§11.6: the automatic completion notification keeps the chat ID after a rena
   const events: unknown[] = [];
   agentNotifications(service, (event) => events.push(event))(id, 'finished');
   expect(events).toEqual([{ kind: 'finished', agentId: id, agentName: 'Renamed' }]);
+  db.$client.close();
+});
+
+it('publishes global skills for new agents and guards owner changes through deletion', async () => {
+  const { db, agents, dir, skills, skillRoutes } = startServer();
+  const post = (value: unknown) =>
+    skillRoutes.request('/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(value),
+    });
+  const name = 'trains';
+  const content = '---\nname: trains\ndescription: Check schedules\n---\nCompare journeys.';
+  const save = await post({ action: 'save', scope: '@global', name, content });
+  expect(save.headers.get('cache-control')).toBe('no-store');
+  expect(await save.json()).toEqual({});
+  await agents.request('/', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Mira', backend: 'codex' }),
+  });
+  const folder = join(dir, 'skills', 'mira', 'current');
+  const file = join(folder, name, 'SKILL.md');
+  expect(statSync(folder).mode & 0o005).toBe(0o005);
+  expect(statSync(file).mode & 0o004).toBe(0o004);
+  const { proposals } = await skills.tool('mira', { action: 'disable', name });
+  const id = proposals?.[0]?.id;
+  expect(id).toBeDefined();
+  expect(existsSync(file)).toBeTrue();
+  expect(await (await post({ action: 'approve', id })).json()).toEqual({});
+  expect(existsSync(file)).toBeFalse();
+  await agents.request('/mira', { method: 'DELETE' });
+  expect((await skills.owner({ action: 'status', id })).proposals).toEqual([]);
   db.$client.close();
 });

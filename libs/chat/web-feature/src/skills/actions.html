@@ -1,0 +1,33 @@
+@let item=entry();
+<div class="flex flex-wrap gap-2">
+  <button hlmBtn class="h-11" variant="outline" type="button" (click)="inspect.emit('read')">
+    {{'skills.files'|transloco}}
+  </button>
+  @if(item.scope!=='@system'){
+  <button
+    hlmBtn
+    class="h-11"
+    variant="outline"
+    type="button"
+    (click)="changeSkill.emit(item.enabled?'disable':'enable')"
+  >
+    {{(item.enabled?'skills.disable':'skills.enable')|transloco}}
+  </button>
+  @if(allowEdit()){
+  <button hlmBtn class="h-11" variant="outline" type="button" (click)="inspect.emit('edit')">
+    {{(item.inherited?'skills.override':'skills.edit')|transloco}}
+  </button>
+  } @if(!item.inherited){
+  <button hlmBtn class="h-11" variant="outline" type="button" (click)="inspect.emit('history')">
+    {{'skills.history'|transloco}}
+  </button>
+  @if(item.source!=='@local'){
+  <button hlmBtn class="h-11" variant="outline" type="button" (click)="preview.emit()">
+    {{'skills.check'|transloco}}
+  </button>
+  }
+  <button hlmBtn class="h-11" variant="ghost" type="button" (click)="remove.emit()">
+    {{'skills.remove'|transloco}}
+  </button>
+  } }
+</div>

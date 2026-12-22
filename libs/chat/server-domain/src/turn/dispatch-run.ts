@@ -89,6 +89,7 @@ async function sendWithReplay(deps: ChatDependencies, agent: ChatAgent, request:
 function send(deps: ChatDependencies, agent: ChatAgent, request: RunRequest) {
   if (deps.modeMissing?.(agent.backend)) return undefined;
   const common = {
+    ...(deps.context ? { skillTools: true } : {}),
     ...(deps.context?.toolsEnabled(agent.id, request.chatSessionId) ? { memoryTools: true } : {}),
     agentId: agent.id,
     requestId: request.taubeRequestId,

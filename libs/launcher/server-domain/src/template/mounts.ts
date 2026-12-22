@@ -25,6 +25,7 @@ function agentMounts(dataDir: string, agentId: string): DockerMount[] {
   return [
     bind(join(dataDir, 'workspaces', agentId), '/workspace', false),
     bind(join(dataDir, 'homes', agentId), '/root', false),
+    bind(join(dataDir, 'skills', agentId), '/opt/taube-skills', true),
     bind(join(dataDir, 'global'), '/root/.agents', true),
     credentials(dataDir, 'codex'),
     credentials(dataDir, 'grok'),

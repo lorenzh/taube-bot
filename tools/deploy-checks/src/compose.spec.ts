@@ -2,10 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import { mountsOf, readCompose, type ComposeService } from './deploy-files';
 
 const compose = readCompose();
-const { server = {}, launcher = {}, agent = {} } = compose.services;
+const { server = {}, launcher = {}, agent = {}, skills = {} } = compose.services;
 const DOCKER_SOCKET = '/var/run/docker.sock';
 const SECRETS_ON_HOST = '/etc/taube-bot/secrets/';
-const RUNNING = { server, launcher };
+const RUNNING = { server, launcher, skills };
 /** Agents run as root and leave 0600 files in 0700 folders (spec §1.1: the server reads and writes them). */
 const SERVER_CAPABILITIES = ['DAC_OVERRIDE', 'DAC_READ_SEARCH', 'FOWNER'];
 
@@ -15,8 +15,8 @@ const mountsSocket = (service: ComposeService) =>
   mountsOf(service).some(({ source }) => source === DOCKER_SOCKET);
 
 describe('docker-compose.yml: services and networks (§1)', () => {
-  it('§1: runs server and launcher, and builds the agent image only', () => {
-    expect(Object.keys(compose.services).sort()).toEqual(['agent', 'launcher', 'server']);
+  it('§1: runs server, launcher and skills, and builds the agent image only', () => {
+    expect(Object.keys(compose.services).sort()).toEqual(['agent', 'launcher', 'server', 'skills']);
     expect(agent.profiles).toEqual(['build']);
   });
 
@@ -154,4 +154,14 @@ describe('docker-compose.yml: operation (§10.3, §14.2, §14.3)', () => {
       expect(service.pull_policy).toBe('build');
     }
   });
+});
+
+it('isolates the installer and shares only its Unix socket with the server', () => {
+  const socket = { source: 'skills-api', target: '/run/skills' };
+  expect(skills.user).toEqual('10001:10001');
+  expect(skills.networks).toEqual(['catalog']);
+  expect(skills.secrets).toBeUndefined();
+  expect(mountsOf(skills)).toEqual([{ ...socket, readOnly: false }]);
+  expect(mountsOf(server)).toContainEqual({ ...socket, readOnly: true });
+  expect(mountsOf(launcher).some(({ source }) => source === socket.source)).toBeFalse();
 });

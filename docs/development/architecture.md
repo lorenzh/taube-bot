@@ -15,6 +15,10 @@ flowchart LR
     launcher
   end
   server -->|:9000 launcher API| launcher
+  subgraph catalog [network catalog]
+    skills
+  end
+  server -->|Unix socket| skills
   launcher -->|docker.sock| docker[(Docker)]
   subgraph agents [network agents]
     agentA[agent container]
@@ -32,6 +36,7 @@ flowchart LR
 | `nginx`           | TLS, the only published port; forwards `/`, `/api` and `/ws` to the server's app port. Runs outside this repo.  | `edge`                      | no            |
 | `server`          | Hono on Bun: auth, agents, chat, queue, routines, agent API, vault, audit, push, search, backend logins, backup | `edge`, `agents`, `control` | no            |
 | `launcher`        | The only service with `/var/run/docker.sock`; creates agent and login containers from a fixed template          | `control`                   | yes           |
+| `skills`          | Isolated public skill search and installation at a fixed Git revision                                           | `catalog`                   | no            |
 | `agent-<id>`      | One container per agent, started on demand: Taube CLI, Claude Code, Codex, Grok, `ta`, `vault run`              | `agents`                    | no            |
 | `login-<backend>` | Short-lived container for one backend login                                                                     | `agents`                    | no            |
 
@@ -39,6 +44,7 @@ Ports and networks:
 
 - `edge`: nginx to the server's app port 8080.
 - `control`: server to launcher on port 9000; `internal: true`, so it has no route out.
+- `catalog` gives the installer outbound connectivity. Its API listens only on a Unix socket shared with the server.
 - `agents`: agent containers to the server's agent port 8081. Agents keep internet access.
 
 Rules:
@@ -220,15 +226,18 @@ Agent output is untrusted (spec §10.4): it may hold what an agent read on a hos
 - The launcher logs method, path and status of requests and the names of containers, never a request body, environment values or stdin.
 - Launcher client (`libs/platform/launcher-client`; API in its README): every answer is a `Result` and is checked against the `launcher-contracts` schemas; it never throws for a failure that can happen and logs nothing. An `AbortSignal` closes an `exec` or `events` stream, but an exec process keeps running until `kill`. The client never reconnects: the caller reconnects `events` and reads `status` to catch up. The time limit (30 s) covers a plain answer or opening an exec stream, not an open stream; `events` has none, because the launcher sends no headers before the first event. A line over 1 MiB ends a stream with `invalid-response`.
 
-| Host path (`DATA/…`) | Target           | `taube` | `agent` | `login-codex` | `login-grok` | `login-claude` |
-| -------------------- | ---------------- | ------- | ------- | ------------- | ------------ | -------------- |
-| `workspaces/<id>`    | `/workspace`     | rw      | rw      | –             | –            | –              |
-| `workspaces`         | `/agents`        | ro      | –       | –             | –            | –              |
-| `homes/<id>`         | `/root`          | rw      | rw      | –             | –            | –              |
-| `global`             | `/root/.agents`  | ro      | ro      | –             | –            | –              |
-| `cred/codex`         | `/root/.codex`   | rw      | rw      | rw            | –            | –              |
-| `cred/grok`          | `/root/.grok`    | rw      | rw      | –             | rw           | –              |
-| tmpfs                | `/run/taube-bot` | rw      | rw      | –             | –            | –              |
+| Host path (`DATA/…`) | Target              | `taube` | `agent` | `login-codex` | `login-grok` | `login-claude` |
+| -------------------- | ------------------- | ------- | ------- | ------------- | ------------ | -------------- |
+| `workspaces/<id>`    | `/workspace`        | rw      | rw      | –             | –            | –              |
+| `workspaces`         | `/agents`           | ro      | –       | –             | –            | –              |
+| `homes/<id>`         | `/root`             | rw      | rw      | –             | –            | –              |
+| `skills/<id>`        | `/opt/taube-skills` | ro      | ro      | –             | –            | –              |
+| `global`             | `/root/.agents`     | ro      | ro      | –             | –            | –              |
+| `cred/codex`         | `/root/.codex`      | rw      | rw      | rw            | –            | –              |
+| `cred/grok`          | `/root/.grok`       | rw      | rw      | –             | rw           | –              |
+| tmpfs                | `/run/taube-bot`    | rw      | rw      | –             | –            | –              |
+
+The server publishes each agent's effective skills in `skills/<id>` before startup. The launcher mounts the stable parent so the server can switch `current` while the agent runs. At startup the agent links `.agents/skills`, `.claude/skills` and `.grok/skills` in its workspace to `/opt/taube-skills/current`. It also links the private `/root/.claude/skills` so Grok can discover skills before workspace trust. Shared login folders never receive skill links. Existing paths are preserved. When discovery conflicts with local files, agents can still list available skills with `ta skills list` and read them from the mount. The server registers `ta skills mcp` independently of memory on new chat sessions. A native follow-up keeps the original registration.
 
 Bind sources are host paths: `TAUBE_BOT_DATA` of the launcher names `DATA` on the host, and the directories must exist before `ensure`, because Docker does not create bind sources given as mounts. The server creates `workspaces/<id>` and `homes/<id>` with the agent (see [Agent records](#agent-records)); the launcher refuses a missing one with `launcher.mount-missing` (409).
 
@@ -386,12 +395,13 @@ The server pushes domain events to the app over one WebSocket at `/ws` on the ap
 
 ## Data on the host
 
-All data lives in one host directory, `DATA`. There are no named volumes.
+All application data lives in one host directory, `DATA`. The named volume `skills-api` holds only the installer socket.
 
 ```
 DATA/
   db/            SQLite database of the server (taube-bot.sqlite)
   workspaces/<id>/  workspace per agent (instructions, notes, inbox, tasks, setup.sh)
+  skills/<id>/   published skill generations per agent, current points at the active one
   homes/<id>/    home per agent (~/.taube, ~/.claude, installed tools)
   global/        AGENTS.md and setup.sh for all agents, rendered by the server
   cred/          shared Codex and Grok logins
@@ -434,6 +444,7 @@ One row per app, tool, domain or library group. A new library inside a listed gr
 | `migrations/`              | folder | Drizzle migrations as SQL, checked in                                                                                                                              |
 | `images/server`            | folder | Dockerfile of the server                                                                                                                                           |
 | `images/launcher`          | folder | Dockerfile of the launcher                                                                                                                                         |
+| `images/skills`            | folder | Dockerfile and health check of the skills installer                                                                                                                |
 | `images/agent`             | folder | Dockerfile of the agent image, start script, `taube-bot-setup`                                                                                                     |
 | `tools/workspace-rules`    | exists | Tag scheme, import rules for ESLint, architecture test                                                                                                             |
 | `tools/deploy-checks`      | exists | Static checks of `docker-compose.yml` and the Dockerfiles                                                                                                          |

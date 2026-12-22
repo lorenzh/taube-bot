@@ -133,7 +133,15 @@ describe('SettingsPage', () => {
     const navigation = element.querySelector('nav[aria-label="Server"]');
     expect(
       [...(navigation?.querySelectorAll('a') ?? [])].map((link) => link.getAttribute('href')),
-    ).toEqual(['/memory', '/memory/settings', '/logins', '/routines', '/vault', '/audit']);
+    ).toEqual([
+      '/memory',
+      '/memory/settings',
+      '/skills',
+      '/logins',
+      '/routines',
+      '/vault',
+      '/audit',
+    ]);
   });
 
   it('E73: a tap on a tab puts the area into the address, so the back button leaves it', async () => {

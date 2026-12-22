@@ -38,3 +38,4 @@ export {
   type SetupRunsSetup,
 } from './setup/setup-runs';
 export { readGlobalFiles, openProposals, type Proposals, type Decision } from './proposals';
+export { openSkills } from './skills';

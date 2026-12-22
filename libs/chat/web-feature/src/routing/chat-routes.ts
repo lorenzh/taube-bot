@@ -28,6 +28,12 @@ export const chatRoutes: Route[] = [
     providers: [provideSpartanHlm()],
     loadComponent: () => import('../memory/settings'),
   },
+  ...['skills', 'agents/:id/skills'].map((path) => ({
+    path,
+    data: { ownHeader: true },
+    providers: [provideSpartanHlm()],
+    loadComponent: () => import('../skills/manager'),
+  })),
   {
     path: 'memory',
     data: { ownHeader: true },

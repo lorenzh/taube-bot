@@ -92,3 +92,9 @@ describe('Dockerfiles', () => {
     expect(final).toMatch(/TAUBE_BOT_API=http:\/\/server:8081/);
   });
 });
+
+it('pins the skills CLI and runs the installer without root privileges', () => {
+  const image = readDockerfile('skills');
+  expect(image).toMatch(/skills@\d+\.\d+\.\d+/);
+  expect(finalStage(image)).toMatch(/^USER 10001:10001$/m);
+});

@@ -22,6 +22,7 @@ export const de = {
     saving: 'Speichern …',
   },
   settings: {
+    skills: 'Skills',
     memories: 'Erinnerungen',
     instructions: 'Anweisungen',
     setup: 'Setup',

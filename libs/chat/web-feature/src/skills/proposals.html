@@ -1,0 +1,33 @@
+@if(pending().length){
+<div class="mx-auto w-full max-w-xl space-y-2 text-sm wrap-anywhere">
+  @for(p of pending();track p.id){
+  <details class="rounded-xl border">
+    <summary class="cursor-pointer px-3 py-3 font-medium">
+      {{'skills.proposal'|transloco}} · {{p.name}}
+    </summary>
+    <fieldset [disabled]="api.busy()" class="min-w-0 space-y-2 px-3 pb-3">
+      <p>{{p.agentId}} → {{p.scope}} · {{action(p.action)|transloco}}</p>
+      <p class="text-muted-foreground text-xs">{{p.source}} {{p.ref}}</p>
+      @if(p.action==='install'||p.action==='update'){
+      <p>{{'skills.risk'|transloco}}</p>
+      @if(review();as selection){@if(selection.id===p.id){
+      <ta-skill-files [bundle]="selection.bundle" />
+      }}
+      <button hlmBtn class="h-11" variant="outline" type="button" (click)="inspect(p)">
+        {{'skills.files'|transloco}}
+      </button>
+      }
+      <div class="flex flex-wrap gap-2">
+        <button hlmBtn class="h-11" type="button" (click)="decide(p.id,'approve')">
+          {{'skills.approve'|transloco}}
+        </button>
+        <button hlmBtn class="h-11" type="button" variant="outline" (click)="decide(p.id,'reject')">
+          {{'skills.reject'|transloco}}
+        </button>
+      </div>
+    </fieldset>
+  </details>
+  }
+  <ta-skill-status />
+</div>
+}

@@ -149,6 +149,7 @@ function startCommands(
     chat: chat.service,
     submitProposal,
     memory: chat.context.tool,
+    skills: agents.skills.tool,
     subagents: chat.subagents.summary,
     queue,
     runtime: chat.runtime,
@@ -195,6 +196,7 @@ export function startServerApp(start: ServerAppStart) {
   const { db, config, clock, logger, launcher } = start;
   const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
   const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
+
   const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
   const { agents, chat, agentApi, logins, proposalRoutes, routines } = startAgentsAndChat({
     ...shared,
@@ -202,19 +204,18 @@ export function startServerApp(start: ServerAppStart) {
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
+  const web = webDir === undefined ? {} : { webDir };
   const routes = {
     '/api/proposals': proposalRoutes,
     '/api/logins': logins.routes,
     '/api/backup': backupRoutes({
-      clock,
-      logger,
-      guard,
-      dataDir,
+      ...shared,
       notify: () => push.notify({ kind: 'backupFailed' }),
     }),
     [PUSH_PATH]: createPushRoutes(push, guard),
     '/api/search': searchRoutes(db, guard),
     [AGENTS_PATH]: agents.routes,
+    '/api/skills': agents.skillRoutes,
     [AUDIT_API_PATH]: startAudit({ audit, logger, guard, hasSubagent: chat.subagents.has }),
     [CHAT_PATH]: chat.routes,
     ...chat.extraRoutes,
@@ -224,7 +225,6 @@ export function startServerApp(start: ServerAppStart) {
     [VAULT_API_PATH]: vault.routes,
     [REALTIME_PATH]: realtime.routes,
   };
-  const web = webDir === undefined ? {} : { webDir };
   return {
     notify: push.notify,
     app: createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web }),

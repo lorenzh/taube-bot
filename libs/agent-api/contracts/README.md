@@ -22,3 +22,5 @@ Routes, limits, error codes and schemas of the agent API (spec §4, §8.2), whic
 `bun nx test agent-api-contracts`: the schema boundaries and the error body.
 
 `SubagentStatus`, `SubagentOffset` and `SubagentList` validate the status filter and response of `ta subagents`.
+
+`AGENT_API_PATH.skills` accepts a `SkillsTool` and returns a `SkillsResult`. Mutations are proposals.

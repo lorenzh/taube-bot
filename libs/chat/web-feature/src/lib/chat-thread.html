@@ -24,6 +24,7 @@
     (retry)="retryFailed()"
   />
   <ng-container *ngComponentOutlet="proposals()" />
+  <ta-skill-proposals [chat]="store.agent()?.id ?? ''" [request]="store.runningRequestId()" />
   <ta-waiting-list
     [entries]="store.waiting()"
     [total]="waitingTotal()"

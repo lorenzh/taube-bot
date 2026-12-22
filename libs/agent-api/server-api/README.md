@@ -20,3 +20,5 @@ The memory endpoint passes only the verified agent ID and a validated tool comma
 `bun nx test agent-api-server-api`: the routes on the domain's fakes with the real vault and audit: the token on every route, the caps, strict input, forbidden before validation, no value in any answer; `vault-run-route.spec.ts` streams a run and kills it when a real client disconnects.
 
 `GET /subagents` passes the verified token owner and status filter to the sub-agent summary port.
+
+The skills endpoint passes the authenticated caller and a strictly validated skills command to the skill service. Owner operations such as approval are excluded.

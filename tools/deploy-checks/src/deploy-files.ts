@@ -67,7 +67,7 @@ export function mountsOf(service: ComposeService): Mount[] {
   );
 }
 
-export const IMAGES = ['server', 'launcher', 'agent'] as const;
+export const IMAGES = ['server', 'launcher', 'agent', 'skills'] as const;
 export type ImageName = (typeof IMAGES)[number];
 
 export const readDockerfile = (image: ImageName) => read(`images/${image}/Dockerfile`);

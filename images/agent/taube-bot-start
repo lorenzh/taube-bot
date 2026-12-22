@@ -35,6 +35,7 @@ link_instructions() {
   ln -sfn /root/.agents/AGENTS.md /root/.claude/CLAUDE.md
   ln -sfn /root/.agents/AGENTS.md /root/.codex/AGENTS.md
   ln -sfn AGENTS.md /workspace/CLAUDE.md
+  (cd / && /usr/local/bin/bun /usr/local/lib/taube-bot/link-skills.mjs /workspace /root)
   phase links
 }
 

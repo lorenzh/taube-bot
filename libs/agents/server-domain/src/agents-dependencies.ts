@@ -14,6 +14,7 @@ export interface AgentsDependencies {
   readonly instructionFiles: InstructionFiles;
   /** Whether a turn of the main agent runs; the container state machine answers it (spec §2.1). */
   readonly isTurnRunning: (id: AgentId) => boolean;
+  readonly prepareSkills?: (id: AgentId) => void;
   readonly startNewSession?: (id: AgentId) => void;
   readonly maxSessions?: number;
 }
