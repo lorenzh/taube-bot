@@ -1,0 +1,24 @@
+@for(file of files(); track file.path) {
+<a
+  class="hover:bg-accent focus-visible:ring-ring flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+  [routerLink]="['/agents', agent().id, 'settings', file.path]"
+  [attr.aria-label]="file.label | transloco"
+  [attr.aria-describedby]="file.path"
+>
+  <div class="min-w-0 flex-1 space-y-1">
+    <span class="block text-sm font-medium">{{ file.label | transloco }}</span>
+    <div [id]="file.path" class="text-muted-foreground max-h-10 overflow-hidden text-sm leading-5">
+      @if (file.text) {
+      <ta-source-view class="line-clamp-2" [text]="file.text" [language]="file.language" />
+      } @else {
+      <span [class.text-destructive]="file.error">{{ file.fallback | transloco }}</span>
+      }
+    </div>
+  </div>
+  <ng-icon
+    aria-hidden="true"
+    name="lucideChevronRight"
+    class="text-muted-foreground shrink-0 text-lg"
+  />
+</a>
+}

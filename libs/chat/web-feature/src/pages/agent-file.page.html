@@ -1,0 +1,92 @@
+<header
+  class="bg-background sticky top-0 z-10 -mx-4 flex items-center gap-2 border-b px-2 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5"
+>
+  <a
+    hlmBtn
+    variant="ghost"
+    class="size-11 shrink-0 px-0"
+    data-testid="file-back"
+    [routerLink]="['/agents',id(),'settings']"
+    [attr.aria-label]="'chat.file.back'|transloco"
+  >
+    <ng-icon aria-hidden="true" name="lucideChevronLeft" class="text-xl" />
+  </a>
+  <div class="min-w-0 flex-1">
+    <h1 class="truncate text-[17px] leading-[22px] font-semibold tracking-tight">
+      {{title()|transloco}}
+    </h1>
+    <p class="text-muted-foreground truncate text-sm">{{store.agent()?.name ?? id()}}</p>
+  </div>
+  @if(writable()){
+  <button
+    hlmBtn
+    type="button"
+    variant="ghost"
+    class="h-11 shrink-0 gap-2 px-2"
+    [disabled]="saving() || !store.valid()"
+    [attr.data-testid]="editing()?'preview':'edit'"
+    (click)="editing.set(!editing())"
+  >
+    <ng-icon aria-hidden="true" [name]="editing()?'lucideEye':'lucidePencil'" />
+    {{ (editing()?'chat.file.preview':'chat.file.edit')|transloco }}
+  </button>
+  }
+</header>
+@if(store.phase()==='loading'){
+<p role="status">{{'chat.settings.loading'|transloco}}</p>
+} @if(writable()){
+<div class="space-y-2" data-testid="file-content">
+  <p class="text-muted-foreground text-xs font-medium">
+    {{(setup()?'chat.file.bash':'chat.file.markdown')|transloco}}
+  </p>
+  @if(editing()){
+  <textarea
+    #area
+    rows="12"
+    [attr.aria-label]="title()|transloco"
+    [value]="store.text()"
+    [attr.aria-invalid]="!store.valid()"
+    [disabled]="saving()"
+    spellcheck="false"
+    autocapitalize="off"
+    autocomplete="off"
+    (input)="store.edit(area.value)"
+    class="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 block min-h-[42dvh] w-full rounded-lg border p-3 font-mono text-base leading-6 shadow-xs outline-none focus-visible:ring-3 md:text-sm"
+  ></textarea>
+  } @else {
+  <div class="bg-card min-h-32 rounded-xl border p-4 text-base leading-7">
+    <ta-source-view
+      class="block"
+      [class.text-sm]="setup()"
+      [text]="store.text()"
+      [language]="language()"
+    />
+    <span [hidden]="!!store.text()" class="text-muted-foreground text-sm"
+      >{{empty()|transloco}}</span
+    >
+  </div>
+  }
+  <p class="text-muted-foreground text-sm">
+    {{(setup()?'chat.file.setupHint':'chat.settings.instructionHint')|transloco}}
+  </p>
+</div>
+} <ta-agent-file-status [online]="online()" (retryLoad)="reload()" />
+@if(writable() && (editing()||store.dirty())){
+<button
+  hlmBtn
+  type="button"
+  class="h-11 w-full"
+  data-testid="save"
+  [disabled]="!canSave()"
+  (click)="save()"
+>
+  {{(saving()?'chat.file.saving':'chat.settings.save')|transloco}}
+</button>
+}
+<p
+  role="status"
+  class="text-sm text-muted-foreground"
+  [hidden]="store.phase()!=='saved'||editing()"
+>
+  {{'chat.settings.saved'|transloco}}
+</p>

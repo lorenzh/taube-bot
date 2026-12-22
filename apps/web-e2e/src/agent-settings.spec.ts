@@ -39,3 +39,37 @@ test('§9.1: confirm a session change and preserve per-agent choices across relo
     syntheticTargets(false);
   }
 });
+
+test('§3.4: edit only the setup script, keep it literal and guard unsaved changes', async ({
+  page,
+}) => {
+  const agent = await createAgent(page, 'Setup');
+  await page.goto('/agents/' + agent.id + '/settings');
+  const setup = page.getByRole('link', { name: 'Setup', exact: true });
+  await expect(setup).toContainText('Kein Setup-Skript hinterlegt');
+  await setup.click();
+  const script = '# Vorbereitung\necho "<b>Test</b>"';
+  await page.getByTestId('edit').click();
+  const field = page.getByRole('textbox', { name: 'Setup' });
+  await field.fill(script);
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByTestId('file-back').click();
+  await expect(field).toHaveValue(script);
+  await page.getByTestId('preview').click();
+  const view = page.locator('ta-source-view');
+  await expect(view).toHaveText(script);
+  await expect(view.locator('b')).toHaveCount(0);
+  await expect(view).toHaveCSS('font-family', /monospace/);
+  const saved = page.waitForResponse(
+    (res) => res.request().method() === 'PATCH' && res.url().endsWith('/api/agents/' + agent.id),
+  );
+  await page.getByTestId('save').click();
+  const response = await saved;
+  expect(response.request().postDataJSON()).toEqual({ setupScript: script });
+  await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
+  await page.getByTestId('file-back').click();
+  await expect(setup).toContainText('# Vorbereitung');
+  await setup.click();
+  await page.reload();
+  await expect(view).toHaveText(script);
+});

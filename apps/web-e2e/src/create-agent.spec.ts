@@ -61,7 +61,7 @@ test('§9.3: edit and clear the instructions of an existing bot across reloads',
   page,
 }) => {
   const name = `Editor ${Date.now().toString(36)}`;
-  const initial = 'Prüfe meine Texte auf Tippfehler.';
+  const initial = '# Stil\n**Kurz** mit `Beispielen`.';
   const updated = 'Antworte auf Deutsch.\nBegründe jede Änderung.';
   await page.goto('/create-agent');
   const field = page.getByLabel(/Anweisungen/);
@@ -70,22 +70,37 @@ test('§9.3: edit and clear the instructions of an existing bot across reloads',
   await page.getByRole('button', { name: 'Bot erstellen' }).click();
   await expect(page.getByTestId('chat-title')).toHaveText(name);
   await page.getByRole('button', { name: 'Agent-Einstellungen' }).click();
-  await expect(field).toHaveValue(initial);
-  const save = page.getByTestId('save');
-  await expect(save).toBeDisabled();
-
-  for (const value of [updated, '']) {
+  const summary = page.getByRole('link', { name: 'Anweisungen', exact: true });
+  await expect(summary).toContainText('# Stil');
+  await summary.click();
+  const view = page.locator('ta-source-view');
+  await expect(view).toHaveText(initial);
+  await expect(view.locator('.font-bold')).toHaveText('**Kurz**');
+  for (const [before, value] of [
+    [initial, updated],
+    [updated, ''],
+  ] as const) {
+    await page.getByTestId('edit').click();
+    await expect(field).toHaveValue(before);
     await field.fill(value);
+    await page.getByTestId('preview').click();
+    await expect(page.getByTestId('file-content')).toContainText(
+      value || 'Keine Anweisungen hinterlegt',
+    );
     const saved = page.waitForResponse(
       (res) => res.request().method() === 'PATCH' && res.url().includes('/api/agents/'),
     );
-    await save.click();
+    await page.getByTestId('save').click();
     const response = await saved;
     expect(response.ok()).toBe(true);
     expect(response.request().postDataJSON()).toEqual({ instruction: value });
-    await expect(save).toBeDisabled();
+    await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(field).toHaveValue(value);
-    await expect(page.getByRole('button', { name: 'Backend Grok' })).toBeVisible();
+    await expect(page.getByTestId('file-content')).toContainText(
+      value || 'Keine Anweisungen hinterlegt',
+    );
   }
+  await page.getByTestId('file-back').click();
+  await expect(page.getByRole('button', { name: 'Backend Grok' })).toBeVisible();
+  await expect(summary).toContainText('Keine Anweisungen hinterlegt');
 });
