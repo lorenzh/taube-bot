@@ -117,6 +117,12 @@ function fakeApi(server: FakeServer) {
       })),
     discard: (id: AgentId, requestId: string) => answer('discard', [id, requestId], () => null),
     stop: (id: AgentId) => answer('stop', [id], () => null),
+    sessions: (id: AgentId, offset: number) =>
+      answer('sessions', [id, offset], () => ({ sessions: [], nextOffset: null })),
+    deleteSession: (id: AgentId, sessionId: number) =>
+      answer('deleteSession', [id, sessionId], () => null),
+    renameSession: (id: AgentId, sessionId: number, title: string) =>
+      answer('renameSession', [id, sessionId, title], () => null),
     newSession: (id: AgentId) => answer('newSession', [id], () => null),
     retryContainer: (id: AgentId) => answer('retryContainer', [id], () => null),
   };

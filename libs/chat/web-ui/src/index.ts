@@ -7,7 +7,6 @@ export { ChatComposer, type ComposerBlock } from './lib/chat-composer';
 export { ChatTimeline } from './lib/chat-timeline';
 export { ContainerError } from './lib/container-error';
 export { ContainerStatus } from './lib/container-status';
-export { PauseChoice } from './lib/pause-choice';
 export { StartProgress } from './lib/start-progress';
 export { WaitingList } from './lib/waiting-list';
 export { AgentAnswer } from './lib/agent-answer';

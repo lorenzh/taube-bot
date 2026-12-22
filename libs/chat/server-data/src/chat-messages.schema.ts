@@ -38,6 +38,7 @@ export const chatMessages = sqliteTable(
   },
   (table) => [
     index('chat_messages_agent_idx').on(table.agentId, table.id),
+    index('chat_messages_session_idx').on(table.chatSessionId, table.id),
     uniqueIndex('chat_messages_request_role_idx')
       .on(table.requestId, table.role)
       .where(sql`${table.role} <> 'notice'`),

@@ -11,6 +11,7 @@ const CONTENT_TOO_LARGE = 413;
 
 type RouteErrorCode =
   | SendError
+  | typeof CHAT_ERROR.sessionBusy
   | DiscardError
   | typeof SHARED_ERROR.invalidInput
   | typeof CHAT_ERROR.messageNotFound
@@ -20,6 +21,9 @@ type RouteErrorCode =
 const STATUS = {
   [SHARED_ERROR.invalidInput]: BAD_REQUEST,
   [CHAT_ERROR.agentNotFound]: NOT_FOUND,
+  [CHAT_ERROR.sessionNotFound]: NOT_FOUND,
+  [CHAT_ERROR.sessionBusy]: CONFLICT,
+  [CHAT_ERROR.sessionUnavailable]: CONFLICT,
   [CHAT_ERROR.messageNotFound]: NOT_FOUND,
   [CHAT_ERROR.noTurnRunning]: CONFLICT,
   [CHAT_ERROR.agentDeleting]: CONFLICT,

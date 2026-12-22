@@ -23,11 +23,6 @@
     (reply)="quote.set($event)"
     (retry)="retryFailed()"
   />
-  @if (empty()) {
-  <p class="text-muted-foreground text-center text-sm" data-testid="empty-chat">
-    {{ 'chat.history.empty' | transloco }}
-  </p>
-  }
   <ng-container *ngComponentOutlet="proposals()" />
   <ta-waiting-list
     [entries]="store.waiting()"
@@ -36,14 +31,12 @@
   />
   @if (chat(); as state) {
   <ta-chat-notices
+    [empty]="empty() && !store.pendingSession()"
     [container]="state.container"
     [setupOutput]="state.setupOutput"
     [hasWaiting]="state.waitingTotal > 0"
-    [paused]="state.paused"
-    [startsNewSession]="store.startsNewSession()"
-    [since]="since()"
+    [startsNewSession]="store.startsNewSession() && !store.pendingSession()"
     [busy]="retrying()"
-    [(mode)]="mode"
     (retryContainer)="retryContainer()"
   />
   }
@@ -66,14 +59,22 @@
       {{'chat.cancelQuote'|transloco}}
     </button>
   </div>
-  }
+  } @if(store.readOnly() && !quote()){
+  <div class="flex items-center justify-between gap-2 px-3">
+    <span class="text-muted-foreground text-sm">{{"chat.sessions.readOnly"|transloco}}</span
+    ><button type="button" hlmBtn class="h-11" (click)="fresh.emit()">
+      {{"chat.page.newSession"|transloco}}
+    </button>
+  </div>
+  }@else{
   <ta-chat-composer
     [agentName]="store.agent()?.name ?? ''"
     [(draft)]="draft"
     [running]="store.runningRequestId() !== null"
-    [sending]="store.sending()"
+    [sending]="store.sending() || store.pendingSession()"
     [blocked]="blocked()"
     (send)="send($event)"
     (stop)="store.stop()"
   />
+  }
 </footer>

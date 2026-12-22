@@ -65,6 +65,9 @@ export const en: Messages<typeof de> = {
     chat: {
       'dispatch-uncertain':
         'It is unclear whether the agent received this message. Check the answer, then send it again if needed.',
+      'session-not-found': 'This session is no longer available.',
+      'session-busy': 'This agent has unfinished work. Try again when it finishes.',
+      'session-unavailable': 'This session cannot be resumed.',
       'agent-deleting': 'This agent is being deleted and takes no new messages.',
       'turn-failed': 'This answer broke off because of an error on the server.',
       'stop-failed': 'The agent could not be stopped cleanly; the answer ends here.',
@@ -78,7 +81,7 @@ export const en: Messages<typeof de> = {
       'session-mode-missing': 'Check the session mode under Settings → Backend logins.',
       'answer-too-large': 'The answer is too long to store.',
       'continue-failed':
-        'Continuing the conversation failed, so a new session started with the last messages.',
+        'The backend could not resume. It will continue with recent messages from this session.',
     },
     queue: {
       'not-found': 'This message no longer exists.',

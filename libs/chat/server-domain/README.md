@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The chat of a main agent (spec §9.4): session chain, pause, resume or new session with handover, the turn flow with deltas and idempotent saving, stop with status "abgebrochen" and backend switch.
+The chat of a main agent (spec §9.4): session chain, pause, resume or fresh session, the turn flow with deltas and idempotent saving, stop with status "abgebrochen" and backend switch.
 
 ## Public API
 
@@ -15,6 +15,8 @@ The chat of a main agent (spec §9.4): session chain, pause, resume or new sessi
 - `onAgentDeleted` runs first among the delete hooks: the chat then refuses messages (`chat.agent-deleting`) and runs no turn.
 
 ChatPorts.onAnswer reports completed chat turns and expired logins to the application.
+
+`sessions`, `renameSession` and `deleteSession` operate on a single agent. Delete refuses waiting or sent work and calls `onSessionDelete` in the same transaction. Deleting a conversation removes chat records, messages and runs. It does not erase the workspace, queue records, backups or external backend data. New conversations start without prior messages. Explicit continuation works across pauses on the same backend. Routines are read-only. A failed native resume retries with a bounded handover drawn only from the selected conversation.
 
 ## Tests
 

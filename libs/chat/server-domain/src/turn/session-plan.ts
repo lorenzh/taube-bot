@@ -1,90 +1,78 @@
-import type { ChatRunRow, ChatSessionRow } from '@taube-bot/chat/server-data';
+import type { ChatRunRow } from '@taube-bot/chat/server-data';
 import type { QueueEntry } from '@taube-bot/queue/contracts';
 import type { ChatAgent, ChatDependencies } from '../chat-dependencies';
 import { HANDOVER_SCAN } from '../chat.constants';
 import { buildHandover } from './handover';
 import { toChatMessage } from '../to-chat-message';
 
-/** How a turn reaches its session (spec §9.4). */
 export type SessionPlan =
-  /** `dispatch --session` with the last Taube ID of the chain. */
   | { readonly kind: 'continue'; readonly chatSessionId: number; readonly from: ChatRunRow }
-  /** A new session; its first prompt carries the handover when there is history. */
   | { readonly kind: 'new'; readonly chatSessionId: number; readonly handover: string | undefined };
 
-/** The chain's last run that Taube registered, when the session may go on. */
-function continuable(
+/** A new backend run for the SAME conversation if the backend cannot resume it. */
+export function recoverSession(
   deps: ChatDependencies,
-  agent: ChatAgent,
   entry: QueueEntry,
-  session: ChatSessionRow | undefined,
-): ChatRunRow | undefined {
-  if (session === undefined || session.backend !== agent.backend) return undefined;
-  // A feedback turn always continues the chain, even after "Neu beginnen" (spec §9.4).
-  if (session.closedAt !== null && entry.kind !== 'subagent') return undefined;
-  const last = deps.sessions.lastRun(session.id);
-  return last?.taubeSessionId === null ? undefined : last;
-}
-
-/** The history for the handover: the newest messages, without those of this entry. */
-export function handoverFor(deps: ChatDependencies, entry: QueueEntry): string | undefined {
-  const rows = deps.messages.newestFirst({ agentId: entry.agentId, limit: HANDOVER_SCAN });
-  const history = rows
-    .filter((row) => row.requestId !== entry.requestId)
-    .map((row) => toChatMessage(row));
-  return buildHandover(history);
-}
-
-/** Closes the agent's sessions and opens one on its current backend. */
-export function openNewSession(
-  deps: ChatDependencies,
-  agent: ChatAgent,
-  entry: QueueEntry,
+  chatSessionId: number,
 ): SessionPlan {
-  if (entry.kind === 'routine' || entry.feedbackSession?.startsWith('routine:')) {
-    const session = deps.sessions.insertSession({
-      agentId: agent.id,
-      backend: agent.backend,
-      startedAt: deps.clock.now().toISOString(),
-      routineRequestId: entry.requestId,
-    });
-    return { kind: 'new', chatSessionId: session.id, handover: undefined };
-  }
-  const handover = handoverFor(deps, entry);
-  const now = deps.clock.now().toISOString();
-  deps.sessions.closeSessions(agent.id, now);
+  const rows = deps.messages.newestFirst({
+    agentId: entry.agentId,
+    chatSessionId,
+    limit: HANDOVER_SCAN,
+  });
+  const history = rows.filter((row) => row.requestId !== entry.requestId).map(toChatMessage);
+  return { kind: 'new', chatSessionId, handover: buildHandover(history) };
+}
+
+function fresh(deps: ChatDependencies, agent: ChatAgent, entry: QueueEntry): SessionPlan {
+  const startedAt = deps.clock.now().toISOString();
+  const routine = entry.kind === 'routine' || entry.feedbackSession?.startsWith('routine:');
+  if (!routine) deps.sessions.closeSessions(agent.id, startedAt);
   const session = deps.sessions.insertSession({
     agentId: agent.id,
     backend: agent.backend,
-    startedAt: now,
+    startedAt,
+    ...(routine ? { routineRequestId: entry.requestId } : {}),
   });
-  return { kind: 'new', chatSessionId: session.id, handover };
+  return { kind: 'new', chatSessionId: session.id, handover: undefined };
 }
 
-/**
- * Continues the chain, or starts a new session: the first turn, a message sent with
- * "Neu beginnen", after "Neue Session", and after a backend change, which forces
- * "Neu beginnen" (spec §9.4).
- */
+export function targetOf(deps: ChatDependencies, entry: QueueEntry) {
+  if (entry.kind === 'routine') return null;
+  const feedback = entry.feedbackSession?.match(/^(?:chat|routine):(\d+)$/u);
+  if (feedback) return Number(feedback[1]);
+  return deps.newSessionRequests.target(entry.requestId);
+}
+
+/** The request, not the agent's currently open session, owns the selection while queued. */
+function chooseSession(deps: ChatDependencies, agent: ChatAgent, entry: QueueEntry): SessionPlan {
+  const id = targetOf(deps, entry);
+  if (id === null) return fresh(deps, agent, entry);
+  const session =
+    id === undefined ? deps.sessions.latestSession(agent.id) : deps.sessions.session(agent.id, id);
+  if (!session || session.backend !== agent.backend) return fresh(deps, agent, entry);
+  if (entry.kind === 'message' && session.closedAt !== null) {
+    if (id === undefined) return fresh(deps, agent, entry);
+    deps.sessions.closeSessions(agent.id, deps.clock.now().toISOString());
+    deps.sessions.reopen(agent.id, id);
+  }
+  const from = deps.sessions.lastRun(session.id);
+  if (!from || from.taubeSessionId === null) return recoverSession(deps, entry, session.id);
+  return { kind: 'continue', chatSessionId: session.id, from };
+}
+
 export function planSession(
   deps: ChatDependencies,
   agent: ChatAgent,
   entry: QueueEntry,
 ): SessionPlan {
-  if (entry.kind === 'routine') return openNewSession(deps, agent, entry);
-  if (entry.feedbackSession?.startsWith('routine:')) {
-    const chatSessionId = Number(entry.feedbackSession.slice('routine:'.length));
-    const from = deps.sessions.lastRun(chatSessionId);
-    if (from?.agentId === agent.id && from.taubeSessionId !== null)
-      return { kind: 'continue', chatSessionId, from };
-    return openNewSession(deps, agent, entry);
-  }
-  // "Neu beginnen" of this very message; the mark is used up here (spec §9.4).
-  if (deps.newSessionRequests.take(entry.requestId)) return openNewSession(deps, agent, entry);
-  const session = deps.sessions.latestSession(agent.id);
-  const from = continuable(deps, agent, entry, session);
-  if (session !== undefined && from !== undefined) {
-    return { kind: 'continue', chatSessionId: session.id, from };
-  }
-  return openNewSession(deps, agent, entry);
+  return deps.newSessionRequests.transaction(() => {
+    const plan = chooseSession(deps, agent, entry);
+    // Keep the concrete id through a restart between session creation and the run record.
+    if (entry.kind === 'message') {
+      deps.newSessionRequests.remove(entry.requestId);
+      deps.newSessionRequests.add(entry.requestId, agent.id, entry.createdAt, plan.chatSessionId);
+    }
+    return plan;
+  });
 }

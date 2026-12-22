@@ -45,10 +45,11 @@ async function sessionOfRequest(
 
 /** The chat session the entry's messages belong to, if its prompt was stored. */
 function chatSessionOf(deps: ChatDependencies, entry: QueueEntry, run: ChatRunRow | undefined) {
+  const target = deps.newSessionRequests.target(entry.requestId);
   return (
     run?.chatSessionId ??
     deps.messages.findOfRequest(entry.requestId, 'user')?.chatSessionId ??
-    deps.sessions.latestSession(entry.agentId)?.id
+    (target === undefined ? deps.sessions.latestSession(entry.agentId)?.id : (target ?? undefined))
   );
 }
 
@@ -62,6 +63,7 @@ function close(deps: ChatDependencies, turn: ActiveTurn, { run, outcome }: Closi
   const chatSessionId = chatSessionOf(deps, turn.entry, run);
   if (chatSessionId === undefined) {
     deps.queue.markFailed(turn.entry.requestId);
+    deps.newSessionRequests.remove(turn.entry.requestId);
     const { agentId, requestId } = turn.entry;
     deps.publish('chat.entry', { agentId, requestId, status: 'failed' });
     return;

@@ -111,9 +111,8 @@ export function routesFor(
 }
 
 function sessionOf(chat: ChatService, row: RecordRow) {
-  return row.chatSessionId !== null && chat.routineRoot(row.chatSessionId)
-    ? 'routine:' + row.chatSessionId
-    : 'chat';
+  if (row.chatSessionId === null) return 'chat';
+  return (chat.routineRoot(row.chatSessionId) ? 'routine:' : 'chat:') + row.chatSessionId;
 }
 
 function reportFor(row: RecordRow, chat: ChatService) {

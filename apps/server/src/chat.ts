@@ -107,7 +107,8 @@ function chatService(
     publish,
     taube,
     proposalReport: (agent) => proposalReport?.(agent),
-    subagentHeader: (agent, since) => late.subs?.header(agent, since),
+    onSessionDelete: (agent, session) => late.subs?.deleteSession(agent, session) ?? false,
+    subagentHeader: (agent, since, session) => late.subs?.header(agent, since, session),
     runtime: {
       status: (agentId) => late.runtime?.status(agentId) ?? { state: 'stopped' },
       setupOutput: (agentId) => late.runtime?.setupOutput(agentId) ?? [],
@@ -120,9 +121,9 @@ function chatService(
     idleMinutesOf: (agent) => resolveIdleMinutes(agent.idleMinutes, settings.current().idleMinutes),
     grokSessionMode: logins.service.grokMode,
     modeMissing: logins.service.modeMissing,
-    onAnswer(id, kind) {
+    onAnswer(id, kind, requestId) {
       logins.answer(id, kind === 'routineFinished' ? 'finished' : kind);
-      if (kind === 'finished') agentNotifications(agents, notify)(id, kind);
+      if (kind === 'finished') agentNotifications(agents, notify)(id, kind, undefined, requestId);
     },
     containersAvailable: () => launcher !== undefined,
   });

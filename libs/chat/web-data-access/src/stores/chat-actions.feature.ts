@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { patchState, signalStoreFeature, type, withMethods } from '@ngrx/signals';
 import type { EntityState } from '@ngrx/signals/entities';
-import type { ChatMessage, SendMode } from '@taube-bot/chat/contracts';
+import type { ChatMessage } from '@taube-bot/chat/contracts';
 import type { RequestId } from '@taube-bot/shared/contracts';
 import { ChatApi } from '../api/chat-api';
 import { retryFailedAnswer, runAction, sendMessage } from './chat-action-runner';
@@ -17,11 +17,10 @@ export function withChatActions() {
   return signalStoreFeature(
     {
       state: type<ChatStoreState & EntityState<ChatMessage>>(),
-      methods: type<{ refreshState(): Promise<void> }>(),
+      methods: type<{ refreshState(): Promise<void>; followSent(): Promise<void> }>(),
     },
     withMethods((store, api = inject(ChatApi)) => ({
-      send: (content: string, mode: SendMode, replyTo?: RequestId) =>
-        sendMessage(store, api, { content, mode, replyTo }),
+      send: (content: string, replyTo?: RequestId) => sendMessage(store, api, content, replyTo),
       dismissFailure(): void {
         patchState(store, { actionFailure: null });
       },
@@ -29,14 +28,14 @@ export function withChatActions() {
         const done = await runAction(store, (agentId) => api.discard(agentId, requestId));
         if (!done) return;
         // A discarded retry leaves the failed answer as the newest again.
-        patchState(store, { retriedRequestId: null });
+        patchState(store, {
+          retriedRequestId: null,
+          followRequest: store.followRequest() === requestId ? null : store.followRequest(),
+        });
         void store.refreshState();
       },
       stop: () => runAction(store, (agentId) => api.stop(agentId)),
-      async newSession(): Promise<void> {
-        const done = await runAction(store, (agentId) => api.newSession(agentId));
-        if (done) void store.refreshState();
-      },
+
       retryContainer: () => runAction(store, (agentId) => api.retryContainer(agentId)),
       /** Sends the prompt of a failed answer again as a new message, once per failed answer. */
       retryFailed: (target: RetryTarget) => retryFailedAnswer(store, api, target),

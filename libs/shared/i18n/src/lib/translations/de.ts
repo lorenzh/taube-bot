@@ -67,6 +67,9 @@ export const de = {
     chat: {
       'dispatch-uncertain':
         'Unklar, ob der Agent diese Nachricht erhalten hat. Prüfe die Antwort und sende sie bei Bedarf erneut.',
+      'session-not-found': 'Diese Session ist nicht mehr verfügbar.',
+      'session-busy': 'Für diesen Agenten laufen noch Aufträge. Versuche es danach erneut.',
+      'session-unavailable': 'Diese Session kann nicht fortgesetzt werden.',
       'agent-deleting': 'Dieser Agent wird gerade gelöscht und nimmt keine Nachrichten mehr an.',
       'turn-failed': 'Diese Antwort brach wegen eines Fehlers auf dem Server ab.',
       'stop-failed': 'Der Agent ließ sich nicht sauber stoppen; die Antwort endet hier.',
@@ -80,7 +83,7 @@ export const de = {
       'session-mode-missing': 'Prüfe den Sitzungsmodus unter Einstellungen → Backend-Logins.',
       'answer-too-large': 'Die Antwort ist zu lang zum Speichern.',
       'continue-failed':
-        'Das Fortsetzen ist fehlgeschlagen, daher begann eine neue Sitzung mit den letzten Nachrichten.',
+        'Das Backend konnte die Session nicht fortsetzen. Es arbeitet mit den letzten Nachrichten dieser Session weiter.',
     },
     queue: {
       'not-found': 'Diese Nachricht gibt es nicht mehr.',

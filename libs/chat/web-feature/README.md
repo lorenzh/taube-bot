@@ -8,8 +8,10 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 - `AgentListPage` lists every agent with its state and last message.
 - `AgentCreatePage` creates a bot and opens its chat. The optional instructions field highlights Markdown as the owner types. The form shares backend and working mode choices with the settings page.
 - `ChatPage` opens the chat of the agent in `:id`: history in pages of 50, status line, streamed
-  answer, waiting messages, "Stopp", the choice after a pause, "Erneut versuchen" and the
+  answer, waiting messages, "Stopp", the session history drawer, "Erneut versuchen" and the
   reason of a failed action. All pages load on demand.
+  The drawer groups sessions by day, allows rename and confirmed deletion, and opens an individual conversation. After idle, the next message starts fresh unless a session was explicitly selected.
+  Switching sessions keeps up to 20 inactive drafts in memory for the current agent page only. Deleting a session drops its draft.
 - The app joins the routes with the auth session (`CHAT_SESSION`) in `apps/web/src/app/chat.routes.ts`.
 
 ## Public API

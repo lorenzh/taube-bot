@@ -14,7 +14,7 @@ interface Options {
   completed(request: RequestId): { ok: boolean; text: string } | undefined;
   wake(agent: AgentId): void;
   failed?(): void;
-  notify(agent: AgentId, text: string): void;
+  notify(agent: AgentId, text: string, request?: RequestId): void;
 }
 type Store = ReturnType<typeof repository>;
 const LIMIT = 10;
@@ -64,9 +64,9 @@ function commandHandler(store: Store, { timezone, clock }: Options) {
 }
 
 function notifications(store: Store, options: Options) {
-  function send(row: Routine, ok: boolean, text: string) {
+  function send(row: Routine, ok: boolean, text: string, request?: RequestId) {
     if (row.notify === 'always' || (!ok && row.notify === 'on-error'))
-      options.notify(row.agentId, text || row.name);
+      options.notify(row.agentId, text || row.name, request);
   }
   function finish(request: RequestId, ok: boolean, text: string, feedback = false) {
     const match = store.lookup(request);
@@ -80,7 +80,7 @@ function notifications(store: Store, options: Options) {
         if (row.lastRun === run.at) store.save({ ...row, lastStatus: status });
       });
     }
-    send(row, ok, text);
+    send(row, ok, text, request);
   }
   function recover() {
     for (const row of store.pending()) {

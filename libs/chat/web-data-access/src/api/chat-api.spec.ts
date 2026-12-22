@@ -102,3 +102,40 @@ describe('ChatApi', () => {
     expect(await result).toEqual({ ok: false, code: CHAT_CLIENT_ERROR.failed });
   });
 });
+
+describe('ChatApi session routes', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  it('scopes message pages and sends by session and keeps titles in the PATCH body', async () => {
+    const { api, http } = setup();
+    const path = '/api/chat/' + AGENT_ID;
+    const calls = [
+      api.sessions(AGENT_ID, 0),
+      api.page(AGENT_ID, { chatSessionId: 2 }),
+      api.renameSession(AGENT_ID, 2, 'Title'),
+      api.deleteSession(AGENT_ID, 2),
+      api.send(AGENT_ID, 'Hi', 'continue', { chatSessionId: 2, explicitResume: true }),
+    ];
+    http.expectOne(path + '/sessions?offset=0').flush({ sessions: [], nextOffset: null });
+    http
+      .expectOne((req) => req.url === path + '/messages' && req.params.get('chatSessionId') === '2')
+      .flush({ messages: [], nextBefore: null });
+    const rename = http.expectOne({ method: 'PATCH', url: path + '/sessions/2' });
+    expect(rename.request.body).toEqual({ title: 'Title' });
+    rename.flush(null);
+    http.expectOne({ method: 'DELETE', url: path + '/sessions/2' }).flush(null);
+    const send = http.expectOne({ method: 'POST', url: path + '/messages' });
+    expect(send.request.body).toEqual({
+      content: 'Hi',
+      mode: 'continue',
+      chatSessionId: 2,
+      explicitResume: true,
+    });
+    send.flush({
+      requestId: 'req-1',
+      kind: 'message',
+      content: 'Hi',
+      createdAt: '2026-03-01T10:00:00.000Z',
+    });
+    expect((await Promise.all(calls)).every((call) => call.ok)).toBe(true);
+  });
+});

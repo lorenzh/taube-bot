@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { ChatContainer, SendMode } from '@taube-bot/chat/contracts';
+import type { ChatContainer } from '@taube-bot/chat/contracts';
 import { provideSpartanHlm } from '@taube-bot/shared/helm/utils/overlay';
 import { provideI18n } from '@taube-bot/shared/i18n';
 import { byTestId, STOPPED } from '../testing';
@@ -11,12 +11,16 @@ import { ChatNotices } from './chat-notices';
 @Component({
   imports: [ChatHeader, ChatNotices],
   template: `
-    <ta-chat-header [name]="name" [container]="container" (newSession)="sessions = sessions + 1" />
+    <ta-chat-header
+      [name]="name"
+      (history)="visits = visits + 1"
+      [container]="container"
+      (newSession)="sessions = sessions + 1"
+    />
     <ta-chat-notices
       [container]="container"
-      [paused]="paused"
       [startsNewSession]="startsNew"
-      [(mode)]="mode"
+      [empty]="startsNew"
       (retryContainer)="retries = retries + 1"
     />
   `,
@@ -24,9 +28,8 @@ import { ChatNotices } from './chat-notices';
 class Host {
   name = 'Writer';
   container: ChatContainer = STOPPED;
-  paused = false;
+  visits = 0;
   startsNew = false;
-  mode: SendMode = 'continue';
   sessions = 0;
   retries = 0;
 }
@@ -51,6 +54,12 @@ describe('ChatHeader', () => {
     expect(byTestId(root, 'chat-title')[0]?.textContent?.trim()).toBe('Writer');
     expect(byTestId(root, 'back')[0]?.getAttribute('href')).toBe('/');
     expect(byTestId(root, 'container-status')).toHaveLength(1);
+  });
+
+  it('opens the session panel directly from the header', async () => {
+    const { root, host } = await render();
+    byTestId(root, 'session-history')[0]?.click();
+    expect(host.visits).toBe(1);
   });
 
   it('returns focus to the trigger on Escape from the menu', async () => {
@@ -99,20 +108,11 @@ describe('ChatNotices', () => {
     expect(host.retries).toBe(1);
   });
 
-  it('§9.4: offers the choice after a pause and passes it on', async () => {
-    const { fixture, root, host } = await render({ paused: true });
-
-    (byTestId(root, 'mode-new')[0] as HTMLInputElement).click();
-    await fixture.whenStable();
-
-    expect(host.mode).toBe('new');
-  });
-
   it('§9.4: offers no choice when the next message starts a new session anyway', async () => {
-    const { root } = await render({ paused: true, startsNew: true });
+    const { root } = await render({ startsNew: true });
 
     expect(byTestId(root, 'pause-choice')).toHaveLength(0);
-    expect(byTestId(root, 'next-new-session')).toHaveLength(1);
+    expect(byTestId(root, 'empty-chat')).toHaveLength(1);
   });
 
   it('§11.1: says nothing while the container is ready and nothing is paused', async () => {
@@ -120,6 +120,6 @@ describe('ChatNotices', () => {
 
     expect(byTestId(root, 'start-progress')).toHaveLength(0);
     expect(byTestId(root, 'pause-choice')).toHaveLength(0);
-    expect(byTestId(root, 'next-new-session')).toHaveLength(0);
+    expect(byTestId(root, 'empty-chat')).toHaveLength(0);
   });
 });

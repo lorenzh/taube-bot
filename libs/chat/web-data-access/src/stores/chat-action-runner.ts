@@ -1,6 +1,7 @@
 import type { Signal } from '@angular/core';
 import { patchState, type WritableStateSource } from '@ngrx/signals';
-import { CHAT_ERROR, type SendMessageInput } from '@taube-bot/chat/contracts';
+import { removeAllEntities, type EntityState } from '@ngrx/signals/entities';
+import { CHAT_ERROR, type ChatMessage, type ChatSessionId } from '@taube-bot/chat/contracts';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
 import type { AgentId, RequestId } from '@taube-bot/shared/contracts';
 import type { ApiResult, ChatApi } from '../api/chat-api';
@@ -8,8 +9,15 @@ import type { ChatStoreState } from './chat-store.state';
 import type { RetryTarget } from './retry-target';
 
 /** What the actions need of the store; the real store has more. */
-export interface ActionStore extends WritableStateSource<ChatStoreState> {
+export interface ActionStore extends WritableStateSource<
+  ChatStoreState & EntityState<ChatMessage>
+> {
   readonly agentId: Signal<AgentId | null>;
+  readonly selectedSessionId: Signal<ChatSessionId | null>;
+  readonly explicitResume: Signal<boolean>;
+  readonly sessionsLoading: Signal<boolean>;
+  readonly followRequest: Signal<RequestId | null>;
+  followSent(): Promise<void>;
   readonly sending: Signal<boolean>;
   readonly retriedRequestId: Signal<RequestId | null>;
   refreshState(): Promise<void>;
@@ -40,17 +48,36 @@ export async function runAction(
   return outcome.ok;
 }
 
-/** Queues a message; after a pause `mode` is the user's choice. A second click waits. */
+/** Target the selected session. The server applies its idle policy unless explicitly resumed. */
 export async function sendMessage(
   store: ActionStore,
   api: ChatApi,
-  { content, mode, replyTo }: SendMessageInput,
+  content: string,
+  replyTo?: RequestId,
 ): Promise<boolean> {
-  if (store.sending()) return false;
+  const id = store.selectedSessionId();
+  if (store.sending() || store.sessionsLoading() || (id === null && store.followRequest()))
+    return false;
+  const fresh = id === null || replyTo !== undefined;
+  const options = fresh
+    ? { replyTo }
+    : { chatSessionId: id, explicitResume: store.explicitResume() };
   patchState(store, { sending: true });
   const sent = await runAction(store, async (agentId) => {
-    const entry = await api.send(agentId, content, mode, replyTo);
-    if (entry.ok) void store.refreshState();
+    const entry = await api.send(agentId, content, fresh ? 'new' : 'continue', options);
+    if (entry.ok && store.agentId() === agentId) {
+      if (entry.value.chatSessionId === null)
+        patchState(store, removeAllEntities(), {
+          selectedSessionId: null,
+          answer: null,
+          nextBefore: null,
+          loadingOlder: false,
+          retriedRequestId: null,
+        });
+      patchState(store, { followRequest: entry.value.requestId, explicitResume: false });
+      void store.refreshState();
+      if (entry.value.chatSessionId === null || fresh) void store.followSent();
+    }
     return entry;
   });
   patchState(store, { sending: false });
@@ -69,7 +96,7 @@ export async function retryFailedAnswer(
 ): Promise<boolean> {
   if (store.retriedRequestId() === failed.requestId || store.sending()) return false;
   patchState(store, { retriedRequestId: failed.requestId });
-  const sent = await sendMessage(store, api, { content, mode: 'continue' });
+  const sent = await sendMessage(store, api, content);
   if (!sent) patchState(store, { retriedRequestId: null });
   return sent;
 }

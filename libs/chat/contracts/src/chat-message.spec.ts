@@ -8,7 +8,7 @@ import {
 } from './chat-message';
 
 describe('SendMessageInput', () => {
-  it('§9.4: after a pause "Fortsetzen" is preselected, so a message without a mode continues', () => {
+  it('§9.4: the default send mode is continue', () => {
     expect(SendMessageInput.parse({ content: 'Weiter?' })).toEqual({
       content: 'Weiter?',
       mode: 'continue',
@@ -45,4 +45,10 @@ describe('ChatPageQuery', () => {
     expect(ChatPageQuery.parse({})).toEqual({ limit: 50 });
     expect(ChatPageQuery.safeParse({ limit: '51' }).success).toBe(false);
   });
+});
+
+it('bounds request lookups and rejects malformed request tokens', () => {
+  for (const requestId of ['a'.repeat(101), 'bad/token']) {
+    expect(ChatPageQuery.safeParse({ requestId }).success).toBeFalse();
+  }
 });

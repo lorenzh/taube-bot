@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { createECDH, randomBytes } from 'node:crypto';
-import { AgentId, DEFAULT_FORMAT_PREFERENCES } from '@taube-bot/shared/contracts';
+import { RequestId, AgentId, DEFAULT_FORMAT_PREFERENCES } from '@taube-bot/shared/contracts';
 import { DEFAULT_TOPICS } from '@taube-bot/push/contracts';
 import { createPush, encryptedRequest, type PushSend } from './index';
 import { openMemoryDatabase } from '@taube-bot/platform/db';
@@ -116,6 +116,15 @@ it('§11.6: a click opens the chat by stable ID, regardless of notification text
   await service.deliver({ ...agent, kind: 'loginExpired', backend: 'codex' });
   await service.deliver({ ...agent, kind: 'startFailed', cause: 'container' });
   expect(links).toEqual(Array(6).fill('/agents/writer-2'));
+  for (const kind of ['finished', 'routine'] as const) {
+    await service.deliver({
+      ...agent,
+      kind,
+      text: 'example',
+      requestId: RequestId.parse('answer-1'),
+    });
+    expect(links.at(-1)).toBe('/agents/writer-2?request=answer-1');
+  }
 });
 
 it('§11.6: non-chat and malformed destinations stay on fixed local pages', async () => {

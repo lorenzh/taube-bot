@@ -53,10 +53,7 @@ export function startRoutines(options: Options) {
     },
     wake: (agent) => runtime.dispatch(agent, { type: 'entryQueued', kind: 'routine' }),
     failed: () => options.logger.error('routine scheduler failed, retrying', {}),
-    notify: (agentId, text) => {
-      const agent = agents.get(agentId);
-      if (agent.ok) options.notify({ kind: 'routine', agentId, agentName: agent.value.name, text });
-    },
+    notify: routineNotification(options),
   });
   agents.onDelete(service.onAgentDeleted);
   turns.onEnded(({ requestId }) => {
@@ -74,5 +71,19 @@ export function startRoutines(options: Options) {
     start: service.start,
     routes: routesFor(options, service.command),
     command: service.command,
+  };
+}
+
+function routineNotification(options: Options): Parameters<typeof openRoutines>[0]['notify'] {
+  return (agentId, text, requestId) => {
+    const agent = options.agents.get(agentId);
+    if (agent.ok)
+      options.notify({
+        kind: 'routine',
+        agentId,
+        agentName: agent.value.name,
+        text,
+        ...(requestId ? { requestId } : {}),
+      });
   };
 }

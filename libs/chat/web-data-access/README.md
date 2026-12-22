@@ -15,6 +15,8 @@ No components, no texts.
 
 ## Public API
 
+`ChatStore.open(agentId, request?)` opens the linked turn’s session, the current chat, or a fresh draft after a pause. `loadSessions` and `loadMoreSessions` page through summaries. `selectSession` explicitly resumes a session on the next send. `renameSession`, `deleteSession` and `startNewSession` change the session list or selection. The message history, reconnect and live answers follow the selection. `send(content, replyTo?)` quotes routine replies in a fresh session. The container belongs to the whole agent. Streaming and the stop button follow the running session and request. The stop endpoint is still agent-wide.
+
 `AgentCreateStore` loads logged-in backends and validates the draft against their options and `CreateAgentInput`. It submits once through `ChatApi.createAgent` and returns the server-assigned agent. Failed requests keep the draft. Target and creation requests time out after 15 seconds. A lost response can leave the agent created on the server, so the store never retries automatically.
 
 `AgentSettingsStore` loads an agent and its available targets through `ChatApi.agent` and `ChatApi.targets`. It submits changed runtime settings through `ChatApi.updateAgent`. Agent reads, target lookups and updates time out after 15 seconds.

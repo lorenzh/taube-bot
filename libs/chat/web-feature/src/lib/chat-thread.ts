@@ -1,3 +1,4 @@
+import { HlmButton } from '@taube-bot/shared/helm/button';
 import { ProposalCards } from './proposal-cards';
 import { TAUBE_AGENT_ID } from '@taube-bot/agents/contracts';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -14,14 +15,16 @@ import {
   computed,
   ElementRef,
   inject,
+  output,
   model,
   input,
   untracked,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import type { ChatMessage, SendMode } from '@taube-bot/chat/contracts';
+import type { ChatMessage } from '@taube-bot/chat/contracts';
 import { ChatStore, SubagentApi } from '@taube-bot/chat/web-data-access';
 import {
   ChatAlert,
@@ -31,7 +34,6 @@ import {
   WaitingList,
   type ComposerBlock,
 } from '@taube-bot/chat/web-ui';
-import { formatRelative } from '@taube-bot/shared/util';
 import { injectFormatSettings } from './format-settings';
 import { injectOnline } from './online';
 import { injectScrollToEnd } from './scroll-end';
@@ -44,6 +46,7 @@ import { injectScrollToEnd } from './scroll-end';
 @Component({
   selector: 'ta-chat-thread',
   imports: [
+    HlmButton,
     ChildView,
 
     NgComponentOutlet,
@@ -60,6 +63,7 @@ import { injectScrollToEnd } from './scroll-end';
 })
 export class ChatThread {
   readonly request = input<string>();
+  readonly fresh = output();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(ChatStore);
   protected readonly proposals = computed(() =>
@@ -71,7 +75,10 @@ export class ChatThread {
   private readonly online = injectOnline();
   private readonly end = viewChild<ElementRef<HTMLElement>>('end');
 
-  protected readonly quote = signal<ChatMessage | null>(null);
+  protected readonly quote = linkedSignal<ChatMessage | null>(() => {
+    this.store.selectedSessionId();
+    return null;
+  });
   readonly draft = model('');
   private readonly api = inject(SubagentApi);
   private readonly window = computed(
@@ -88,7 +95,6 @@ export class ChatThread {
   protected readonly sessionCards = computed(() =>
     cardsByMessage(this.store.messages(), this.rows() ?? []),
   );
-  protected readonly mode = signal<SendMode>('continue');
   protected readonly retrying = signal(false);
 
   protected readonly chat = this.store.chat;
@@ -101,10 +107,6 @@ export class ChatThread {
   protected readonly empty = computed(
     () => this.store.messages().length === 0 && this.store.waiting().length === 0,
   );
-  /** The pause choice only counts when it is shown; otherwise the server's default applies. */
-  private readonly choosing = computed(
-    () => this.chat()?.paused === true && !this.store.startsNewSession(),
-  );
   /** Waiting messages the list does not name; one that just started is no longer waiting. */
   protected readonly waitingTotal = computed(() => {
     const chat = this.chat();
@@ -116,10 +118,6 @@ export class ChatThread {
   private readonly endKey = computed(
     () => `${this.store.messages().at(-1)?.id ?? 0}|${this.store.waiting().length}`,
   );
-  protected readonly since = computed(() => {
-    const last = this.store.messages().at(-1);
-    return last === undefined ? '' : formatRelative(last.createdAt, this.format());
-  });
 
   constructor() {
     const scrollToEnd = injectScrollToEnd();
@@ -169,16 +167,11 @@ export class ChatThread {
 
   protected async send(content: string): Promise<void> {
     const quote = this.quote();
-    const sent = await this.store.send(
-      content,
-      this.choosing() ? this.mode() : 'continue',
-      quote?.requestId,
-    );
+    const sent = await this.store.send(content, quote?.requestId);
     if (sent && quote === this.quote()) this.quote.set(null);
     // Text typed while the message was on its way stays.
     if (sent && this.draft() === content) {
       this.draft.set('');
-      this.mode.set('continue');
     }
   }
 

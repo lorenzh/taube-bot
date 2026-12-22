@@ -41,7 +41,9 @@ async function waitingOnPreviousRun(t: ChatTest) {
   t.runtime.runtime.dispatch(AGENT, { type: 'containerExited', startId: 1, cause: 'memory' });
   await until(() => answers(t).length === 1);
   t.runtime.statuses.set(AGENT, RESTARTED);
-  const second = send(t, 'Second');
+  const result = t.chat.send(AGENT, { chatSessionId: 1, content: 'Second', mode: 'continue' });
+  if (!result.ok) throw Error(result.code);
+  const second = result.value.requestId;
   await until(() => opsOf(t, 'waitForSession').length === 2);
   return second;
 }

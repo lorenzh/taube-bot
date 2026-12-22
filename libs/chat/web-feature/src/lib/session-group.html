@@ -1,0 +1,46 @@
+<h3 class="text-muted-foreground px-2 pt-4 pb-2 text-xs font-medium">
+  {{group().relative ? (label()|transloco) : group().date}}
+</h3>
+@for(row of group().rows;track row.chatSessionId){ @let active=selected()===row.chatSessionId;
+<div class="hover:bg-muted/60 flex items-center rounded-xl" [class.bg-muted]="active">
+  <button
+    type="button"
+    data-testid="session-row"
+    class="focus-visible:ring-ring/50 min-w-0 flex-1 rounded-xl p-3 text-left outline-none focus-visible:ring-3"
+    [attr.aria-current]="active"
+    [disabled]="blocked()"
+    (click)="picked.emit(row)"
+  >
+    <span class="flex items-center gap-2">
+      @if(active){<span class="bg-primary size-2 shrink-0 rounded-full" aria-hidden="true"></span>}
+      <span class="flex-1 truncate font-medium">{{row.title}}</span>
+      <time class="text-muted-foreground text-xs tabular-nums" [attr.datetime]="row.updatedAt"
+        >{{row.time}}</time
+      >
+    </span>
+    <span class="text-muted-foreground mt-1 flex gap-2 text-xs">
+      {{(row.messageCount===1?'chat.sessions.one':'chat.sessions.count')|transloco:{count:row.count}
+      }} @if(!row.canResume){<span>{{'chat.sessions.readOnly'|transloco}}</span>}
+    </span>
+  </button>
+  <button
+    type="button"
+    hlmBtn
+    variant="ghost"
+    class="size-11"
+    [attr.aria-label]="'chat.sessions.options'|transloco"
+    [attr.aria-expanded]="options()?.chatSessionId===row.chatSessionId"
+    [disabled]="blocked()"
+    (click)="options.set(options()?.chatSessionId===row.chatSessionId?null:row)"
+  >
+    <ng-icon name="lucideEllipsis" aria-hidden="true" />
+  </button>
+</div>
+@if(options()?.chatSessionId===row.chatSessionId){
+<ta-session-options
+  [row]="row"
+  [busy]="blocked()"
+  (cancelled)="options.set(null)"
+  (edited)="edit.emit({row,title:$event})"
+/>
+} }

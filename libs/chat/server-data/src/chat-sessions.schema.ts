@@ -3,8 +3,8 @@ import type { AgentId, RequestId, TaubeSessionId } from '@taube-bot/shared/contr
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * The chat sessions of an agent (spec §9.4): its endless chat is split into sessions, and a
- * divider marks each change. The agent is referred to by its ID only: no foreign key between
+ * The chat sessions of an agent (spec §9.4) are independently resumable.
+ * The agent is referred to by its ID only: no foreign key between
  * domains. Times are UTC ISO strings.
  */
 export const chatSessions = sqliteTable(
@@ -16,7 +16,8 @@ export const chatSessions = sqliteTable(
     backend: text('backend').$type<Backend>().notNull(),
     routineRequestId: text('routine_request_id').$type<RequestId>(),
     startedAt: text('started_at').notNull(),
-    /** Set by "Neu beginnen", "Neue Session" or a backend change; the next turn starts anew. */
+    /** Optional user-specified session title. */
+    title: text('title'),
     closedAt: text('closed_at'),
   },
   (table) => [index('chat_sessions_agent_idx').on(table.agentId, table.id)],

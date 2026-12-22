@@ -52,3 +52,53 @@ describe('§9.5 subagents', () => {
     expect(records.page(agentId, 50)).toHaveLength(6);
   });
 });
+
+it('removes only completed children of the deleted session, including their search hits, and rejects replay', () => {
+  const db = openMemoryDatabase();
+  migrate(db, { migrationsFolder: join(import.meta.dir, '../../../../migrations') });
+  const records = openRecords(db);
+  const agentId = AgentId.parse('writer');
+  const id = TaubeSessionId.parse('job');
+  const child: RecordRow = {
+    agentId,
+    id,
+    chatSessionId: 5,
+    parentId: 'task',
+    grandchild: false,
+    scope: null,
+    target: 'reader',
+    title: 'Read',
+    model: null,
+    effort: null,
+    requestId: null,
+    prompt: null,
+    lastEvent: 'running',
+    status: 'running',
+    startedAt: '2026-03-01T00:00:00.000Z',
+    endedAt: null,
+    result: null,
+    reason: null,
+  };
+  records.save(child);
+  expect(records.deleteSession(agentId, 5)).toBe(false);
+  expect(records.get(agentId, id)).toEqual(child);
+  const done = {
+    ...child,
+    status: 'completed' as const,
+    endedAt: child.startedAt,
+    result: 'synthetic',
+  };
+  records.save(done);
+  records.save({ ...done, chatSessionId: 6, id: TaubeSessionId.parse('other') });
+  expect(records.header(agentId, '', 5)).toHaveLength(1);
+  expect(records.deleteSession(agentId, 5)).toBe(true);
+  expect(records.get(agentId, id)).toBeUndefined();
+  expect(records.deleted(agentId, id)).toBe(true);
+  expect(records.deleted(AgentId.parse('other'), id)).toBe(false);
+  expect(records.list(agentId)).toHaveLength(1);
+  expect(
+    db.$client
+      .query("SELECT session FROM message_search WHERE message_search MATCH 'synthetic'")
+      .all(),
+  ).toEqual([{ session: 6 }]);
+});

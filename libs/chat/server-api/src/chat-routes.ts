@@ -1,6 +1,9 @@
 import {
   AgentIdParam,
   ChatMessageId,
+  ChatSessionId,
+  ChatSessionQuery,
+  RenameChatSession,
   ChatPageQuery,
   SendMessageInput,
   type ChatMessage,
@@ -104,6 +107,28 @@ export function createChatRoutes({ service, guard }: ChatRoutesOptions): Hono {
     return state.ok ? c.json<ChatState>(state.value) : errorResponse(c, state.code);
   });
   historyRoutes(routes, service);
+  sessionRoutes(routes, service);
   turnRoutes(routes, service);
   return routes;
+}
+function sessionRoutes(routes: Hono, service: ChatService) {
+  routes.get('/:agentId/sessions', (c) => {
+    const query = parseInput(ChatSessionQuery, c.req.query());
+    if (!query.ok) return errorResponse(c, query.code);
+    return c.json(service.sessions(agentOf(c), query.value.offset));
+  });
+  routes.patch('/:agentId/sessions/:id', sendLimit, async (c) => {
+    const id = parseInput(ChatSessionId, Number(c.req.param('id')));
+    if (!id.ok) return errorResponse(c, id.code);
+    const input = await readBody(c, RenameChatSession);
+    if (!input.ok) return errorResponse(c, input.code);
+    const result = service.renameSession(agentOf(c), id.value, input.value.title);
+    return result.ok ? c.body(null, NO_CONTENT) : errorResponse(c, result.code);
+  });
+  routes.delete('/:agentId/sessions/:id', (c) => {
+    const id = parseInput(ChatSessionId, Number(c.req.param('id')));
+    if (!id.ok) return errorResponse(c, id.code);
+    const result = service.deleteSession(agentOf(c), id.value);
+    return result.ok ? c.body(null, NO_CONTENT) : errorResponse(c, result.code);
+  });
 }

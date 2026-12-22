@@ -84,7 +84,9 @@ export function openSubagents(options: Setup) {
       observer.close(interrupt);
     },
     ...queries(records, live, options),
-    header: (agent: AgentId, since: string) => header(records.header(agent, since)),
+    deleteSession: records.deleteSession,
+    header: (agent: AgentId, since: string, session: number) =>
+      header(records.header(agent, since, session)),
     summary: (agent: AgentId, status: string, offset = 0) =>
       summaries(records, { agent, status, offset }, options.clock.now()),
     async stop(agent: AgentId, id: TaubeSessionId) {

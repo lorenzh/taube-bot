@@ -59,9 +59,10 @@ function preparePrompt(deps: ChatDependencies, { turn, agent, plan }: AttemptInp
   const handover = plan.kind === 'new' ? plan.handover : undefined;
   const message = turn.entry.content;
   const since =
-    deps.messages.newestFirst({ agentId: agent.id, limit: 100 }).find((m) => m.role === 'agent')
-      ?.createdAt ?? '';
-  const subagents = deps.subagentHeader?.(agent.id, since);
+    deps.messages
+      .newestFirst({ agentId: agent.id, chatSessionId: plan.chatSessionId, limit: 100 })
+      .find((m) => m.role === 'agent')?.createdAt ?? '';
+  const subagents = deps.subagentHeader?.(agent.id, since, plan.chatSessionId);
   const report = deps.proposalReport?.(agent.id);
   const prompt = composePrompt({
     decisions: report?.text,

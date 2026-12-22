@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Transloco setup of the app (spec §10.4): one build, the language switches at runtime, German is the start and fallback language. Holds the root translations in `src/lib/translations/de.ts` and `en.ts`.
+Transloco setup of the app (spec §10.4): one build, the language switches at runtime, German is the start and fallback language. The German fallback loads synchronously. English loads separately and is prefetched by the service worker. Holds the root translations in `src/lib/translations/de.ts` and `en.ts`.
 
 ## Public API
 

@@ -1,3 +1,4 @@
+import { sessionHistory, type SessionHistory } from './session-history';
 import { systemLine } from './turn/messages';
 import {
   CHAT_ERROR,
@@ -37,9 +38,9 @@ export type ChatEffect = Extract<ContainerEffect, { type: 'runNextTurn' | 'abort
 
 type AgentNotFound = typeof CHAT_ERROR.agentNotFound;
 
-export interface ChatService {
+export interface ChatService extends SessionHistory {
   systemLine(agent: AgentId, text: string): void;
-  /** Queues a message; `mode: 'new'` starts a new session with handover (spec §9.4). */
+  /** Queues a message; `mode: 'new'` starts a fresh session (spec §9.4). */
   send(agentId: AgentId, input: SendMessageInput): Result<WaitingEntry, SendError>;
   /** The user discards a waiting message (spec §2.3). */
   discard(agentId: AgentId, requestId: RequestId): Result<undefined, DiscardError>;
@@ -199,6 +200,7 @@ export function createChatService(ports: ChatDependencies): ChatService {
     state: (agentId) => withAgent(deps, agentId, (agent) => chatState(deps, turns, agent)),
     onRuntimeEffect: (agentId, effect) => onEffect(control, agentId, effect),
     ...routineMethods(deps),
+    ...sessionHistory(deps),
     latestChain: (agent, parent) => resolveChain(deps, agent, parent),
     runsOfEntry: (requestId) => deps.sessions.runsOfEntry(requestId),
     reconcile: (containers) => reconcile(control, containers),

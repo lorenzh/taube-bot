@@ -91,7 +91,8 @@ describe('ChatStore', () => {
   });
 
   it('§9.4: builds the answer from deltas and restarts it on reset', async () => {
-    const { store, push } = setupChatStore();
+    const { api, store, push } = setupChatStore();
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
     await store.open(AGENT_ID);
 
     await push('chat.delta', delta('Hel'));
@@ -103,7 +104,8 @@ describe('ChatStore', () => {
   });
 
   it('§9.4: stops growing the streamed text at the size the server stores', async () => {
-    const { store, push } = setupChatStore();
+    const { api, store, push } = setupChatStore();
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
     await store.open(AGENT_ID);
 
     await push('chat.delta', delta('x'.repeat(CHAT_TEXT_MAX_CHARS)));
@@ -114,7 +116,8 @@ describe('ChatStore', () => {
   });
 
   it('§9.4: takes no later delta of an answer after one was dropped, until the saved message', async () => {
-    const { store, push } = setupChatStore();
+    const { api, store, push } = setupChatStore();
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
     await store.open(AGENT_ID);
     await push('chat.delta', delta('x'.repeat(CHAT_TEXT_MAX_CHARS - 2)));
     await push('chat.delta', delta('too long for the rest'));
@@ -123,12 +126,15 @@ describe('ChatStore', () => {
     await push('chat.delta', delta('restart', true));
 
     expect(store.answer()?.text).toBe('x'.repeat(CHAT_TEXT_MAX_CHARS - 2));
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-10' }));
+    await store.refreshState();
     await push('chat.delta', delta('Other', false, 'req-10'));
     expect(store.answer()).toEqual({ requestId: 'req-10', text: 'Other', truncated: false });
   });
 
   it('§9.4: replaces the streamed answer with the stored message', async () => {
-    const { store, push } = setupChatStore();
+    const { api, store, push } = setupChatStore();
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
     await store.open(AGENT_ID);
     await push('chat.delta', delta('Partial'));
     const stored = message(7, { requestId: 'req-9', text: 'Whole answer' });
@@ -172,7 +178,8 @@ describe('ChatStore', () => {
   });
 
   it('§11.5: ignores the events of another agent', async () => {
-    const { store, push } = setupChatStore();
+    const { api, store, push } = setupChatStore();
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
     await store.open(AGENT_ID);
 
     await push('chat.delta', { ...delta('Foreign'), agentId: OTHER_AGENT_ID });
@@ -301,9 +308,9 @@ describe('ChatStore', () => {
 
   it('§9.4: drops a streamed answer that is not the running turn when the state is read again', async () => {
     const { api, store, stream, push } = setupChatStore();
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
     await store.open(AGENT_ID);
     await push('chat.delta', delta('Partial'));
-    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
 
     stream.next({ kind: 'resync' });
     await settle();
@@ -319,8 +326,10 @@ describe('ChatStore', () => {
 
   it('§9.4: drops the streamed answer of an ended turn when a queue event reads the state', async () => {
     const { api, store, push } = setupChatStore();
+    api.states.set(AGENT_ID, chatState({ runningRequestId: 'req-9' }));
     await store.open(AGENT_ID);
     await push('chat.delta', delta('Partial'));
+    api.states.set(AGENT_ID, chatState());
 
     await push('chat.entry', { agentId: AGENT_ID, requestId: 'req-9', status: 'done' });
 

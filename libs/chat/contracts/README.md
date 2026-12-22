@@ -15,6 +15,10 @@ Shared schemas, limits and error codes of the chat of an agent (spec §9.4), use
 - `AgentIdParam`, `RequestIdParam`: checks of the IDs in route paths.
 - `CHAT_ERROR`: error codes of the chat domain.
 
+`ChatSessionPage` contains summaries in descending activity order. `ChatSessionQuery` validates the offset and `RenameChatSession` limits titles to 100 UTF-16 units. `ChatPageQuery` optionally selects a session by ID or by a request in that session. `SendMessageInput.chatSessionId` selects the conversation to continue. Pass `explicitResume: false` for normal input that should start fresh after a pause.
+
+`ChatState.runningSessionId` identifies the turn receiving deltas, independently of the default conversation. Waiting feedback carries its target session ID. Unassigned routines have no selected session.
+
 ## Tests
 
 `bun nx test chat-contracts`: schema defaults and limits.

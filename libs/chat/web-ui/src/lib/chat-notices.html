@@ -8,10 +8,8 @@
   [busy]="busy()"
   (retry)="retryContainer.emit()"
 />
-} @if (choosing()) {
-<ta-pause-choice [(mode)]="mode" [since]="since()" />
-} @else if (startsNewSession()) {
-<p class="text-muted-foreground text-center text-sm" data-testid="next-new-session">
-  {{ 'chat.history.nextNew' | transloco }}
+} @if(empty()){
+<p class="text-muted-foreground text-center text-sm" data-testid="empty-chat">
+  {{ (startsNewSession()?'chat.history.newSession':'chat.history.empty') | transloco }}
 </p>
 }
