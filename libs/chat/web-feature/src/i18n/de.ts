@@ -14,8 +14,6 @@ export const de = {
     markdown: 'Markdown',
     bash: 'setup.sh · Bash',
     back: 'Zurück zu den Agent-Einstellungen',
-    edit: 'Bearbeiten',
-    preview: 'Vorschau',
     setupHint:
       'Das geänderte Skript läuft beim nächsten Containerstart nach dem globalen Setup. Verwende den Vault für Zugangsdaten.',
     limit: 'Maximal 16 KiB pro Datei.',

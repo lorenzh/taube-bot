@@ -8,7 +8,32 @@ import { sourceRuns, type SourceLanguage } from './source-runs';
       <span [class]="run.style">{{ run.text }}</span>
     }
   `,
+  // The editable layer uses the same metrics as the textarea, even for headings.
+  styles: `
+    :host(.editor) span {
+      font: inherit;
+    }
+    :host(.editor) .font-semibold,
+    :host(.editor) .font-bold {
+      text-shadow: 0.04em 0 currentColor;
+    }
+    :host(.editor) .font-semibold {
+      color: var(--foreground);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    :host(.editor) .font-mono {
+      background: var(--muted);
+    }
+    :host(.editor) .italic {
+      font-style: italic;
+    }
+    :host(.editor.trailing)::after {
+      content: '\\200b';
+    }
+  `,
   host: {
+    '[class.trailing]': "text().endsWith('\\n')",
     class: 'whitespace-pre-wrap wrap-anywhere',
     '[class.font-mono]': "language() === 'bash'",
   },

@@ -16,8 +16,6 @@ export const en: Messages<typeof de> = {
     markdown: 'Markdown',
     bash: 'setup.sh · Bash',
     back: 'Back to agent settings',
-    edit: 'Edit',
-    preview: 'Preview',
     setupHint:
       'The updated script runs after global setup the next time the container starts. Use the vault for credentials.',
     limit: 'Each file can contain up to 16 KiB.',

@@ -68,14 +68,21 @@ describe('agent creation', () => {
     expect(root.querySelectorAll('ta-select-row')).toHaveLength(4);
     expect(submit.disabled).toBe(true);
     enter('input', 'Writer');
-    enter('textarea', 'Write clearly.');
+    enter('textarea', '**Write clearly.**');
+    expect(root.querySelector<HTMLLabelElement>('ta-agent-instruction label')?.control).toBe(
+      root.querySelector('textarea'),
+    );
+    expect(root.querySelector('textarea')?.getAttribute('aria-label')).toBe(
+      'Anweisungen (optional)',
+    );
+    expect(root.querySelector('ta-source-view')?.textContent).toBe('**Write clearly.**');
     submit.click();
     fixture.detectChanges();
     expect(submit.disabled).toBe(true);
     const request = http.expectOne(post);
     expect(request.request.body).toMatchObject({
       name: 'Writer',
-      instruction: 'Write clearly.',
+      instruction: '**Write clearly.**',
       backend: 'claude',
     });
     request.flush(agent('writer-2'));

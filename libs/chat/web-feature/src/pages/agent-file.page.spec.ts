@@ -33,8 +33,6 @@ async function render(field: 'instruction' | 'setupScript', record = writer) {
   });
   const button = (id: string) => root.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
   const edit = (value: string) => {
-    button('edit')?.click();
-    fixture.detectChanges();
     const area = root.querySelector('textarea') as HTMLTextAreaElement;
     expect(area.value).toBe(record[field]);
     area.value = value;
@@ -49,20 +47,46 @@ describe('per-agent files', () => {
     vi.restoreAllMocks();
     TestBed.inject(HttpTestingController).verify();
   });
-  it('keeps literal Markdown markers in the preview and preserves the draft on cancel', async () => {
+  it('formats Markdown as the owner types and keeps the draft on cancelled navigation', async () => {
     const { fixture, root, edit, button } = await render('instruction');
-    expect(root.querySelector('ta-source-view')?.textContent).toBe(writer.instruction);
+    const area = root.querySelector('textarea');
+    expect(area?.getAttribute('aria-label')).toBe('Anweisungen');
+    expect(button('edit')).toBeNull();
+    expect(button('preview')).toBeNull();
+    expect(button('save')?.disabled).toBe(true);
+    const mirror = root.querySelector('ta-source-view[aria-hidden=true]');
+    expect(mirror?.textContent).toBe(writer.instruction);
     expect(root.querySelector('a')?.getAttribute('href')).toBe('/agents/writer/settings');
     edit('## Revised');
-    button('preview')?.click();
-    fixture.detectChanges();
-    expect(root.querySelector('ta-source-view')?.textContent).toBe('## Revised');
+    expect(mirror?.textContent).toBe('## Revised');
+    expect(button('save')?.disabled).toBe(false);
     const discard = vi.spyOn(window, 'confirm').mockReturnValue(false);
     expect(fixture.componentInstance.canDeactivate()).toBe(false);
     expect(discard).toHaveBeenCalledOnce();
-    button('edit')?.click();
+    expect(root.querySelector('textarea')).toBe(area);
+    expect(area?.value).toBe('## Revised');
+  });
+  it('keeps the setup editor mounted while saving and after success', async () => {
+    const { fixture, edit, button, root, http } = await render('setupScript');
+    const area = root.querySelector('textarea');
+    const setupScript = 'echo "hello" # revised';
+    edit(setupScript);
+    expect(root.querySelector('ta-source-view')?.textContent).toBe(setupScript);
+    button('save')?.click();
     fixture.detectChanges();
-    expect(root.querySelector('textarea')?.value).toBe('## Revised');
+    expect(area?.disabled).toBe(true);
+    expect(button('save')?.disabled).toBe(true);
+    http.expectOne(url).flush(writer);
+    const save = await vi.waitFor(() => http.expectOne(url));
+    expect(save.request.body).toEqual({ setupScript });
+    save.flush({ ...writer, setupScript });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(area?.disabled).toBe(false);
+    });
+    expect(root.querySelector('textarea')).toBe(area);
+    expect(area?.value).toBe(setupScript);
+    expect(button('save')?.disabled).toBe(true);
   });
   it('blocks oversized shell input and offline saves', async () => {
     const { fixture, edit, button, root } = await render('setupScript');
