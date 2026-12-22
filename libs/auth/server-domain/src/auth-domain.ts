@@ -6,6 +6,7 @@ import { createDevices, type Devices } from './devices/devices';
 import { createBetterAuth } from './engine/auth-engine';
 import { toAuthEngine, type AuthEngine } from './engine/auth-engine-adapter';
 import { createPasskeys, type Passkeys } from './passkeys/passkeys';
+import { createSessionVerification } from './passkeys/reauthentication';
 import { createSecurityLog, type SecurityLog } from './security-log/security-log';
 import { createSetupTokens, type IssuedSetupToken } from './setup/setup-tokens';
 
@@ -21,6 +22,7 @@ export interface AuthDomainOptions {
 
 export interface AuthDomain {
   readonly engine: AuthEngine;
+  readonly verification: ReturnType<typeof createSessionVerification>;
   readonly devices: Devices;
   readonly passkeys: Passkeys;
   readonly securityLog: SecurityLog;
@@ -51,6 +53,7 @@ export function createAuthDomain(options: AuthDomainOptions): AuthDomain {
   });
   return {
     engine: toAuthEngine(betterAuth),
+    verification: createSessionVerification(options),
     devices: createDevices({ db, clock }),
     passkeys,
     securityLog,

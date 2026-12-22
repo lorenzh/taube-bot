@@ -10,6 +10,7 @@ Drizzle tables and repositories of the auth domain (spec §11.4): Better Auth's 
 - `loadAuthSecret(db, generate)`: the cookie secret, created on the first start.
 - `ensureOwnerRow`: the single owner row, safe against two first registrations at once.
 - `createPasskeyRepository`, `createSessionRepository`, `createSetupTokenRepository`, `createSecurityLogRepository`: data access; the setup token is stored as a SHA-256 digest.
+- `PasskeyRepository.credential` loads a verification key. `advanceCounter` saves the verified counter only if the stored key and counter still match.
 - `pruneVerificationRows`: drops expired passkey challenges.
 
 ## Tests
