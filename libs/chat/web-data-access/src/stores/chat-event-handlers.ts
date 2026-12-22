@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import { getState, patchState, type WritableStateSource } from '@ngrx/signals';
-import { removeAllEntities, setEntity, type EntityState } from '@ngrx/signals/entities';
+import { setEntity, type EntityState } from '@ngrx/signals/entities';
 import type { ChatMessage, ChatState } from '@taube-bot/chat/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { assertNever } from '@taube-bot/shared/util';
@@ -44,7 +44,7 @@ function acceptMessage(store: EventStore, stored: ChatMessage) {
       switchSession(store, stored.chatSessionId);
     patchState(store, { followRequest: null });
   }
-  if (getState(store).selectedSessionId !== stored.chatSessionId) return;
+
   patchState(store, setEntity(stored));
   if (stored.role === 'agent' && store.answer()?.requestId === stored.requestId) {
     patchState(store, { answer: null });
@@ -111,10 +111,8 @@ export function applyChatEvent(store: EventStore, api: ChatApi, event: ChatRealt
 }
 
 function switchSession(store: EventStore, id: number) {
-  patchState(store, removeAllEntities(), {
+  patchState(store, {
     selectedSessionId: id,
-    nextBefore: null,
-    loadingOlder: false,
     answer: null,
     retriedRequestId: null,
   });

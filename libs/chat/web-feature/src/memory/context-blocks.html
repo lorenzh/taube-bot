@@ -1,0 +1,39 @@
+@let data=inspection();
+<section class="space-y-1 rounded-xl border bg-muted/40 p-4 text-sm">
+  <h2 class="font-semibold">{{messageKey(data.mode)|transloco}} · {{data.backend}}</h2>
+  <p>
+    {{display.date(data.at)}} · {{'memory.tokens'|transloco}} {{display.num(data.estimatedTokens)}}
+  </p>
+  @if(data.sessionId){
+  <p class="text-muted-foreground">
+    {{'memory.sent'|transloco}} · {{'memory.session'|transloco}} {{display.num(data.sessionId)}}
+  </p>
+  <ta-context-outcome [agent]="agent()" [inspection]="data" />}
+</section>
+<div class="divide-y rounded-xl border bg-card text-sm">
+  @for(block of data.blocks;track $index){
+  <details class="p-4">
+    <summary class="cursor-pointer font-medium">
+      {{messageKey(block.kind)|transloco}} {{block.label}} · {{display.num(block.tokens)}}
+      {{'memory.unit'|transloco}}
+    </summary>
+    <pre class="mt-3 whitespace-pre-wrap font-mono text-xs">{{block.text}}</pre>
+  </details>
+  }
+  <details class="p-4">
+    <summary class="cursor-pointer font-medium">
+      {{'memory.excluded'|transloco}} · {{display.num(data.excluded.length)}}
+    </summary>
+    @for(reason of excluded();track $index){
+    <p class="mt-2">{{reason.label}} · {{reason.key|transloco}}</p>
+    }
+  </details>
+  <details class="p-4">
+    <summary class="cursor-pointer font-medium">
+      {{'memory.toolList'|transloco}} · {{display.num(data.tools.length)}}
+    </summary>
+    @for(tool of data.tools;track $index){
+    <p class="mt-2 font-mono">{{tool}}</p>
+    }
+  </details>
+</div>

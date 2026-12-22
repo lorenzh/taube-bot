@@ -9,7 +9,7 @@
     class="focus-visible:ring-ring/50 min-w-0 flex-1 rounded-xl p-3 text-left outline-none focus-visible:ring-3"
     [attr.aria-current]="active"
     [disabled]="blocked()"
-    (click)="picked.emit(row)"
+    (click)="jumped.emit(row.chatSessionId)"
   >
     <span class="flex items-center gap-2">
       @if(active){<span class="bg-primary size-2 shrink-0 rounded-full" aria-hidden="true"></span>}
@@ -23,6 +23,19 @@
       }} @if(!row.canResume){<span>{{'chat.sessions.readOnly'|transloco}}</span>}
     </span>
   </button>
+  @if(row.canResume){
+  <button
+    type="button"
+    hlmBtn
+    class="h-11 px-2 text-xs"
+    variant="ghost"
+    data-testid="resume-session"
+    [disabled]="blocked()"
+    (click)="picked.emit(row)"
+  >
+    {{'chat.sessions.resume'|transloco}}
+  </button>
+  }
   <button
     type="button"
     hlmBtn
@@ -41,6 +54,6 @@
   [row]="row"
   [busy]="blocked()"
   (cancelled)="options.set(null)"
-  (edited)="edit.emit({row,title:$event})"
+  (edited)="edit.emit({row,title:$event.title,keep:$event.keep})"
 />
 } }

@@ -2,6 +2,8 @@
 // read `settings.heading`. Error texts live in the root translations.
 export const de = {
   heading: 'Einstellungen',
+  memories: 'Globale Erinnerungen',
+  context: 'Kontext & Memory',
   logins: 'Backend-Logins',
   routines: 'Routinen',
   backup: {

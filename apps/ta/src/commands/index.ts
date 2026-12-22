@@ -1,3 +1,4 @@
+import { memory } from './memory';
 import { routines } from './routines';
 import { subagents } from './subagents';
 import type { Command } from '../command';
@@ -9,6 +10,7 @@ import { vaultRunCommand } from './vault-run';
 /** Every command of `ta`, in the order the help lists them (spec §4.2). */
 export const COMMANDS: readonly Command[] = [
   notifyCommand,
+  ...memory,
   subagents,
   ...routines,
   ...vaultCommands,

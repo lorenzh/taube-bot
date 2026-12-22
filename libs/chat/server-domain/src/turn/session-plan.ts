@@ -7,7 +7,12 @@ import { toChatMessage } from '../to-chat-message';
 
 export type SessionPlan =
   | { readonly kind: 'continue'; readonly chatSessionId: number; readonly from: ChatRunRow }
-  | { readonly kind: 'new'; readonly chatSessionId: number; readonly handover: string | undefined };
+  | {
+      readonly kind: 'new';
+      readonly fresh?: boolean;
+      readonly chatSessionId: number;
+      readonly handover: string | undefined;
+    };
 
 /** A new backend run for the SAME conversation if the backend cannot resume it. */
 export function recoverSession(
@@ -32,9 +37,10 @@ function fresh(deps: ChatDependencies, agent: ChatAgent, entry: QueueEntry): Ses
     agentId: agent.id,
     backend: agent.backend,
     startedAt,
+    withoutMemory: deps.newSessionRequests.isPrivate(entry.requestId),
     ...(routine ? { routineRequestId: entry.requestId } : {}),
   });
-  return { kind: 'new', chatSessionId: session.id, handover: undefined };
+  return { kind: 'new', fresh: true, chatSessionId: session.id, handover: undefined };
 }
 
 export function targetOf(deps: ChatDependencies, entry: QueueEntry) {

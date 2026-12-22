@@ -51,6 +51,17 @@ export default class ChatPage {
 
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
+  protected readonly target = computed(() => {
+    const params = this.params();
+    const message = params?.get('messageId');
+    const session = params?.get('session');
+    if (message) return 'messageId:' + message;
+    if (session) return 'session:' + session;
+    return this.request() ? 'turn:' + this.request() : null;
+  });
+  protected jump(session: ChatSessionId) {
+    void this.router.navigate([], { queryParams: { session } });
+  }
   protected readonly child = computed(() => this.params()?.get('subagent'));
   protected readonly showChildren = computed(() => this.child() || this.params()?.has('subagents'));
   protected readonly drafts = new SessionDrafts();
@@ -63,23 +74,25 @@ export default class ChatPage {
     this.store.listen();
     effect(() => {
       const id = this.id();
-      const request = this.request();
-      if (!request && untracked(this.store.agentId) === id) return;
+
       this.drafts.clear();
       this.draft.set('');
       untracked(() => void this.open(id));
     });
   }
 
-  protected async fresh() {
+  protected async fresh(withoutMemory = false) {
     const previous = this.store.selectedSessionId();
-    if (await this.store.startNewSession()) this.switched(previous);
+    if (await this.store.startNewSession(withoutMemory)) this.switched(previous);
   }
   protected switched(previous: ChatSessionId | null) {
     this.draft.set(this.drafts.switchTo(previous, this.store.selectedSessionId(), this.draft()));
-    if (this.request())
+    this.clearTarget();
+  }
+  protected clearTarget() {
+    if (this.target())
       void this.router.navigate([], {
-        queryParams: { request: null },
+        queryParams: { request: null, messageId: null, session: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
@@ -90,7 +103,7 @@ export default class ChatPage {
 
   private async open(id: string): Promise<void> {
     const agentId = AgentIdParam.safeParse(id);
-    if (agentId.success) await this.store.open(agentId.data, this.request());
+    if (agentId.success) await this.store.open(agentId.data);
     else this.store.fail(CHAT_ERROR.agentNotFound);
   }
 }

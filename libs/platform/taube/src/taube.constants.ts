@@ -48,4 +48,4 @@ export const FIXED_SESSION_MODES = {
 } as const;
 
 /** Taube releases this library was written and tested against (spec §10.3). */
-export const TESTED_TAUBE_VERSIONS = ['0.8.1-next.270'] as const;
+export const TESTED_TAUBE_VERSIONS = ['0.9.0'] as const;

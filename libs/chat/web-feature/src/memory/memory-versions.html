@@ -1,0 +1,30 @@
+@for(row of versions();track row.version){
+<section class="space-y-1 border-t pt-3">
+  <p class="text-xs text-muted-foreground">
+    {{'memory.version'|transloco}} {{display.num(row.version)}} · {{display.date(row.createdAt)}} ·
+    {{messageKey(row.status)|transloco}}
+  </p>
+  <h3 class="font-semibold">{{row.key}}</h3>
+  <p class="whitespace-pre-wrap">{{row.text}}</p>
+  @if(canRestore(row)){
+  <button
+    hlmBtn
+    type="button"
+    variant="outline"
+    class="h-11"
+    [disabled]="busy()"
+    (click)="restored.emit(row.version)"
+  >
+    {{'memory.restore'|transloco}}
+  </button>
+  }
+</section>
+} @if(next();as offset){<button
+  hlmBtn
+  type="button"
+  variant="outline"
+  [disabled]="api.busy()"
+  (click)="more.emit(offset)"
+>
+  {{'memory.more'|transloco}}</button
+>}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { ChatMessageRow } from '@taube-bot/chat/server-data';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId, err, ok, RequestId } from '@taube-bot/shared/contracts';
-import type { ChatDependencies, ChatPublish } from '../chat-dependencies';
+import type { ChatPublish } from '../chat-dependencies';
 import { checkedPublish } from '../checked-publish';
 import { publishMessage } from './messages';
 
@@ -30,7 +30,7 @@ function publishing() {
     sent.push({ type, payload });
     return ok(sent.length);
   }) as ChatPublish;
-  return { sent, deps: { publish } as ChatDependencies };
+  return { sent, deps: { publish, sessions: { sections: () => [] } } };
 }
 
 describe('publishMessage', () => {

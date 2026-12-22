@@ -14,6 +14,7 @@ export const CHAT_ERROR = {
   noTurnRunning: 'chat.no-turn-running',
   /** Taube or the launcher refused the dispatch of the turn. */
   loginExpired: 'chat.login-expired',
+  memoryRegistrationFailed: 'chat.memory-registration-failed',
   dispatchFailed: 'chat.dispatch-failed',
   /**
    * The dispatch failed in a way that leaves open whether Taube started the run (receipt

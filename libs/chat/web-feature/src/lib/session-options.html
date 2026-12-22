@@ -47,6 +47,17 @@
 </form>
 } @case('delete'){
 <p class="p-1">{{'chat.sessions.warning'|transloco}}</p>
+<p class="text-muted-foreground p-1 text-sm">{{'chat.sessions.counts'|transloco:counts() }}</p>
+@if(memories();as count){
+<label class="flex items-center gap-2 p-1 text-sm"
+  ><input
+    type="checkbox"
+    #check
+    [checked]="keep()"
+    (change)="keep.set(check.checked)"
+  />{{'chat.sessions.keep'|transloco:{count} }}</label
+>
+}
 <div class="mt-2 flex flex-wrap justify-end gap-2">
   <button
     type="button"
@@ -64,7 +75,7 @@
     variant="destructive"
     class="h-11"
     [disabled]="busy()"
-    (click)="edited.emit(null)"
+    (click)="edited.emit({title:null,keep:keep()})"
   >
     {{'chat.sessions.confirm'|transloco}}
   </button>

@@ -17,6 +17,7 @@ import type { TurnEnds } from './turn-ends';
 import type { StartedVault } from './vault';
 
 export interface AgentApiStart {
+  memory?: Parameters<typeof createAgentApiRoutes>[0]['memory'];
   submitProposal: Proposals['submit'];
   routines?: Parameters<typeof createAgentApiRoutes>[0]['routines'];
   readonly notify: PushNotify;
@@ -88,6 +89,7 @@ export function startAgentApi(start: AgentApiStart): Hono {
     service,
     logger,
     subagents: start.subagents,
+    memory: start.memory,
     routines: start.routines,
   });
 }

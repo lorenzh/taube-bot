@@ -1,3 +1,4 @@
+import { ChatDestination } from './chat-destination';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { ProposalCards } from './proposal-cards';
 import { TAUBE_AGENT_ID } from '@taube-bot/agents/contracts';
@@ -46,6 +47,7 @@ import { injectScrollToEnd } from './scroll-end';
 @Component({
   selector: 'ta-chat-thread',
   imports: [
+    ChatDestination,
     HlmButton,
     ChildView,
 
@@ -58,11 +60,19 @@ import { injectScrollToEnd } from './scroll-end';
     WaitingList,
   ],
   templateUrl: './chat-thread.html',
-  host: { class: 'flex flex-1 flex-col' },
+  host: { class: 'flex flex-1 flex-col', '(window:scroll)': 'scroll()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatThread {
-  readonly request = input<string>();
+  readonly target = input<string | null>(null);
+  readonly sent = output();
+  protected readonly resumeTitle = computed(() => {
+    if (!this.store.explicitResume() || this.quote()) return null;
+    return (
+      this.store.sessions().find((s) => s.chatSessionId === this.store.selectedSessionId())
+        ?.title ?? this.store.selectedSessionId()
+    );
+  });
   readonly fresh = output();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(ChatStore);
@@ -119,12 +129,42 @@ export class ChatThread {
     () => `${this.store.messages().at(-1)?.id ?? 0}|${this.store.waiting().length}`,
   );
 
+  private locate(target: string) {
+    const field = target.slice(0, target.indexOf(':'));
+    const id = target.slice(field.length + 1);
+    const rows = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-turn]'));
+    if (field === 'session') rows.reverse();
+    return rows.find((node) => node.dataset[field] === id);
+  }
+  private anchor?: { node: HTMLElement; top: number };
+  protected older() {
+    if (this.store.loadingOlder()) return;
+    const node = this.host.nativeElement.querySelector<HTMLElement>('[data-turn]');
+    if (node) this.anchor = { node, top: node.getBoundingClientRect().top };
+    void this.store.loadOlder();
+  }
+  private preserveAnchor() {
+    afterRenderEffect(() => {
+      if (this.store.loadingOlder() || !this.anchor) return;
+      const { node, top } = this.anchor;
+      delete this.anchor;
+      if (node.isConnected)
+        node.ownerDocument.defaultView?.scrollBy(0, node.getBoundingClientRect().top - top);
+    });
+  }
+  private previousY = 0;
+  protected scroll() {
+    const y = this.host.nativeElement.ownerDocument.defaultView?.scrollY ?? 0;
+    if (y < this.previousY && y < 180 && this.store.nextBefore()) this.older();
+    this.previousY = y;
+  }
   constructor() {
     const scrollToEnd = injectScrollToEnd();
+    this.preserveAnchor();
     this.followRequest();
     // A new message, a waiting entry or the first load: show the end of the chat.
     afterRenderEffect(() => {
-      if (this.request()) return;
+      if (this.target()) return;
       this.endKey();
       scrollToEnd(this.end()?.nativeElement, false);
     });
@@ -145,16 +185,21 @@ export class ChatThread {
       lastPage = page;
       untracked(() => void this.store.loadOlder());
     };
+    let shown: string | null = null;
     let highlighted: HTMLElement | undefined;
     afterRenderEffect(() => {
-      const request = this.request();
+      const request = this.target();
       this.store.messages();
-      if (request && highlighted?.dataset['turn'] === request && highlighted.isConnected) return;
+      if (request && shown === request && highlighted?.isConnected) return;
       highlighted?.removeAttribute('data-audit-target');
       highlighted?.classList.remove('ring-2', 'ring-primary');
-      if (!request) return;
-      const nodes = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-turn]');
-      highlighted = Array.from(nodes).find((node) => node.dataset['turn'] === request);
+      if (!request) {
+        shown = null;
+        lastPage = '';
+        return;
+      }
+      shown = request;
+      highlighted = this.locate(request);
       if (highlighted) {
         highlighted.dataset['auditTarget'] = '';
         highlighted.classList.add('ring-2', 'ring-primary');
@@ -168,6 +213,7 @@ export class ChatThread {
   protected async send(content: string): Promise<void> {
     const quote = this.quote();
     const sent = await this.store.send(content, quote?.requestId);
+    if (sent) this.sent.emit();
     if (sent && quote === this.quote()) this.quote.set(null);
     // Text typed while the message was on its way stays.
     if (sent && this.draft() === content) {

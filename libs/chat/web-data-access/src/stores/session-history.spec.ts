@@ -7,7 +7,7 @@ describe('Chat sessions', () => {
     history(60);
     api.states.set(AGENT_ID, chatState({ paused: true }));
     await store.open(AGENT_ID);
-    expect(store.messages()).toEqual([]);
+    expect(store.messages()).toHaveLength(50);
     expect(store.startsNewSession()).toBe(true);
     await store.selectSession(1);
     expect(store.selectedSessionId()).toBe(1);
@@ -16,12 +16,13 @@ describe('Chat sessions', () => {
     expect(api.lastSessionId).toBe(1);
   });
 
-  it('scopes audit, pagination, reconnect, late pages and live events to a single selection', async () => {
+  it('keeps pagination, reconnect and live history independent of the destination', async () => {
     const { api, store, history, push } = setupChatStore();
     history(120);
     api.history.push(message(121, { chatSessionId: 2 }));
-    await store.open(AGENT_ID, 'req-121');
-    expect(store.messages().map((m) => m.id)).toEqual([121]);
+    await store.open(AGENT_ID);
+    expect(store.messages()).toHaveLength(50);
+    expect(store.selectedSessionId()).toBe(1);
     await store.selectSession(1);
     await store.loadOlder();
     expect(store.messages()).toHaveLength(100);
@@ -45,12 +46,13 @@ describe('Chat sessions', () => {
       reset: false,
     });
     await push('chat.message', { message: message(122), textOmitted: false, toolsOmitted: false });
-    expect(store.messages().map((m) => m.id)).toEqual([121]);
+    expect(store.messages()).toHaveLength(122);
+    expect(store.selectedSessionId()).toBe(2);
     expect(store.answer()).toBeNull();
     expect(store.nextBefore()).toBeNull();
   });
 
-  it('opens the session of the first accepted prompt and ignores unrelated events', async () => {
+  it('opens only the accepted prompt target and retains unrelated messages', async () => {
     const { api, store, push } = setupChatStore();
     await store.open(AGENT_ID);
     await store.startNewSession();
@@ -63,9 +65,10 @@ describe('Chat sessions', () => {
         toolsOmitted: false,
       });
     await publish(2, 'other');
-    expect(store.messages()).toEqual([]);
+    expect(store.messages()).toHaveLength(1);
+    expect(store.selectedSessionId()).toBeNull();
     await publish(3, api.lastRequest);
-    expect(store.messages().map((m) => m.id)).toEqual([3]);
+    expect(store.messages().map((m) => m.id)).toEqual([2, 3]);
     expect(store.selectedSessionId()).toBe(3);
   });
 
@@ -89,15 +92,15 @@ describe('Chat sessions', () => {
 });
 
 describe('Session request races', () => {
-  it('ignores a late response from an earlier link to the same agent', async () => {
+  it('ignores a late response from an earlier visit to the same agent', async () => {
     const { store, api } = setupChatStore();
     api.history = [message(1), message(2, { chatSessionId: 2 })];
     const release = api.hold('page');
-    const first = store.open(AGENT_ID, 'req-1');
+    const first = store.open(AGENT_ID);
     await settle();
     release();
-    await Promise.all([first, store.open(AGENT_ID, 'req-2')]);
-    expect(store.selectedSessionId()).toBe(2);
+    await Promise.all([first, store.open(AGENT_ID)]);
+    expect(store.selectedSessionId()).toBe(1);
   });
   it('appends a single page and refuses duplicate loads while pending', async () => {
     const { store, api } = setupChatStore();
@@ -131,12 +134,12 @@ describe('Session request races', () => {
 });
 
 describe('Session targeting', () => {
-  it('marks a linked session from another backend read-only without opening the drawer', async () => {
+  it('does not block a new destination because a linked conversation is read-only', async () => {
     const { store, api, history } = setupChatStore();
     history(2);
     api.readOnly.add(1);
-    await store.open(AGENT_ID, 'req-1');
-    expect(store.readOnly()).toBe(true);
+    await store.open(AGENT_ID);
+    expect(store.readOnly()).toBe(false);
     expect(store.messages()).toHaveLength(2);
   });
 
@@ -174,7 +177,7 @@ describe('Session targeting', () => {
     api.states.set(AGENT_ID, chatState({ chatSessionId: 2, waiting, waitingTotal: 1 }));
     await store.open(AGENT_ID);
     expect(store.selectedSessionId()).toBe(1);
-    expect(store.messages()).toHaveLength(2);
+    expect(store.messages()).toHaveLength(3);
     expect(store.waiting()).toHaveLength(1);
     expect(store.pendingSession()).toBe(false);
   });
@@ -193,7 +196,7 @@ describe('Session targeting', () => {
     ];
     api.states.set(AGENT_ID, chatState({ waiting, waitingTotal: 1 }));
     await store.open(AGENT_ID);
-    expect(store.messages()).toEqual([]);
+    expect(store.messages()).toHaveLength(2);
     expect(store.pendingSession()).toBe(true);
     expect(store.waiting()).toHaveLength(1);
     await push('chat.message', {
@@ -211,7 +214,7 @@ describe('Session targeting', () => {
     await store.open(AGENT_ID);
     api.states.set(AGENT_ID, chatState({ paused: true }));
     await store.send('Next');
-    expect(store.messages()).toEqual([]);
+    expect(store.messages()).toHaveLength(2);
     expect(store.selectedSessionId()).toBeNull();
     expect(store.pendingSession()).toBe(true);
     await store.discard(request(api.lastRequest));

@@ -5,11 +5,17 @@
   [name]="name()"
   [container]="container()"
   (newSession)="fresh()"
+  (withoutMemory)="fresh(true)"
   (history)="panel.open()"
 />
-<ta-session-panel #panel (switched)="switched($event)" (removed)="drafts.remove($event)" />
+<ta-session-panel
+  #panel
+  (jumped)="jump($event)"
+  (switched)="switched($event)"
+  (removed)="drafts.remove($event)"
+/>
 } @switch (store.phase()) { @case ('ready') { @if (!showChildren()) {
-<ta-chat-thread [(draft)]="draft" (fresh)="fresh()" [request]="request()" />
+<ta-chat-thread [(draft)]="draft" (fresh)="fresh()" [target]="target()" (sent)="clearTarget()" />
 } } @case ('failed') {
 <div class="space-y-2 p-4" role="alert" data-testid="chat-failure">
   <p class="text-destructive text-sm">{{ store.failure() ?? '' | errorMessage }}</p>

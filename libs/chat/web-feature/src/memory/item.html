@@ -1,0 +1,50 @@
+@let value = entry();
+<details class="rounded-xl border bg-card text-sm">
+  <summary class="cursor-pointer p-4">
+    <span class="font-semibold">{{value.key}}</span>
+    <span class="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
+      {{value.scope==='@global'?('memory.global'|transloco):value.scope}} @if(value.pinned){<span
+        class="font-semibold"
+        >{{'memory.pinned'|transloco}}</span
+      >} @if(value.status==='pending'){<span>{{messageKey(proposal())|transloco}}</span>}
+    </span>
+    <span class="mt-2 line-clamp-2 in-open:hidden">{{value.text}}</span>
+  </summary>
+  <div class="space-y-3 px-4 pb-4">
+    <p class="whitespace-pre-wrap">{{value.text}}</p>
+    <p class="text-xs text-muted-foreground">
+      {{display.date(value.createdAt)}} ·
+      {{value.author==='@owner'?('memory.owner'|transloco):value.author}} ·
+      {{'memory.version'|transloco}} {{display.num(value.version)}}
+    </p>
+    @if(source();as agent){
+    <a
+      class="underline underline-offset-4"
+      [routerLink]="['/agents',agent]"
+      [queryParams]="{messageId:value.sourceId}"
+      >{{'memory.source'|transloco}}</a
+    >
+    } @if(value.scope!==scope()){
+    <a class="block font-medium underline" routerLink="/memory"
+      >{{'memory.manageGlobal'|transloco}}</a
+    >
+    }@else{
+    <ta-memory-actions
+      [entry]="value"
+      [busy]="busy()"
+      (changed)="changed.emit($event)"
+      (edited)="edited.emit($event)"
+      (history)="history()"
+    />
+    <ta-memory-status />
+    <ta-memory-versions
+      class="block space-y-3"
+      [entry]="value"
+      [busy]="busy()"
+      [versions]="versions()"
+      [next]="next()"
+      (restored)="restore($event)"
+      (more)="history($event)"
+    />}
+  </div>
+</details>

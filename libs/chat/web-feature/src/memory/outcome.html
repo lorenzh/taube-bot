@@ -1,0 +1,24 @@
+@let data=inspection();
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+  @if(data.status){<span class="font-medium">{{status()|transloco}}</span>}
+  @if(data.durationMs!==undefined){<span
+    >{{display.num(data.durationMs)}} {{'memory.ms'|transloco}}</span
+  >} @if(data.sectionId){
+  <a
+    class="underline underline-offset-4"
+    [routerLink]="['/agents',agent()]"
+    [queryParams]="{messageId:data.sectionId}"
+    >{{'memory.section'|transloco}}</a
+  >
+  } @if(data.requestId){
+  <a
+    class="underline underline-offset-4"
+    [routerLink]="['/agents',agent()]"
+    [queryParams]="{request:data.requestId}"
+    >{{'memory.turn'|transloco}}</a
+  >
+  }
+</div>
+@if(data.errorCode;as code){
+<p class="text-destructive">{{code|errorMessage}} · {{code}}</p>
+}

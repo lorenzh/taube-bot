@@ -77,6 +77,8 @@ export const de = {
       'message-not-found': 'Diese Chat-Nachricht gibt es nicht mehr.',
       'no-turn-running': 'Der Agent arbeitet gerade an nichts.',
       'login-expired': 'Login abgelaufen. Melde das Backend erneut an.',
+      'memory-registration-failed':
+        'Anmeldung oder Einrichtung der Memory-Tools fehlgeschlagen. Prüfe die Backend-Anmeldung oder starte eine neue Session ohne Erinnerungen.',
       'dispatch-failed': 'Die Nachricht konnte dem Agenten nicht übergeben werden.',
       'run-failed': 'Der Agent konnte diese Antwort nicht beenden.',
       'run-lost': 'Das Ende dieser Antwort konnte nicht gelesen werden.',

@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import type { ChatMessage } from '@taube-bot/chat/contracts';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -8,7 +9,7 @@ import type { TimelineItem } from './timeline';
 /** One row of the history: a day label, the divider of a new session or a message. Texts: `chat.history.newSession`. */
 @Component({
   selector: 'ta-timeline-row',
-  imports: [HlmButton, MessageBubble, TranslocoPipe],
+  imports: [RouterLink, HlmButton, MessageBubble, TranslocoPipe],
   templateUrl: './timeline-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

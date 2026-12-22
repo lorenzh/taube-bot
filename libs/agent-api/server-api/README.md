@@ -13,6 +13,8 @@ The agent API as Hono routes for `ta` (spec §4, §8.2). The server mounts them 
 - Bodies and queries are parsed with strict Zod schemas; a body over its cap is `413` before it is read.
 - `AGENT_API_BASE_PATH`: the mount path.
 
+The memory endpoint passes only the verified agent ID and a validated tool command to the chat service. The route rejects owner mutations and caller-supplied identities.
+
 ## Tests
 
 `bun nx test agent-api-server-api`: the routes on the domain's fakes with the real vault and audit: the token on every route, the caps, strict input, forbidden before validation, no value in any answer; `vault-run-route.spec.ts` streams a run and kills it when a real client disconnects.

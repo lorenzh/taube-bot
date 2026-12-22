@@ -24,7 +24,7 @@ FROM node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930
 # Versions of the CLIs and adapters (spec §10.3). Change one, then rebuild with
 # `docker compose build agent`; the launcher recreates each agent container on its
 # next start because the image ID changed (spec §3.3, §14.2).
-ARG TAUBE_VERSION=0.8.1-next.270
+ARG TAUBE_VERSION=0.9.0
 ARG CLAUDE_CODE_VERSION=2.1.353
 ARG CLAUDE_AGENT_ACP_VERSION=0.118.1
 # codex-acp 2.15.0 depends on @openai/codex ^0.177.4; Taube points it at this `codex`.

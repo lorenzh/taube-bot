@@ -6,7 +6,7 @@ import {
   withMethods,
   type WritableStateSource,
 } from '@ngrx/signals';
-import { removeAllEntities, setAllEntities, type EntityState } from '@ngrx/signals/entities';
+import { removeEntities, type EntityState } from '@ngrx/signals/entities';
 import type { ChatMessage, ChatSessionId } from '@taube-bot/chat/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { ChatApi, type ApiResult } from '../api/chat-api';
@@ -19,8 +19,7 @@ const clearSession = {
   answer: null,
   followRequest: null,
   retriedRequestId: null,
-  nextBefore: null,
-  loadingOlder: false,
+  withoutMemory: false,
 };
 
 type Operation<T> = (agentId: AgentId) => Promise<ApiResult<T>>;
@@ -30,22 +29,24 @@ type SessionStore = WritableStateSource<State> & {
   [K in 'sessions' | 'selectedSessionId' | 'nextOffset']: Signal<State[K]>;
 };
 function sessionActions(store: SessionStore, api: ChatApi, perform: Perform) {
-  const clear = () => patchState(store, removeAllEntities(), clearSession);
   return {
     selectSession: (id: ChatSessionId) =>
       perform(
         (agent) => api.page(agent, { chatSessionId: id }),
         (page) => {
-          patchState(store, setAllEntities(page.messages), {
+          patchState(store, {
             ...clearSession,
             selectedSessionId: id,
             readOnlyId: page.canResume === false ? id : null,
             explicitResume: true,
-            nextBefore: page.nextBefore,
           });
         },
       ),
-    startNewSession: () => perform((agent) => api.newSession(agent), clear),
+    startNewSession: (withoutMemory = false) =>
+      perform(
+        (agent) => api.newSession(agent),
+        () => patchState(store, { ...clearSession, withoutMemory }),
+      ),
     renameSession: (id: ChatSessionId, title: string) =>
       perform(
         (agent) => api.renameSession(agent, id, title.trim()),
@@ -57,9 +58,9 @@ function sessionActions(store: SessionStore, api: ChatApi, perform: Perform) {
           });
         },
       ),
-    deleteSession: (id: ChatSessionId) =>
+    deleteSession: (id: ChatSessionId, keepMemories = false) =>
       perform(
-        (agent) => api.deleteSession(agent, id),
+        (agent) => api.deleteSession(agent, id, keepMemories),
         () => {
           removeSession(store, id);
         },
@@ -107,7 +108,11 @@ export function withSessionHistory() {
 }
 
 function removeSession(store: SessionStore, id: ChatSessionId) {
-  if (store.selectedSessionId() === id) patchState(store, removeAllEntities(), clearSession);
+  if (store.selectedSessionId() === id) patchState(store, clearSession);
+  patchState(
+    store,
+    removeEntities((m: ChatMessage) => m.chatSessionId === id),
+  );
   const next = store.nextOffset();
   patchState(store, {
     sessions: store.sessions().filter((s) => s.chatSessionId !== id),

@@ -1,0 +1,105 @@
+@let id = agent();
+<ta-memory-header [titleKey]="heading()" [agent]="id" [back]="back()" />
+@if(draft();as value){
+<fieldset class="space-y-3 rounded-xl border p-4 text-sm" [disabled]="api.busy()">
+  <legend class="px-1 font-semibold">{{(value.id?'memory.edit':'memory.new')|transloco}}</legend>
+  <p class="text-muted-foreground">{{(id?'memory.agentHint':'memory.globalHint')|transloco}}</p>
+  <label class="block space-y-1"
+    >{{'memory.title'|transloco}}
+    <input
+      hlmInput
+      class="h-11"
+      maxlength="100"
+      #title
+      [value]="value.key"
+      (input)="patch({key:title.value})"
+  /></label>
+  <label class="block space-y-1"
+    >{{'memory.body'|transloco}}
+    <textarea
+      class="border-input w-full rounded-md border p-3"
+      rows="8"
+      maxlength="1600"
+      #body
+      [value]="value.text"
+      (input)="patch({text:body.value})"
+    ></textarea>
+  </label>
+  @if(value.text.length>1600){
+  <p role="alert">{{'memory.long'|transloco}}</p>
+  }
+  <label class="flex min-h-11 items-center gap-3"
+    ><input
+      type="checkbox"
+      class="size-5"
+      [checked]="value.pinned"
+      (change)="patch({pinned:!value.pinned})"
+    />{{'memory.pin'|transloco}}</label
+  >
+  <div class="flex gap-2">
+    <button hlmBtn type="button" class="h-11" [disabled]="invalid()" (click)="submit(value)">
+      {{'memory.save'|transloco}}
+    </button>
+    <button hlmBtn type="button" class="h-11" variant="outline" (click)="cancel()">
+      {{'memory.cancel'|transloco}}
+    </button>
+  </div>
+</fieldset>
+}@else{ @if(id){
+<nav class="flex flex-wrap gap-2">
+  <a hlmBtn variant="outline" class="h-11" [routerLink]="['/agents',id,'context']"
+    >{{'memory.view'|transloco}}</a
+  >
+  <a hlmBtn variant="outline" class="h-11" [routerLink]="['/agents',id,'summaries']"
+    >{{'memory.archiveList'|transloco}}</a
+  >
+</nav>
+<ta-memory-policy [agent]="id" class="block" />
+}@else{
+<p class="text-sm text-muted-foreground">{{'memory.globalHint'|transloco}}</p>
+}
+<div class="flex flex-wrap items-center justify-between gap-2">
+  <h2 class="font-semibold">{{'memory.entries'|transloco}}</h2>
+  <button hlmBtn type="button" class="h-11" [disabled]="api.busy()" (click)="edit()">
+    {{'memory.new'|transloco}}
+  </button>
+</div>
+<div class="bg-muted flex flex-wrap gap-1 rounded-xl p-1">
+  @for(tab of tabs;track tab){
+  <button
+    hlmBtn
+    type="button"
+    class="h-11 flex-1 px-2"
+    [variant]="tab===status()?'outline':'ghost'"
+    [attr.aria-pressed]="tab===status()"
+    [disabled]="api.busy()"
+    (click)="list(tab)"
+  >
+    {{messageKey(tab)|transloco}}
+  </button>
+  }
+</div>
+<form class="flex gap-2" (submit)="$event.preventDefault();list(status(),0,search.value)">
+  <input
+    hlmInput
+    class="h-11 min-w-0"
+    type="search"
+    maxlength="256"
+    #search
+    [value]="query()"
+    [attr.aria-label]="'memory.search'|transloco"
+    [placeholder]="'memory.search'|transloco"
+  />
+  <button hlmBtn variant="outline" class="h-11" type="submit" [disabled]="api.busy()">
+    {{'memory.search'|transloco}}
+  </button>
+</form>
+<ta-memory-results
+  class="block space-y-3"
+  [entries]="entries()"
+  [scope]="scope()"
+  [next]="next()"
+  (edited)="edit($event)"
+  (changed)="submit($event)"
+  (more)="list(status(),$event)"
+/>}<ta-memory-status [saved]="saved()" />

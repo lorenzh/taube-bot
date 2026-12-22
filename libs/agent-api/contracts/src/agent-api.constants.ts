@@ -5,6 +5,7 @@ export const AGENT_API_BASE_PATH = '/agent/v1';
 export const AGENT_API_PATH = {
   notify: '/notify',
   subagents: '/subagents',
+  memory: '/memory',
   routines: '/routines',
   vault: '/vault',
   /** `ta vault run` (spec §5.3); the answer is a stream of `VaultRunFrame` lines. */

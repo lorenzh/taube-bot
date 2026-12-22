@@ -89,6 +89,26 @@
       <ng-icon aria-hidden="true" name="lucideSquarePen" />
       {{ 'chat.page.newSession' | transloco }}
     </button>
+    <button
+      type="button"
+      cdkMenuItem
+      hlmBtn
+      variant="ghost"
+      class="h-auto min-h-11 w-full justify-start gap-3 text-start whitespace-normal"
+      data-testid="without-memory"
+      (cdkMenuItemTriggered)="withoutMemory.emit()"
+    >
+      <ng-icon aria-hidden="true" name="lucideBrainCircuit" />{{'chat.sessions.blank'|transloco}}
+    </button>
+    <a
+      cdkMenuItem
+      hlmBtn
+      variant="ghost"
+      class="h-11 w-full justify-start gap-3"
+      routerLink="context"
+    >
+      <ng-icon aria-hidden="true" name="lucideBrain" />{{'chat.sessions.context'|transloco}}
+    </a>
     <div class="my-1 border-t" role="separator"></div>
     <a
       hlmBtn

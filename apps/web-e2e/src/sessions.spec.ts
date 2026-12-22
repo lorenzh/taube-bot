@@ -12,11 +12,13 @@ async function setup(page: Page) {
     { startedAt: later.toISOString(), closed: false, messages: conversation(4, later, 'Current') },
   ]);
   await page.goto('/agents/' + agent.id);
-  await expect(page.getByTestId('empty-chat')).toBeVisible();
+  await expect(page.getByTestId('message')).toHaveCount(6);
   return agent.id;
 }
 
-test('resume an older thread without showing a newer conversation', async ({ page }) => {
+test('jump independently and resume an older conversation in a continuous timeline', async ({
+  page,
+}) => {
   const id = await setup(page);
   const history = page.getByTestId('session-history');
   await history.click();
@@ -25,15 +27,18 @@ test('resume an older thread without showing a newer conversation', async ({ pag
   await expect(rows.first()).toContainText('Current 1');
   await expect(rows.last()).toContainText('2 Nachrichten');
   await rows.last().click();
-  await expect(page.getByTestId('message-text')).toHaveText(['Archive 1', 'Archive 2']);
-  await history.click();
-  await expect(rows.last()).toHaveAttribute('aria-current', 'true');
-  await page.getByRole('dialog').getByRole('button', { name: 'Neue Session beginnen' }).click();
-  await expect(page.getByTestId('empty-chat')).toBeVisible();
-  await history.click();
-  await rows.last().click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByTestId('message-text')).toHaveText(['Archive 1', 'Archive 2']);
+  await expect(page.locator('[data-audit-target]')).toContainText('Archive 2');
+  await expect(page.getByTestId('message')).toHaveCount(6);
+  await history.click();
+  await expect(rows.last()).toHaveAttribute('aria-current', 'false');
+  await page.getByRole('dialog').getByRole('button', { name: 'Neue Session beginnen' }).click();
+  await expect(page.getByTestId('message')).toHaveCount(6);
+  await history.click();
+  await page.getByTestId('resume-session').last().click();
+  await expect(page.getByText(/Weiter in/)).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByTestId('message')).toHaveCount(6);
   const send = page.waitForRequest(
     (r) => r.method() === 'POST' && r.url().endsWith('/api/chat/' + id + '/messages'),
   );
@@ -47,7 +52,7 @@ test('resume an older thread without showing a newer conversation', async ({ pag
   });
   await expect(page.getByTestId('waiting')).toContainText('Continue here');
   await page.reload();
-  await expect(page.getByTestId('message-text')).toHaveText(['Archive 1', 'Archive 2']);
+  await expect(page.getByTestId('message')).toHaveCount(6);
   await expect(page.getByTestId('waiting')).toContainText('Continue here');
 });
 
@@ -74,8 +79,23 @@ test('rename persists and deleting one session leaves the other intact', async (
   await expect(page.getByTestId('message')).toHaveCount(4);
 });
 
-test('a notification link selects the originating session even after a pause', async ({ page }) => {
+test('a notification link highlights the original message in the transcript', async ({ page }) => {
   const id = await setup(page);
   await page.goto('/agents/' + id + '?request=' + id + '-archive-0');
-  await expect(page.getByTestId('message-text')).toHaveText(['Archive 1', 'Archive 2']);
+  await expect(page.getByTestId('message')).toHaveCount(6);
+  await expect(page.locator('[data-audit-target]')).toContainText('Archive 1');
+});
+
+test('starts without memory while retaining the transcript', async ({ page }) => {
+  const id = await setup(page);
+  await page.getByTestId('chat-menu').click();
+  await page.getByTestId('without-memory').click();
+  await expect(page.getByText('Ohne Erinnerungen', { exact: true })).toBeVisible();
+  const send = page.waitForRequest(
+    (r) => r.method() === 'POST' && r.url().endsWith('/api/chat/' + id + '/messages'),
+  );
+  await page.getByTestId('message-input').fill('Fresh');
+  await page.getByTestId('send').click();
+  expect((await send).postDataJSON()).toMatchObject({ withoutMemory: true, mode: 'new' });
+  await expect(page.getByTestId('message')).toHaveCount(6);
 });

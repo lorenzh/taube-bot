@@ -27,6 +27,7 @@ import { SessionGroup } from './session-group';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionPanel {
+  readonly jumped = output<ChatSessionId>();
   readonly switched = output<ChatSessionId | null>();
   readonly removed = output<ChatSessionId>();
   protected readonly store = inject(ChatStore);
@@ -70,13 +71,13 @@ export class SessionPanel {
     }
   }
 
-  protected async edit(row: ChatSessionSummary, title: string | null) {
+  protected async edit(row: ChatSessionSummary, title: string | null, keep: boolean) {
     if (this.blocked()) return;
     this.busy.set(true);
     const selected = this.store.selectedSessionId() === row.chatSessionId;
     const done =
       title === null
-        ? await this.store.deleteSession(row.chatSessionId)
+        ? await this.store.deleteSession(row.chatSessionId, keep)
         : await this.store.renameSession(row.chatSessionId, title);
     this.busy.set(false);
     if (!done) return;

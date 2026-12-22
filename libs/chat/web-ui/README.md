@@ -18,7 +18,7 @@ It renders only text in spans and preserves all markup. After 1023 spans the rem
 
 `SourceEditor` (`ta-source-editor`) accepts `text`, `language`, an accessible `label` and optional `textareaId`, `disabled`, `invalid`, `placeholder` and `compact` inputs. It emits plain text through `edited`. The caller sets `invalid` on oversized drafts. A source layer follows the native textarea, which owns selection and undo. Screen readers only encounter the textarea.
 
-`ChatHeader` emits `history` for the session panel and opens the settings route relative to the current agent chat.
+`ChatHeader` emits `history` for the session panel and opens settings and the context preview relative to the current agent chat. The timeline links resumed sections to the previous message. The message menu opens the recorded context or the memory editor.
 
 `ChatTimeline` accepts the optional `cards` message template. `UserMessage` and `AgentAnswer` are also available individually for read-only conversations.
 

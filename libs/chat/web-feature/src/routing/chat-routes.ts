@@ -22,6 +22,36 @@ export const chatRoutes: Route[] = [
     providers: [provideSpartanHlm()],
     loadComponent: () => import('../pages/agent-create.page'),
   },
+  {
+    path: 'memory/settings',
+    data: { ownHeader: true },
+    providers: [provideSpartanHlm()],
+    loadComponent: () => import('../memory/settings'),
+  },
+  {
+    path: 'memory',
+    data: { ownHeader: true },
+    providers: [provideSpartanHlm()],
+    loadComponent: () => import('../memory/manager'),
+  },
+  {
+    path: 'agents/:id/memory',
+    data: { ownHeader: true },
+    providers: [provideSpartanHlm()],
+    loadComponent: () => import('../memory/manager'),
+  },
+  {
+    path: 'agents/:id/context',
+    data: { ownHeader: true },
+    providers: [provideSpartanHlm()],
+    loadComponent: () => import('../memory/inspector'),
+  },
+  {
+    path: 'agents/:id/summaries',
+    data: { ownHeader: true, archive: true },
+    providers: [provideSpartanHlm()],
+    loadComponent: () => import('../memory/inspector'),
+  },
   editor('instructions', 'instruction'),
   editor('setup', 'setupScript'),
   {

@@ -191,3 +191,21 @@ describe('chat aborts', () => {
     expect(test.chat.state(AGENT)).toMatchObject({ ok: true, value: { chatSessionId: null } });
   });
 });
+it('reports ambiguous authentication or MCP failures on dispatch', async () => {
+  test = setupChat({ taube: { mcpRefused: true } });
+  test.chat.send(AGENT, { content: 'Hello', mode: 'continue' });
+  await until(() => answers(test).length === 1);
+  expect(answers(test)[0]?.errorCode).toBe('chat.memory-registration-failed');
+});
+it('does not silently retry a rejected MCP follow-up as a fresh conversation', async () => {
+  test = setupChat();
+  await runningTurn(test);
+  test.fake.finish('run-1');
+  await until(() => answers(test).length === 1);
+  test.chat.send(AGENT, { content: 'Follow', mode: 'continue' });
+  await until(() => test.fake.run('run-2')?.watchers.length === 1);
+  test.fake.rejectMemoryTools('run-2');
+  await until(() => answers(test).length === 2 || opsOf(test, 'dispatchNew').length > 1);
+  expect(opsOf(test, 'dispatchNew')).toHaveLength(1);
+  expect(answers(test)[1]?.errorCode).toBe('chat.memory-registration-failed');
+});

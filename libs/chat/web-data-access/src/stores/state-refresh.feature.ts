@@ -68,16 +68,15 @@ export function withStateRefresh() {
           const agentId = store.agentId();
           if (agentId === null) return;
           const ticket = ++latest;
-          const chatSessionId = store.selectedSessionId();
+
           const [chat, page] = await Promise.all([
             api.state(agentId),
-            chatSessionId === null ? null : api.page(agentId, { chatSessionId }),
+            api.page(agentId),
             followSent(),
           ]);
           if (ticket !== latest || store.agentId() !== agentId) return;
           if (chat.ok) applyState(store, chat.value);
-          if (page?.ok && store.selectedSessionId() === chatSessionId)
-            applyNewestPage(store, page.value);
+          if (page.ok) applyNewestPage(store, page.value);
         },
       };
     }),
@@ -93,14 +92,8 @@ async function resolveSent(store: RefreshStore, api: ChatApi) {
   if (!page.ok || store.agentId() !== agent || store.followRequest() !== requestId) return;
   const id = page.value.messages[0]?.chatSessionId;
   if (id === undefined) return;
-  if (store.selectedSessionId() !== id) {
-    patchState(store, setAllEntities(page.value.messages), {
-      selectedSessionId: id,
-      nextBefore: page.value.nextBefore,
-      answer: null,
-      loadingOlder: false,
-      retriedRequestId: null,
-    });
-  } else applyNewestPage(store, page.value);
-  patchState(store, { followRequest: null });
+  patchState(store, setEntities(page.value.messages.filter((m) => m.requestId === requestId)), {
+    selectedSessionId: id,
+    followRequest: null,
+  });
 }

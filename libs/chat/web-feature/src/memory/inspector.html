@@ -1,0 +1,38 @@
+<ta-context-nav
+  class="block space-y-4"
+  [agent]="agent()"
+  [archive]="archive()"
+  [historical]="historical()"
+/>@if(!historical()){ @if(!archive()){
+<h2 class="font-semibold">{{'memory.preview'|transloco}}</h2>
+<p class="text-sm text-muted-foreground">{{'memory.previewHint'|transloco}}</p>
+}
+<form class="flex gap-2" (submit)="$event.preventDefault();load(0,search.value)">
+  <input
+    hlmInput
+    class="h-11 min-w-0"
+    type="search"
+    maxlength="512"
+    #search
+    [value]="query()"
+    [attr.aria-label]="(archive()?'memory.search':'memory.query')|transloco"
+    [placeholder]="(archive()?'memory.search':'memory.query')|transloco"
+  />
+  <button hlmBtn class="h-11" type="submit" [disabled]="api.busy()">
+    {{(archive()?'memory.search':'memory.simulate')|transloco}}
+  </button>
+</form>
+} @if(inspection();as data){
+<ta-context-blocks class="block space-y-3" [inspection]="data" [agent]="agent()" />}
+
+<p role="status" [hidden]="!unavailable()">{{'memory.unavailable'|transloco}}</p>
+@if(archive()||historical()){
+<ta-summary-list
+  class="block space-y-3"
+  [rows]="rows()"
+  [sessionId]="sessionId()"
+  [next]="next()"
+  [agent]="agent()"
+  (reload)="load($event)"
+  (retry)="retry($event)"
+/>}<ta-memory-status />

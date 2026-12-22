@@ -2,6 +2,7 @@ import { open } from 'node:fs/promises';
 
 /** Everything `ta` takes from its process, so a test runs it without one. */
 export interface Io {
+  readonly input?: AsyncIterable<Uint8Array>;
   readonly env: Readonly<Record<string, string | undefined>>;
   fetch(url: string, init: RequestInit): Promise<Response>;
   /** The first `maxBytes` of a file, or `undefined` when it cannot be read. */
@@ -41,6 +42,7 @@ async function readHead(path: string, maxBytes: number): Promise<string | undefi
 }
 
 export const processIo: Io = {
+  input: process.stdin,
   env: process.env,
   fetch: (url, init) => fetch(url, init),
   readFile: readHead,

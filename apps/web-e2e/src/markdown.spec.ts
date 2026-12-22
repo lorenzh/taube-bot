@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { answerEvent, mockChatSocket } from './support/chat-socket';
-import { createAgent, seedChat, selectLatest } from './support/chat-data';
+import { createAgent, seedChat } from './support/chat-data';
 import { expect, test } from './support/signed-in';
 
 // What an agent could print after it read a hostile web page or file (spec §10.4). Every line is
@@ -166,7 +166,7 @@ test('§10.4: a hostile answer from the history is just as inert', async ({ page
   ]);
 
   await page.goto(`/agents/${agent.id}`);
-  await selectLatest(page);
+
   await expect(page.getByTestId('message-text').last().locator('h1 strong')).toHaveText('fett');
 
   expect(await executed(page)).toBeNull();
@@ -194,7 +194,6 @@ test('§10.4: a long answer is rendered completely, piece by piece', async ({ pa
   ]);
 
   await page.goto(`/agents/${agent.id}`);
-  await selectLatest(page);
 
   const body = page.getByTestId('message-text').last().getByTestId('markdown-body');
   await expect(body.locator('p')).toHaveCount(paragraphs.length);

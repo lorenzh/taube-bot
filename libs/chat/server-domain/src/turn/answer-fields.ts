@@ -1,3 +1,4 @@
+import { sessionFailure } from './session-failure';
 import { CHAT_ERROR, CHAT_TEXT_MAX_CHARS } from '@taube-bot/chat/contracts';
 import type { ActiveTurn } from './active-turns';
 import { toolsOf } from './answer-state';
@@ -24,9 +25,7 @@ function statusOf(turn: ActiveTurn, { record }: RunEnd): Status {
     case 'interrupted':
       return { status: 'aborted', abortReason: null, errorCode: null };
     case 'failed':
-      return failed(
-        record.failure?.code === 'auth_required' ? CHAT_ERROR.loginExpired : CHAT_ERROR.runFailed,
-      );
+      return failed(sessionFailure(record.failure?.code) ?? CHAT_ERROR.runFailed);
     default:
       return failed(CHAT_ERROR.runLost);
   }

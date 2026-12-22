@@ -1,0 +1,80 @@
+@let item=row();
+<details>
+  <summary class="cursor-pointer font-medium">
+    {{item.text?.topic??('memory.summary'|transloco)}}
+    <span class="mt-1 block text-xs text-muted-foreground"
+      >{{'memory.session'|transloco}} {{display.num(item.sessionId)}} ·
+      {{display.date(item.updatedAt)}} · {{summaryStatus(item.status)|transloco}}</span
+    >
+  </summary>
+  <div class="mt-3 space-y-3">
+    <p class="text-xs text-muted-foreground">
+      {{item.model}} · {{item.effort}} · {{'memory.version'|transloco}}
+      {{display.num(item.version)}}
+    </p>
+    @if(draft();as value){
+    <fieldset class="space-y-2" [disabled]="api.busy()">
+      @for(field of fields;track field.key){
+      <label class="block font-medium"
+        >{{messageKey(field.key)|transloco}}
+        <textarea
+          class="mt-1 w-full rounded-md border p-2 font-normal"
+          #part
+          [rows]="field.rows"
+          [maxLength]="field.length"
+          [value]="value[field.key]"
+          (input)="update(field.key,part.value)"
+        ></textarea></label
+      >}
+      <div class="flex gap-2">
+        <button hlmBtn class="h-11" type="button" [disabled]="invalid()" (click)="submit(value)">
+          {{'memory.save'|transloco}}
+        </button>
+        <button hlmBtn class="h-11" variant="outline" type="button" (click)="draft.set(null)">
+          {{'memory.cancel'|transloco}}
+        </button>
+      </div>
+    </fieldset>
+    }@else{ @if(item.text;as text){
+    <p class="font-medium">{{text.short}}</p>
+    <p class="whitespace-pre-wrap">{{text.full}}</p>
+    <div class="flex flex-wrap items-center gap-1">
+      @for(source of text.sources;track $index){
+      <a
+        hlmBtn
+        variant="link"
+        class="h-11 px-2"
+        [routerLink]="['/agents',agent()]"
+        [queryParams]="{messageId:source}"
+        >{{'memory.source'|transloco}} {{display.num(source)}}</a
+      >}
+    </div>
+    }
+    <fieldset class="flex flex-wrap gap-2" [disabled]="api.busy()">
+      <button
+        [disabled]="!item.text"
+        hlmBtn
+        type="button"
+        class="h-11"
+        (click)="draft.set(item.text)"
+      >
+        {{'memory.edit'|transloco}}
+      </button>
+      @if(item.status!=='pending'){
+      <button hlmBtn type="button" variant="outline" class="h-11" (click)="submit()">
+        {{'memory.regenerate'|transloco}}</button
+      >}
+      <button hlmBtn type="button" variant="outline" class="h-11" (click)="history()">
+        {{'memory.versions'|transloco}}
+      </button>
+    </fieldset>
+    <ta-summary-history
+      class="block space-y-3"
+      [row]="item"
+      [versions]="versions()"
+      [next]="next()"
+      (restored)="submit($event)"
+      (more)="history($event)"
+    />} <ta-memory-status />
+  </div>
+</details>

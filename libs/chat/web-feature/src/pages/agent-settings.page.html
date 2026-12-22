@@ -23,6 +23,13 @@
 <p role="alert" class="text-sm text-destructive">{{failure|errorMessage}}</p>
 } @let agent = store.agent(); @let draft = store.draft(); @if(agent && draft){
 <ta-agent-file-preview [agent]="agent" />
+<a
+  hlmBtn
+  class="h-11 w-full justify-start"
+  variant="outline"
+  [routerLink]="['/agents',id(),'memory']"
+  >{{'chat.settings.memories'|transloco}}</a
+>
 <ta-agent-options
   [draft]="draft"
   [targets]="store.targets()"

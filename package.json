@@ -29,7 +29,7 @@
     "@date-fns/tz": "^1.5.0",
     "@hono/bun": "1.0.2",
     "@jsverse/transloco": "8.4.1",
-    "@losoft/taube": "0.8.1-next.270",
+    "@losoft/taube": "0.9.0",
     "@ng-icons/core": "^33.4.0",
     "@ng-icons/lucide": "^33.4.0",
     "@ngrx/signals": "22.0.1",

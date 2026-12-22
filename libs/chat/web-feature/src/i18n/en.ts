@@ -24,6 +24,7 @@ export const en: Messages<typeof de> = {
     saving: 'Saving …',
   },
   settings: {
+    memories: 'Memories',
     instructions: 'Instructions',
     setup: 'Setup',
     emptyInstructions: 'No instructions yet',
@@ -165,6 +166,17 @@ export const en: Messages<typeof de> = {
     more: '+{{count}} more',
   },
   sessions: {
+    actions: 'Message options',
+    context: 'View context',
+    save: 'Save as memory',
+    resumed: 'Resumed',
+    blank: 'Start without memories',
+    resume: 'Resume',
+    continuing: 'Continuing “{{title}}”',
+    private: 'Without memories',
+    counts: 'Sections · {{sections}} / Messages · {{messages}}',
+    keep: 'Keep confirmed memories ({{count}})',
+
     tooLong: 'The title may be at most {{limit}} characters long.',
     history: 'Session history',
     title: 'Sessions',

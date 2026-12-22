@@ -43,3 +43,13 @@ export {
 } from './chat-message';
 export { CHAT_ERROR, type ChatErrorCode } from './error-codes.constants';
 export { Subagent, SubagentDetail } from './subagent';
+export { MemoryCommand, MemoryTool, MemoryItem, MemoryResult } from './memory';
+export {
+  ContextCommand,
+  ContextResult,
+  ContextSettings,
+  ContextPolicy,
+  Inspection,
+  SessionSummary,
+  SummaryText,
+} from './context';

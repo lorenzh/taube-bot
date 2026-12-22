@@ -41,11 +41,7 @@ export const ChatStore = signalStore(
       return {
         messages,
         pendingSession: computed(() => selectedSessionId() === null && followRequest() !== null),
-        readOnly: computed(
-          () =>
-            (readOnlyId() !== null && readOnlyId() === selectedSessionId()) ||
-            messages().some((m) => m.kind === 'routine'),
-        ),
+        readOnly: computed(() => readOnlyId() !== null && readOnlyId() === selectedSessionId()),
         runningRequestId: computed(() => runningIn(chat(), selectedSessionId())),
         /** Waiting messages whose turn has not started: once it has, its prompt is in the history. */
         waiting: computed(() => {
@@ -71,14 +67,14 @@ export const ChatStore = signalStore(
     let generation = 0;
     return {
       /** Opens the chat of an agent: its record, its state and the newest 50 messages. */
-      async open(agentId: ChatStoreState['agentId'] & string, request?: string): Promise<void> {
+      async open(agentId: ChatStoreState['agentId'] & string): Promise<void> {
         patchState(store, removeAllEntities(), {
           ...INITIAL_CHAT_STATE,
           agentId,
           phase: 'loading',
         });
         const ticket = ++generation;
-        const loaded = await loadChat(api, agentId, request);
+        const loaded = await loadChat(api, agentId);
         if (ticket !== generation || store.agentId() !== agentId) return;
         if (!loaded.ok) {
           patchState(store, { phase: 'failed', failure: loaded.code });
@@ -89,7 +85,7 @@ export const ChatStore = signalStore(
           selectedSessionId: loaded.value.selectedSessionId,
           readOnlyId: page.canResume === false ? loaded.value.selectedSessionId : null,
           followRequest: loaded.value.followRequest,
-          explicitResume: Boolean(request),
+          explicitResume: false,
           agent,
           chat,
           nextBefore: page.nextBefore,
@@ -110,13 +106,12 @@ export const ChatStore = signalStore(
     /** The page before the oldest message (spec §11.1: cursor pagination, 50 per page). */
     async loadOlder(): Promise<void> {
       const agentId = store.agentId();
-      const chatSessionId = store.selectedSessionId();
-      if (chatSessionId === null) return;
+
       const before = store.nextBefore();
       if (agentId === null || before === null || store.loadingOlder()) return;
       patchState(store, { loadingOlder: true });
-      const page = await api.page(agentId, { before, chatSessionId });
-      if (store.agentId() !== agentId || store.selectedSessionId() !== chatSessionId) return;
+      const page = await api.page(agentId, { before });
+      if (store.agentId() !== agentId || !store.loadingOlder()) return;
       if (page.ok) {
         patchState(store, setEntities(page.value.messages), {
           nextBefore: page.value.nextBefore,

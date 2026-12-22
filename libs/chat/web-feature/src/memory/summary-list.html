@@ -1,0 +1,28 @@
+<div class="flex items-center justify-between gap-2">
+  <h2 class="font-semibold">{{'memory.summary'|transloco}}</h2>
+  <button
+    hlmBtn
+    variant="outline"
+    class="h-11"
+    type="button"
+    [disabled]="api.busy()"
+    (click)="reload.emit(0)"
+  >
+    {{'memory.refresh'|transloco}}
+  </button>
+</div>
+@for(row of rows();track row.sessionId+":"+row.version){
+<ta-session-summary [agent]="agent()" [row]="row" (changed)="reload.emit(0)" />
+}@empty{ @if(!api.busy()&&!api.error()){
+<p class="text-sm text-muted-foreground">{{'memory.empty'|transloco}}</p>
+@if(sessionId();as value){<button hlmBtn type="button" (click)="retry.emit(value)">
+  {{'memory.regenerate'|transloco}}</button
+>}}} @if(next();as offset){<button
+  hlmBtn
+  type="button"
+  variant="outline"
+  [disabled]="api.busy()"
+  (click)="reload.emit(offset)"
+>
+  {{'memory.more'|transloco}}</button
+>}

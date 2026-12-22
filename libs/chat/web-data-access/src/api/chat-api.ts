@@ -133,9 +133,10 @@ export class ChatApi {
       z.unknown(),
     );
   }
-  deleteSession(agentId: AgentId, id: ChatSessionId) {
+  deleteSession(agentId: AgentId, id: ChatSessionId, keepMemories = false) {
     return this.read(
       this.http.delete(`${CHAT_API}/${agentId}/sessions/${id}`, {
+        params: keepMemories ? { keepMemories: true } : {},
         timeout: AGENT_REQUEST_TIMEOUT_MS,
       }),
       z.unknown(),
