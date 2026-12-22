@@ -10,9 +10,9 @@ export function syntheticTargets(add: boolean) {
     db.run('PRAGMA busy_timeout = 5000');
     const models = JSON.stringify(['synthetic-model']);
     if (process.env.ADD === 'true') {
-      db.run("INSERT OR IGNORE INTO backend_logins (backend,state,models,efforts) VALUES ('grok','ready',?1,?2),('codex','ready',?1,?2)", [models, JSON.stringify(['low'])]);
+      db.run("INSERT INTO backend_logins (backend,state,models,efforts) VALUES ('grok','ready',?,?)", [models, JSON.stringify(['low'])]);
     } else {
-      db.run("DELETE FROM backend_logins WHERE backend IN ('grok','codex') AND models=?", [models]);
+      db.run("DELETE FROM backend_logins WHERE backend='grok' AND models=?", [models]);
     }
   `;
   const file = join(import.meta.dirname, '../../../../tmp/e2e-data/db/taube-bot.sqlite');

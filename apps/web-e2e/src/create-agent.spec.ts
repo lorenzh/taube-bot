@@ -15,7 +15,7 @@ test('§9.1: create a personal bot from the list and open its chat with the save
   await expect(submit).toBeDisabled();
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel(/Anweisungen/).fill(instruction);
-  await choose(page, /^Backend Codex/, 'Grok');
+  await expect(page.getByRole('button', { name: 'Backend Grok' })).toBeVisible();
   await choose(page, /^Modell /, 'synthetic-model');
   await choose(page, /^Reasoning-Effort /, 'low');
   await choose(page, /^Arbeitsweise /, 'Selbstständig');
