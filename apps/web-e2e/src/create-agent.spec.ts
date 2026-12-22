@@ -1,0 +1,58 @@
+import { choose, syntheticTargets } from './support/agent-form';
+import { expect, test } from './support/signed-in';
+
+test.beforeEach(() => syntheticTargets(true));
+test.afterEach(() => syntheticTargets(false));
+
+test('§9.1: create a personal bot from the list and open its chat with the saved settings', async ({
+  page,
+}) => {
+  const name = `Lektor ${Date.now().toString(36)}`;
+  const instruction = 'Prüfe meine Texte auf Tippfehler.';
+  await page.getByRole('link', { name: 'Bot erstellen' }).click();
+  await expect(page).toHaveURL(/\/create-agent$/);
+  const submit = page.getByRole('button', { name: 'Bot erstellen' });
+  await expect(submit).toBeDisabled();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel(/Anweisungen/).fill(instruction);
+  await expect(page.getByRole('button', { name: 'Backend Grok' })).toBeVisible();
+  await choose(page, /^Modell /, 'synthetic-model');
+  await choose(page, /^Reasoning-Effort /, 'low');
+  await choose(page, /^Arbeitsweise /, 'Selbstständig');
+  await submit.click();
+
+  await expect(page).toHaveURL(/\/agents\/[^/]+$/);
+  await expect(page.getByTestId('chat-title')).toHaveText(name);
+  const saved = await page.evaluate(async () => {
+    const response = await fetch(`/api${location.pathname}`);
+    return response.json() as Promise<unknown>;
+  });
+  expect(saved).toMatchObject({
+    name,
+    instruction,
+    backend: 'grok',
+    model: 'synthetic-model',
+    effort: 'low',
+    workingMode: 'self',
+  });
+  await page.getByTestId('back').click();
+  await expect(page.getByTestId('agent-row').filter({ hasText: name })).toContainText('Grok');
+});
+
+test('§9.1: correct a reserved name without losing the instructions', async ({ page }) => {
+  await page.goto('/create-agent');
+  const name = page.getByLabel('Name', { exact: true });
+  const instructions = page.getByLabel(/Anweisungen/);
+  const submit = page.getByRole('button', { name: 'Bot erstellen' });
+  await name.fill('Taube');
+  await instructions.fill('Schreibe kurze Antworten.');
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Dieser Name gehört zum eingebauten Agent Taube.',
+  );
+  await expect(instructions).toHaveValue('Schreibe kurze Antworten.');
+  const corrected = `Möwe ${Date.now().toString(36)}`;
+  await name.fill(corrected);
+  await submit.click();
+  await expect(page.getByTestId('chat-title')).toHaveText(corrected);
+});

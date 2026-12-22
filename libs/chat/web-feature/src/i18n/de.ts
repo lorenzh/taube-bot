@@ -1,6 +1,15 @@
 // Texts of the agent list and the chat, in German. Registered as the Transloco scope `chat`,
 // so keys read `chat.send`. Error texts live in the root translations.
 export const de = {
+  create: {
+    title: 'Bot erstellen',
+    name: 'Name',
+    nameTooLong: 'Der Name darf höchstens {{limit}} Zeichen lang sein.',
+    instruction: 'Anweisungen (optional)',
+    empty: 'Kein Backend ist einsatzbereit. Melde dich zuerst bei einem Backend an.',
+    saving: 'Bot wird erstellt …',
+    tooLong: 'Die Anweisungen dürfen höchstens 16 KiB lang sein.',
+  },
   settings: {
     title: 'Agent-Einstellungen',
     back: 'Zurück zum Chat',

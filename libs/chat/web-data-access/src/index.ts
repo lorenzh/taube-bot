@@ -15,3 +15,4 @@ export type { RetryTarget } from './stores/retry-target';
 export { ProposalApi } from './api/proposals';
 export { SubagentApi } from './api/subagents';
 export { AgentSettingsStore } from './stores/agent-settings.store';
+export { AgentCreateStore } from './stores/agent-create.store';

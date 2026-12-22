@@ -2,10 +2,11 @@
 
 A self-hosted AI assistant for a single user. It runs on a Linux host with Docker and lets several long-lived agents work for you, each in its own container and workspace. The agents are coding agents (Claude, Codex or Grok) driven through the [Taube](https://github.com/lorenzh/taube) CLI; you talk to them from a mobile PWA.
 
-> **Status:** early. This is a personal project, built for one person's setup. You are welcome to use, fork or adapt it, but there is no support promise, no stable API and no release schedule yet. Right now the repository holds the workspace skeleton: an Angular app shell and a Hono server with a health check.
+> **Status:** early. This is a personal project, built for one person's setup. You are welcome to use, fork or adapt it, but there is no support promise, no stable API and no release schedule yet.
 
-## Planned design
+## Features
 
+- Create a bot from the agent list, give it instructions and choose how it works. The new chat opens immediately.
 - One container per agent, started on demand and stopped after an idle time.
 - Main agents orchestrate sub-agents through Taube and report back in the chat.
 - A vault whose secrets agents can use as variables but never read.

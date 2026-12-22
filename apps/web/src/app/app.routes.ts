@@ -17,7 +17,7 @@ export const appRoutes: Route[] = [
       { path: 'routines', loadChildren: () => import('./routines.routes') },
       { path: 'vault', loadChildren: () => import('./vault.routes') },
       { path: 'audit', loadChildren: () => import('./vault.routes').then((m) => m.auditRoutes) },
-      // Last: its children match the start page and `agents/:id`.
+      // Keep the agent list, creation form and individual chats last.
       { path: '', loadChildren: () => import('./chat.routes') },
     ],
   },
