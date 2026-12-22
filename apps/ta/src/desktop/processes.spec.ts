@@ -86,7 +86,11 @@ describe('desktopEnv', () => {
 describe('supervisorLaunch', () => {
   it('drops to the desktop user with no capabilities and starts the supervisor under the lock', () => {
     const { argv, env } = supervisorLaunch(SETTINGS, { uid: 0, env: ROOT_ENV });
-    expect(argv).toEqual([
+    expect(argv).toContain('--landlock-access=fs');
+    expect(argv.some((arg) => /:(?:\/root|\/run\/taube-bot|\/workspace|\/agents)$/.test(arg))).toBe(
+      false,
+    );
+    expect(argv.filter((arg) => !arg.startsWith('--landlock-'))).toEqual([
       'setpriv',
       '--reuid=taube-desktop',
       '--regid=taube-desktop',
@@ -110,9 +114,10 @@ describe('supervisorLaunch', () => {
     expect(Object.keys(env)).not.toContain('TAUBE_BOT_EXEC_ID');
   });
 
-  it('skips setpriv when it already runs as the desktop user', () => {
+  it('also applies Landlock when already running as the desktop user', () => {
     const { argv } = supervisorLaunch(SETTINGS, { uid: 1500, env: ROOT_ENV, desktopUid: 1500 });
-    expect(argv[0]).toBe('flock');
+    expect(argv[0]).toBe('setpriv');
+    expect(argv).toContain('--landlock-access=fs');
   });
 
   it('refuses any other user, so the GUI never runs as a stranger or root by accident', () => {

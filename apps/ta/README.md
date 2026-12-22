@@ -63,7 +63,7 @@ policy changes. See [Live workspace](../../docs/live-workspace.md).
 
 - Xvnc, openbox, Chromium and the supervisor run as `taube-desktop` (UID 1500),
   started by `setpriv` with no capabilities and a fixed environment. No credential,
-  exec ID or root home reaches them. That user cannot read `/root` or `/run/taube-bot`.
+  exec ID or root home reaches them. Landlock denies these processes access to `/root`, `/run/taube-bot`, `/workspace` and `/agents` regardless of directory modes.
 - Nothing listens on TCP. VNC and CDP are UNIX sockets in `/run/taube-live` (0660,
   group `taube-desktop`, which includes root). The Xvnc socket and the X cookie are in
   `/run/taube-live/private` (0700). X has no TCP or abstract socket.

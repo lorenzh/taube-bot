@@ -73,10 +73,9 @@ async function isolation() {
     const env = await sh(MAIN, script, 'taube-desktop');
     assert(env.stdout.trim() === '0', `found ${env.stdout.trim()} secret variables`);
   });
-  await check('the desktop user cannot read /root or /run/taube-bot', async () => {
-    const script = 'if ls /root || ls /run/taube-bot; then echo readable; else echo denied; fi';
-    const read = await sh(MAIN, script, 'taube-desktop');
-    assert(read.stdout.trim() === 'denied', read.stdout);
+  await check('the desktop denies reads even with permissive directory modes', async () => {
+    const read = await sh(MAIN, 'cat /tmp/read-probe');
+    assert(read.stdout.trim() === 'denied', 'desktop file access check failed');
   });
 }
 
@@ -182,6 +181,7 @@ async function main(): Promise<number> {
       MAIN,
       `mkdir -p /opt/taube-skills && echo '{"desktop":true,"browser":true,"takeover":true,"resolution":"1280x800","idleMinutes":1}' >/opt/taube-skills/live.json`,
     );
+    await installReadProbe();
     const viewId = execId('view');
     let viewer: BridgeClient | undefined;
     await check('a view bridge prints READY first and relays the RFB handshake', async () => {
@@ -201,3 +201,27 @@ async function main(): Promise<number> {
 }
 
 process.exit(await main());
+
+// Exercise the actual supervisor policy via the X readiness probe in the disposable image.
+async function installReadProbe() {
+  const result = await sh(
+    MAIN,
+    `set -eu
+    for dir in /root /run/taube-bot /workspace /agents; do
+      mkdir -p "$dir"
+      chmod 755 "$dir"
+      echo synthetic >"$dir/probe"
+      chmod 644 "$dir/probe"
+    done
+    cat >/usr/local/bin/xdpyinfo <<'SCRIPT'
+#!/bin/sh
+for file in /root/probe /run/taube-bot/probe /workspace/probe /agents/probe; do
+  if cat "$file" >/dev/null 2>&1; then echo readable >/tmp/read-probe; exit 1; fi
+done
+echo denied >/tmp/read-probe
+exec /usr/bin/xdpyinfo
+SCRIPT
+    chmod 755 /usr/local/bin/xdpyinfo`,
+  );
+  assert(result.code === 0, 'could not prepare the read probe');
+}

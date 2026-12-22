@@ -4,6 +4,7 @@ import {
   DESKTOP_USER,
   DISPLAY,
   LOCK_HELD_EXIT,
+  RUN_DIR,
   SUPERVISOR_LOCK,
   TAUBE_LIVE,
   XAUTHORITY,
@@ -34,6 +35,21 @@ export function openboxArgv(): string[] {
   return ['openbox', '--sm-disable'];
 }
 
+function fileRules(readOnly: string[], writable: string[]) {
+  return [
+    '--landlock-access=fs',
+    '--landlock-rule=path-beneath:read-file,read-dir,execute:/usr',
+    ...['/etc', '/proc', '/sys', ...readOnly].map(
+      (path) => '--landlock-rule=path-beneath:read-file,read-dir:' + path,
+    ),
+    ...[DESKTOP_HOME, '/tmp', '/dev', ...writable].map(
+      (path) =>
+        '--landlock-rule=path-beneath:read-file,read-dir,write-file,remove-dir,remove-file,make-dir,make-reg,make-sock,make-fifo,make-sym,refer,truncate:' +
+        path,
+    ),
+  ];
+}
+
 /**
  * Chromium with CDP on file descriptors 3 and 4 only. `--no-sandbox` because Docker's
  * seccomp profile forbids user namespaces and `no-new-privileges` the setuid sandbox; the
@@ -42,16 +58,7 @@ export function openboxArgv(): string[] {
 export function chromiumArgv(geometry: Geometry): string[] {
   return [
     'setpriv',
-    '--landlock-access=fs',
-    '--landlock-rule=path-beneath:read-file,read-dir,execute:/usr',
-    ...['/etc', '/proc', '/sys'].map(
-      (path) => '--landlock-rule=path-beneath:read-file,read-dir:' + path,
-    ),
-    ...[DESKTOP_HOME, '/tmp', '/dev'].map(
-      (path) =>
-        '--landlock-rule=path-beneath:read-file,read-dir,write-file,remove-dir,remove-file,make-dir,make-reg,make-sock,make-fifo,make-sym,refer,truncate:' +
-        path,
-    ),
+    ...fileRules([], []),
     '--landlock-rule=path-beneath:read-file:' + XAUTHORITY,
     '--',
     'chromium',
@@ -97,14 +104,12 @@ export interface Identity {
 
 /** Drops every capability on the way; needs CAP_SETUID and CAP_SETGID, so root only. */
 const DROP_TO_DESKTOP = [
-  'setpriv',
   `--reuid=${DESKTOP_USER}`,
   `--regid=${DESKTOP_USER}`,
   '--init-groups',
   '--inh-caps=-all',
   '--ambient-caps=-all',
   '--no-new-privs',
-  '--',
 ];
 
 /** The supervisor's command: as the desktop user, once per container (flock). */
@@ -117,7 +122,13 @@ export function supervisorLaunch(settings: DesktopSettings, identity: Identity) 
     ...[TAUBE_LIVE, 'supervise', size(settings.geometry), String(settings.idleMinutes)],
   ];
   return {
-    argv: asDesktop ? supervise : [...DROP_TO_DESKTOP, ...supervise],
+    argv: [
+      'setpriv',
+      ...(asDesktop ? ['--no-new-privs'] : DROP_TO_DESKTOP),
+      ...fileRules(['/opt/taube-skills'], [RUN_DIR]),
+      '--',
+      ...supervise,
+    ],
     env: desktopEnv(identity.env),
   };
 }
