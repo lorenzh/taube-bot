@@ -318,6 +318,8 @@ One user, passkeys only (spec §11.4), through Better Auth with its passkey plug
 
 ## Push
 
+Notifications request the local app icon and a monochrome status badge. The browser and operating system control their placement and the app name in the system header.
+
 The default notification click action navigates the last focused app window or opens one. Completions, routine results, notifications, vault requests and agent failures link to the agent chat by stable ID. Proposals open the built-in chat. Backend mode warnings open logins and host failures open server settings. An expired app session requires a passkey before returning to the requested chat.
 
 A signed-in Chrome device uses Angular SwPush in the production build. The Angular service worker caches shell assets only. Navigation to `/api` and `/ws` is excluded. A subscription includes its topics and format preferences. Settings warns when no device accepts approval requests. Both ordinary completions and feedback completions use the agent topic. Routine, proposal and operations integrations call the application notification port.

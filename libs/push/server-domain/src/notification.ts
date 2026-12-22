@@ -61,5 +61,9 @@ export function notification(event: PushEvent, device: PushSubscription) {
     .slice(0, MAX_TEXT)
     .join('');
   const action = { operation: 'navigateLastFocusedOrOpen', url: destination(event) };
-  return { notification: { title, body, data: { onActionClick: { default: action } } } };
+  const icon = '/icons/taube-bot-192.png';
+  const badge = '/icons/taube-bot-badge-96.png';
+  return {
+    notification: { title, body, icon, badge, data: { onActionClick: { default: action } } },
+  };
 }

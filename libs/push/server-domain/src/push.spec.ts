@@ -139,3 +139,23 @@ it('§11.6: non-chat and malformed destinations stay on fixed local pages', asyn
   await service.deliver({ kind: 'launcherFailed' });
   expect(links).toEqual(['/', '/logins', '/settings?area=server', '/settings?area=server']);
 });
+it('§11.6: pairs the agent name with local app artwork and a monochrome badge', async () => {
+  const messages: unknown[] = [];
+  const { service } = setup(async (_sub, { notification }) => {
+    messages.push(notification);
+    return 201;
+  });
+  service.save(device);
+  await service.deliver({
+    kind: 'proposal',
+    agentId: AgentId.parse('writer'),
+    agentName: 'Writer',
+  });
+  expect(messages).toEqual([
+    expect.objectContaining({
+      title: 'Writer',
+      icon: '/icons/taube-bot-192.png',
+      badge: '/icons/taube-bot-badge-96.png',
+    }),
+  ]);
+});
