@@ -121,7 +121,7 @@ location / {
 The server already sends the Content Security Policy and two more security headers with every file of the web app (`TAUBE_BOT_WEB`), and `apps/web/src/index.html` carries the policy as a `<meta>` as well. nginx need not add them, but adding them to the `location /` block also covers answers nginx makes itself, such as its own error pages; the browser applies two identical policies as one. A test (`tools/workspace-rules`) keeps the first line equal to the policy of the code:
 
 ```nginx
-add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types taube-bot-markdown angular angular#bundler dompurify default; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types taube-bot-markdown angular angular#bundler dompurify default; frame-ancestors 'none'" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header Referrer-Policy "no-referrer" always;
 ```

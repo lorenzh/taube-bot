@@ -60,6 +60,7 @@ COPY --from=ta /out/ta /usr/local/bin/ta
 
 COPY images/agent/taube-bot-start images/agent/taube-bot-setup /usr/local/bin/
 COPY images/agent/link-skills.mjs /usr/local/lib/taube-bot/link-skills.mjs
+COPY images/agent/live-terminal.mjs /usr/local/lib/taube-bot/live-terminal.mjs
 COPY images/agent/running-sessions.mjs /usr/local/lib/taube-bot/running-sessions.mjs
 RUN chmod 0755 /usr/local/bin/taube-bot-start /usr/local/bin/taube-bot-setup
 

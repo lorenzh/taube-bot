@@ -22,6 +22,7 @@ export type NextEntry = QueueEntryKind | null;
  * changes and user actions into these; the state machine decides what follows.
  */
 export type ContainerEvent =
+  | { readonly type: 'liveRequested' }
   /** A queue entry arrived or, for kind `subagent`, fell due (spec §2.3). */
   | { readonly type: 'entryQueued'; readonly kind: QueueEntryKind }
   /** The slot the agent asked for with `requestSlot` is free (spec §8.4). */

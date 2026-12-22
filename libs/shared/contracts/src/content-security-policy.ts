@@ -33,7 +33,7 @@ const DIRECTIVES: Readonly<Record<string, readonly string[]>> = {
   'default-src': [NONE],
   'script-src': [SELF],
   'style-src': [SELF, "'unsafe-inline'"],
-  'img-src': [SELF],
+  'img-src': [SELF, 'data:'],
   'font-src': [SELF],
   'connect-src': [SELF],
   'worker-src': [SELF],

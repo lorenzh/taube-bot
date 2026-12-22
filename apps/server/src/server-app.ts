@@ -1,3 +1,5 @@
+import { createLiveAuth } from './live-auth';
+import { liveRoutes } from './live/routes';
 import { startProposals } from './proposals';
 import { TAUBE_AGENT_ID } from '@taube-bot/agents/contracts';
 import { startRoutines } from './routines';
@@ -183,7 +185,17 @@ function startServices({ db, config, clock, logger, launcher }: ServerAppStart) 
     subject: publicOrigin,
     onFailure: () => logger.warn('push delivery failed', {}),
   });
-  return { auth, turns, audit, vault, realtime, settings, push, guard };
+  return {
+    auth,
+    turns,
+    audit,
+    vault,
+    realtime,
+    settings,
+    push,
+    guard,
+    access: createLiveAuth(auth, guard, clock),
+  };
 }
 
 /**
@@ -195,7 +207,8 @@ function startServices({ db, config, clock, logger, launcher }: ServerAppStart) 
 export function startServerApp(start: ServerAppStart) {
   const { db, config, clock, logger, launcher } = start;
   const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
-  const { auth, turns, audit, vault, realtime, settings, push, guard } = startServices(start);
+  const { auth, turns, audit, vault, realtime, settings, push, guard, access } =
+    startServices(start);
 
   const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
   const { agents, chat, agentApi, logins, proposalRoutes, routines } = startAgentsAndChat({
@@ -206,6 +219,7 @@ export function startServerApp(start: ServerAppStart) {
   });
   const web = webDir === undefined ? {} : { webDir };
   const routes = {
+    ...liveRoutes({ ...start, guard, access, agents: agents.service, runtime: chat.runtime }),
     '/api/proposals': proposalRoutes,
     '/api/logins': logins.routes,
     '/api/backup': backupRoutes({

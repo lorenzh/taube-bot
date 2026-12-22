@@ -37,6 +37,7 @@ function onEntry(
 }
 
 export function fromStopped(status: StatusOf<'stopped'>, event: ContainerEvent): Transition {
+  if (event.type === 'liveRequested') return startFresh(false);
   return event.type === 'entryQueued' ? onEntry(status, event, false) : unchanged(status);
 }
 
@@ -45,6 +46,7 @@ export function fromError(status: StatusOf<'error'>, event: ContainerEvent): Tra
   switch (event.type) {
     case 'entryQueued':
       return onEntry(status, event, retryPending);
+    case 'liveRequested':
     case 'retryRequested':
       return startFresh(retryPending);
     case 'retryDue':

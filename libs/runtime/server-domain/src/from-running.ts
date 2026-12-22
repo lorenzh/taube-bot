@@ -51,6 +51,8 @@ export function failRun(status: RunningStatus, cause: ExitCause): Transition {
 /** Events that `ready` and `working` handle alike: sub-agents and `vault run` (spec §2.1). */
 export function fromRunning(status: RunningStatus, event: ContainerEvent): Transition {
   switch (event.type) {
+    case 'liveRequested':
+      return withActivity(status);
     case 'subagentStarted':
       return withActivity({ ...status, subagents: including(status.subagents, event.subagent) });
     case 'subagentEnded':
