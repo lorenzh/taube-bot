@@ -17,20 +17,6 @@
     </h1>
     <p class="text-muted-foreground truncate text-sm">{{store.agent()?.name ?? id()}}</p>
   </div>
-  @if(writable()){
-  <button
-    hlmBtn
-    type="button"
-    variant="ghost"
-    class="h-11 shrink-0 gap-2 px-2"
-    [disabled]="saving() || !store.valid()"
-    [attr.data-testid]="editing()?'preview':'edit'"
-    (click)="editing.set(!editing())"
-  >
-    <ng-icon aria-hidden="true" [name]="editing()?'lucideEye':'lucidePencil'" />
-    {{ (editing()?'chat.file.preview':'chat.file.edit')|transloco }}
-  </button>
-  }
 </header>
 @if(store.phase()==='loading'){
 <p role="status">{{'chat.settings.loading'|transloco}}</p>
@@ -39,39 +25,21 @@
   <p class="text-muted-foreground text-xs font-medium">
     {{(setup()?'chat.file.bash':'chat.file.markdown')|transloco}}
   </p>
-  @if(editing()){
-  <textarea
-    #area
-    rows="12"
-    [attr.aria-label]="title()|transloco"
-    [value]="store.text()"
-    [attr.aria-invalid]="!store.valid()"
+  <ta-source-editor
+    [label]="title()|transloco"
+    [placeholder]="empty()|transloco"
+    [text]="store.text()"
+    [language]="language()"
+    [invalid]="!store.valid()"
     [disabled]="saving()"
-    spellcheck="false"
-    autocapitalize="off"
-    autocomplete="off"
-    (input)="store.edit(area.value)"
-    class="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 block min-h-[42dvh] w-full rounded-lg border p-3 font-mono text-base leading-6 shadow-xs outline-none focus-visible:ring-3 md:text-sm"
-  ></textarea>
-  } @else {
-  <div class="bg-card min-h-32 rounded-xl border p-4 text-base leading-7">
-    <ta-source-view
-      class="block"
-      [class.text-sm]="setup()"
-      [text]="store.text()"
-      [language]="language()"
-    />
-    <span [hidden]="!!store.text()" class="text-muted-foreground text-sm"
-      >{{empty()|transloco}}</span
-    >
-  </div>
-  }
+    (edited)="store.edit($event)"
+  />
   <p class="text-muted-foreground text-sm">
     {{(setup()?'chat.file.setupHint':'chat.settings.instructionHint')|transloco}}
   </p>
 </div>
 } <ta-agent-file-status [online]="online()" (retryLoad)="reload()" />
-@if(writable() && (editing()||store.dirty())){
+@if(writable()){
 <button
   hlmBtn
   type="button"
@@ -83,10 +51,6 @@
   {{(saving()?'chat.file.saving':'chat.settings.save')|transloco}}
 </button>
 }
-<p
-  role="status"
-  class="text-sm text-muted-foreground"
-  [hidden]="store.phase()!=='saved'||editing()"
->
+<p role="status" class="text-sm text-muted-foreground" [hidden]="store.phase()!=='saved'">
   {{'chat.settings.saved'|transloco}}
 </p>

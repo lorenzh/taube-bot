@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { choose, syntheticTargets } from './support/agent-form';
 import { expect, test } from './support/signed-in';
 
@@ -57,49 +58,64 @@ test('§9.1: correct a reserved name without losing the instructions', async ({ 
   await expect(page.getByTestId('chat-title')).toHaveText(corrected);
 });
 
+async function saveInstructions(page: Page, value: string) {
+  const field = page.getByRole('textbox', { name: 'Anweisungen', exact: true });
+  const view = page.locator('ta-source-editor ta-source-view[aria-hidden="true"]');
+  const save = page.getByTestId('save');
+  await expect(save).toBeVisible();
+  await expect(save).toBeDisabled();
+  await field.fill(value);
+  await expect(view).toHaveText(value);
+  await expect(save).toBeEnabled();
+  const saved = page.waitForResponse(
+    (res) => res.request().method() === 'PATCH' && res.url().includes('/api/agents/'),
+  );
+  await save.click();
+  const response = await saved;
+  expect(response.ok()).toBe(true);
+  expect(response.request().postDataJSON()).toEqual({ instruction: value });
+  await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.reload();
+  await expect(field).toHaveValue(value);
+  await expect(view).toHaveText(value);
+}
+
 test('§9.3: edit and clear the instructions of an existing bot across reloads', async ({
   page,
 }) => {
   const name = `Editor ${Date.now().toString(36)}`;
-  const initial = '# Stil\n**Kurz** mit `Beispielen`.';
+  const draft = '# Stil\nKurz mit `Beispielen`.';
+  const token = '**Kurz**';
+  const initial = draft.replace('Kurz', token);
+  const caret = draft.indexOf('Kurz') + token.length;
   const updated = 'Antworte auf Deutsch.\nBegründe jede Änderung.';
   await page.goto('/create-agent');
-  const field = page.getByLabel(/Anweisungen/);
+  const editor = page.locator('ta-source-editor');
+  const field = editor.getByRole('textbox', { name: 'Anweisungen (optional)', exact: true });
+  const view = editor.locator('ta-source-view[aria-hidden="true"]');
   await page.getByLabel('Name', { exact: true }).fill(name);
-  await field.fill(initial);
+  await field.fill(draft);
+  await field.evaluate((el: HTMLTextAreaElement) => {
+    const start = el.value.indexOf('Kurz');
+    el.setSelectionRange(start, start + 'Kurz'.length);
+  });
+  await page.keyboard.type(token);
+  await expect(view.getByText(token, { exact: true })).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveJSProperty('selectionStart', caret);
+  await expect(field).toHaveJSProperty('selectionEnd', caret);
+  await expect(field).toHaveValue(initial);
   await page.getByRole('button', { name: 'Bot erstellen' }).click();
   await expect(page.getByTestId('chat-title')).toHaveText(name);
   await page.getByRole('button', { name: 'Agent-Einstellungen' }).click();
   const summary = page.getByRole('link', { name: 'Anweisungen', exact: true });
   await expect(summary).toContainText('# Stil');
   await summary.click();
-  const view = page.locator('ta-source-view');
+  await expect(editor.locator('textarea')).toHaveValue(initial);
   await expect(view).toHaveText(initial);
-  await expect(view.locator('.font-bold')).toHaveText('**Kurz**');
-  for (const [before, value] of [
-    [initial, updated],
-    [updated, ''],
-  ] as const) {
-    await page.getByTestId('edit').click();
-    await expect(field).toHaveValue(before);
-    await field.fill(value);
-    await page.getByTestId('preview').click();
-    await expect(page.getByTestId('file-content')).toContainText(
-      value || 'Keine Anweisungen hinterlegt',
-    );
-    const saved = page.waitForResponse(
-      (res) => res.request().method() === 'PATCH' && res.url().includes('/api/agents/'),
-    );
-    await page.getByTestId('save').click();
-    const response = await saved;
-    expect(response.ok()).toBe(true);
-    expect(response.request().postDataJSON()).toEqual({ instruction: value });
-    await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
-    await page.reload();
-    await expect(page.getByTestId('file-content')).toContainText(
-      value || 'Keine Anweisungen hinterlegt',
-    );
-  }
+  await saveInstructions(page, updated);
+  await saveInstructions(page, '');
   await page.getByTestId('file-back').click();
   await expect(page.getByRole('button', { name: 'Backend Grok' })).toBeVisible();
   await expect(summary).toContainText('Keine Anweisungen hinterlegt');

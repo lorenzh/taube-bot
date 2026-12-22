@@ -6,7 +6,7 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 ## Purpose
 
 - `AgentListPage` lists every agent with its state and last message.
-- `AgentCreatePage` creates a bot and opens its chat. It shares backend and working mode choices with the settings page.
+- `AgentCreatePage` creates a bot and opens its chat. The optional instructions field highlights Markdown as the owner types. The form shares backend and working mode choices with the settings page.
 - `ChatPage` opens the chat of the agent in `:id`: history in pages of 50, status line, streamed
   answer, waiting messages, "Stopp", the choice after a pause, "Erneut versuchen" and the
   reason of a failed action. All pages load on demand.
@@ -20,7 +20,7 @@ The chat menu opens the agent's sub-agent list with `?subagents=1`. A detail lin
 
 The app can provide `VAULT_REQUESTS` to show another feature's request cards in the thread. Their `agent` input names the open chat. The query parameter `request` locates and highlights the corresponding turn from an audit link.
 
-`chatRoutes` loads the agent list at `''`, the creation form at `create-agent`, the chat at `agents/:id` and per-agent settings at `agents/:id/settings` on demand. The settings page links to separate `instructions` and `setup` pages under that route. Each shows formatted source and lets the owner edit, preview and clear one field. Saving the setup file does not run it. Changes may require a new session to take effect. The settings page asks for confirmation before saving a backend, model or effort change.
+`chatRoutes` loads the agent list at `''`, the creation form at `create-agent`, the chat at `agents/:id` and per-agent settings at `agents/:id/settings` on demand. The settings page links to separate `instructions` and `setup` pages under that route. Each page opens directly in an editor that highlights Markdown or Bash as the owner types. The owner can change or clear one field at a time. Saving the setup file does not run it. Changes may require a new session to take effect. The settings page asks for confirmation before saving a backend, model or effort change.
 
 ## Tests
 

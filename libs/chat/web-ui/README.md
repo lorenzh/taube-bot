@@ -16,6 +16,8 @@ and report through outputs, no stores, no requests. An agent answer is shown as 
 `SourceView` (`ta-source-view`) highlights `text` as `language` (`markdown` or `bash`) for agent settings.
 It renders only text in spans and preserves all markup. After 1023 spans the remainder stays plain.
 
+`SourceEditor` (`ta-source-editor`) accepts `text`, `language`, an accessible `label` and optional `textareaId`, `disabled`, `invalid`, `placeholder` and `compact` inputs. It emits plain text through `edited`. The caller sets `invalid` on oversized drafts. A source layer follows the native textarea, which owns selection and undo. Screen readers only encounter the textarea.
+
 `ChatHeader` opens the settings route relative to the current agent chat.
 
 `ChatTimeline` accepts the optional `cards` message template. `UserMessage` and `AgentAnswer` are also available individually for read-only conversations.

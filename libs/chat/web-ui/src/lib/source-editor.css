@@ -1,0 +1,70 @@
+:host {
+  position: relative;
+  display: block;
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+}
+:host(:focus-within) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+}
+
+/* Both boxes must wrap at exactly the same character, including tabs and long words. */
+textarea,
+ta-source-view {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  border: none;
+  font: normal 1rem/1.5 var(--font-mono);
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  scrollbar-gutter: stable;
+  color: var(--foreground);
+}
+ta-source-view {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+ta-source-view[hidden] {
+  display: none;
+}
+textarea {
+  position: relative;
+  background: transparent;
+  caret-color: var(--foreground);
+  outline: none;
+  resize: vertical;
+  min-height: 42dvh;
+}
+:host(.compact) textarea {
+  min-height: 6rem;
+}
+textarea::placeholder {
+  color: var(--muted-foreground);
+}
+@media (forced-colors: none) {
+  textarea.highlighted {
+    color: transparent;
+  }
+  textarea.highlighted::selection {
+    background: color-mix(in srgb, var(--foreground) 25%, transparent);
+    color: transparent;
+  }
+}
+@media (forced-colors: active) {
+  ta-source-view {
+    display: none;
+  }
+  textarea:focus {
+    outline: 2px solid Highlight;
+  }
+}
