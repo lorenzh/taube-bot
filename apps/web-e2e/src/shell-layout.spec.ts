@@ -20,7 +20,11 @@ test('§11.3: navigation marks the current page and retains touch targets', asyn
   const settings = header.getByRole('link', { name: 'Einstellungen' });
   await expect(settings).toHaveAttribute('aria-current', 'page');
   const sections = page.getByRole('navigation', { name: 'Server', exact: true });
-  await expect(sections.getByRole('link')).toHaveCount(6);
+  await expect(sections.getByRole('link')).toHaveCount(7);
+  await expect(sections.getByRole('link', { name: 'Globale Skills' })).toHaveAttribute(
+    'href',
+    '/skills',
+  );
   for (const link of await header.getByRole('link').or(sections.getByRole('link')).all()) {
     await expectTouchTarget(link);
   }
