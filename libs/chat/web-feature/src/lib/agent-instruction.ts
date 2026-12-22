@@ -12,7 +12,6 @@ import { Instruction } from '@taube-bot/agents/contracts';
 export class AgentInstruction {
   readonly value = input.required<string>();
   readonly locked = input.required<boolean>();
-  readonly hint = input<string>();
   readonly edited = output<string>();
   protected readonly tooLong = computed(() => !Instruction.safeParse(this.value()).success);
 }

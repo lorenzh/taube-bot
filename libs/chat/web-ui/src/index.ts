@@ -12,3 +12,4 @@ export { StartProgress } from './lib/start-progress';
 export { WaitingList } from './lib/waiting-list';
 export { AgentAnswer } from './lib/agent-answer';
 export { UserMessage } from './lib/user-message';
+export { SourceView } from './lib/source-view';

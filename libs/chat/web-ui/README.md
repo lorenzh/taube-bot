@@ -13,6 +13,9 @@ and report through outputs, no stores, no requests. An agent answer is shown as 
 
 ## Public API
 
+`SourceView` (`ta-source-view`) highlights `text` as `language` (`markdown` or `bash`) for agent settings.
+It renders only text in spans and preserves all markup. After 1023 spans the remainder stays plain.
+
 `ChatHeader` opens the settings route relative to the current agent chat.
 
 `ChatTimeline` accepts the optional `cards` message template. `UserMessage` and `AgentAnswer` are also available individually for read-only conversations.

@@ -3,7 +3,6 @@
   <textarea
     #instruction
     rows="4"
-    [attr.aria-describedby]="hint() ? 'instruction-hint' : null"
     [value]="value()"
     [disabled]="locked()"
     [attr.aria-invalid]="tooLong()"
@@ -13,6 +12,4 @@
 </label>
 @if(tooLong()){
 <p role="alert" class="text-sm text-destructive">{{ 'chat.create.tooLong' | transloco }}</p>
-} @if(hint(); as text) {
-<p id="instruction-hint" class="text-muted-foreground text-sm">{{ text }}</p>
 }

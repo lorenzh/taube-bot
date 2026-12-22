@@ -10,11 +10,11 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, translateSignal } from '@jsverse/transloco';
 import { AgentSettingsStore } from '@taube-bot/chat/web-data-access';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { ErrorMessagePipe } from '@taube-bot/shared/i18n';
-import { AgentInstruction } from '../lib/agent-instruction';
+import { AgentFilePreview } from '../lib/agent-file-preview';
 import { AgentOptions, backendNames } from '../lib/agent-options';
 import { provideChatTexts } from '../i18n/chat-texts';
 import { injectOnline } from '../lib/online';
@@ -29,7 +29,7 @@ import { injectOnline } from '../lib/online';
     TranslocoPipe,
     ErrorMessagePipe,
     AgentOptions,
-    AgentInstruction,
+    AgentFilePreview,
   ],
   providers: [provideIcons({ lucideChevronLeft }), provideChatTexts(), AgentSettingsStore],
   templateUrl: './agent-settings.page.html',
@@ -43,6 +43,13 @@ export default class AgentSettingsPage {
   protected readonly busy = computed(() => !this.online() || this.store.phase() === 'saving');
   protected readonly confirming = computed(() => this.store.phase() === 'confirm');
   protected readonly locked = computed(() => this.busy() || this.confirming());
+
+  private readonly discard = translateSignal('settings.discard');
+
+  canDeactivate(): boolean {
+    if (this.store.phase() === 'saving') return false;
+    return !this.store.valid() || window.confirm(this.discard());
+  }
 
   constructor() {
     effect(() => {

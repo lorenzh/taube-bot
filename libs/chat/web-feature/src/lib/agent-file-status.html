@@ -1,0 +1,16 @@
+@if(warning(); as message){
+<p role="alert" class="text-sm text-destructive">{{message|transloco}}</p>
+} @if(store.failure();as failure){
+<p role="alert" class="text-sm text-destructive">{{failure|errorMessage}}</p>
+} @if(retry()){
+<button
+  hlmBtn
+  type="button"
+  variant="outline"
+  class="h-11 w-full"
+  [disabled]="!online()"
+  (click)="retryLoad.emit()"
+>
+  {{'chat.file.reload'|transloco}}
+</button>
+}

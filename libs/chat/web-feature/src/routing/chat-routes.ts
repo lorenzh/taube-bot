@@ -1,5 +1,18 @@
 import { provideSpartanHlm } from '@taube-bot/shared/helm/utils/overlay';
-import type { Route } from '@angular/router';
+import type { CanDeactivateFn, Route } from '@angular/router';
+
+// A signed-out device must always be able to leave a private editor.
+const leaveEditor: CanDeactivateFn<{ canDeactivate(): boolean }> = (page, _route, _state, next) =>
+  next.url === '/login' || page.canDeactivate();
+
+function editor(path: string, field: 'instruction' | 'setupScript'): Route {
+  return {
+    path: 'agents/:id/settings/' + path,
+    data: { ownHeader: true, field },
+    canDeactivate: [leaveEditor],
+    loadComponent: () => import('../pages/agent-file.page'),
+  };
+}
 
 /** The agent list, individual chats and their settings load on demand. */
 export const chatRoutes: Route[] = [
@@ -9,8 +22,11 @@ export const chatRoutes: Route[] = [
     providers: [provideSpartanHlm()],
     loadComponent: () => import('../pages/agent-create.page'),
   },
+  editor('instructions', 'instruction'),
+  editor('setup', 'setupScript'),
   {
     path: 'agents/:id/settings',
+    canDeactivate: [leaveEditor],
     data: { ownHeader: true },
     providers: [provideSpartanHlm()],
     loadComponent: () => import('../pages/agent-settings.page'),
