@@ -18,6 +18,7 @@ export interface AgentsTestSetup {
   readonly service: AgentsService;
   /** Agents with a running turn, for the `isTurnRunning` port. */
   readonly runningTurns: Set<AgentId>;
+  readonly startedSessions: AgentId[];
 }
 
 export function createAgentsTestSetup(): AgentsTestSetup {
@@ -31,14 +32,17 @@ export function createAgentsTestSetup(): AgentsTestSetup {
   if (!migration.ok) throw new Error(`migrations failed: ${migration.cause}`);
   const clock = createManualClock(START);
   const runningTurns = new Set<AgentId>();
+  const startedSessions: AgentId[] = [];
   const service = openAgents({
+    maxSessions: 4,
+    startNewSession: (id) => startedSessions.push(id),
     db,
     dataDir,
     clock,
     logger: createLogger({ level: 'error', clock, write: () => undefined }),
     isTurnRunning: (id) => runningTurns.has(id),
   });
-  return { dataDir, db, clock, service, runningTurns };
+  return { dataDir, db, clock, service, runningTurns, startedSessions };
 }
 
 export function removeAgentsTestSetup({ dataDir, db }: AgentsTestSetup): void {

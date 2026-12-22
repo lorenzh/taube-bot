@@ -56,3 +56,36 @@ test('§9.1: correct a reserved name without losing the instructions', async ({ 
   await submit.click();
   await expect(page.getByTestId('chat-title')).toHaveText(corrected);
 });
+
+test('§9.3: edit and clear the instructions of an existing bot across reloads', async ({
+  page,
+}) => {
+  const name = `Editor ${Date.now().toString(36)}`;
+  const initial = 'Prüfe meine Texte auf Tippfehler.';
+  const updated = 'Antworte auf Deutsch.\nBegründe jede Änderung.';
+  await page.goto('/create-agent');
+  const field = page.getByLabel(/Anweisungen/);
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await field.fill(initial);
+  await page.getByRole('button', { name: 'Bot erstellen' }).click();
+  await expect(page.getByTestId('chat-title')).toHaveText(name);
+  await page.getByRole('button', { name: 'Agent-Einstellungen' }).click();
+  await expect(field).toHaveValue(initial);
+  const save = page.getByTestId('save');
+  await expect(save).toBeDisabled();
+
+  for (const value of [updated, '']) {
+    await field.fill(value);
+    const saved = page.waitForResponse(
+      (res) => res.request().method() === 'PATCH' && res.url().includes('/api/agents/'),
+    );
+    await save.click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    expect(response.request().postDataJSON()).toEqual({ instruction: value });
+    await expect(save).toBeDisabled();
+    await page.reload();
+    await expect(field).toHaveValue(value);
+    await expect(page.getByRole('button', { name: 'Backend Grok' })).toBeVisible();
+  }
+});

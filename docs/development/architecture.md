@@ -276,6 +276,8 @@ The name determines the initial ID. The built-in ID `taube` is reserved. Other c
 
 Open `/agents/:id/settings` from the chat. The authenticated, uncached `GET /api/logins/targets` returns ready backends and their last advertised model and effort IDs without login challenges. The agent editor sends changed fields to `PATCH /api/agents/:id`. Changing the backend clears its dependent choices unless the same update selects replacements. A null choice uses the backend default.
 
+The per-agent instruction field shows the stored text without the managed working-mode block or global rules. Clearing it saves an empty string. Editing the instruction or working mode refreshes `/workspace/AGENTS.md` without closing the session. A running backend may retain earlier context until a new session starts. If the file write fails, the stored instruction remains unchanged. The file write and database commit are separate, so a later rollback can leave the file ahead of the database until the next render.
+
 Changing the backend, model or effort requires confirmation and is blocked during a turn. The next chat message starts a new session with the existing history handover. Working mode alone preserves the session. These changes do not require a container restart.
 
 ## Backend logins

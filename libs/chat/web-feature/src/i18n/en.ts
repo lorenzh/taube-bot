@@ -24,6 +24,7 @@ export const en: Messages<typeof de> = {
     save: 'Save',
     saved: 'Saved',
     offline: 'You are offline. Reconnect to save changes.',
+    instructionHint: 'You may need to start a new session for changes to take effect.',
     hint: 'You can choose from ready backends and their available models and effort levels.',
     logins: 'Check logins',
     confirmText:

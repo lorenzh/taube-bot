@@ -17,7 +17,7 @@ No components, no texts.
 
 `AgentCreateStore` loads logged-in backends and validates the draft against their options and `CreateAgentInput`. It submits once through `ChatApi.createAgent` and returns the server-assigned agent. Failed requests keep the draft. Target and creation requests time out after 15 seconds. A lost response can leave the agent created on the server, so the store never retries automatically.
 
-`AgentSettingsStore` loads an agent and its available targets through `ChatApi.agent` and `ChatApi.targets`. It keeps unsaved edits separate and sends changed fields through `ChatApi.updateAgent`.
+`AgentSettingsStore` loads an agent and its available targets through `ChatApi.agent` and `ChatApi.targets`. It keeps unsaved edits separate and sends changed fields through `ChatApi.updateAgent`. An empty instruction clears it. The store rejects edits above 16 KiB in UTF-8 and keeps the draft after failed saves. Agent reads, target lookups and updates time out after 15 seconds.
 
 `ProposalApi` refreshes pending changes, sends explicit decisions and loads or saves global files.
 

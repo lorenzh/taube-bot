@@ -22,6 +22,7 @@ export const de = {
     save: 'Speichern',
     saved: 'Gespeichert',
     offline: 'Du bist offline. Verbinde dich erneut, um Änderungen zu speichern.',
+    instructionHint: 'Geänderte Anweisungen gelten möglicherweise erst für eine neue Sitzung.',
     hint: 'Zur Auswahl stehen nur einsatzbereite Backends und deren verfügbare Modelle und Effort-Stufen.',
     logins: 'Anmeldungen prüfen',
     confirmText:

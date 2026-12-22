@@ -53,7 +53,10 @@ export class ChatApi {
   }
 
   agent(agentId: AgentId): Promise<ApiResult<Agent>> {
-    return this.read(this.http.get(`${AGENTS_API}/${agentId}`), Agent);
+    return this.read(
+      this.http.get(`${AGENTS_API}/${agentId}`, { timeout: AGENT_REQUEST_TIMEOUT_MS }),
+      Agent,
+    );
   }
 
   targets() {
@@ -71,7 +74,10 @@ export class ChatApi {
   }
 
   updateAgent(agentId: AgentId, changes: UpdateAgentInput) {
-    return this.read(this.http.patch(`${AGENTS_API}/${agentId}`, changes), Agent);
+    return this.read(
+      this.http.patch(`${AGENTS_API}/${agentId}`, changes, { timeout: AGENT_REQUEST_TIMEOUT_MS }),
+      Agent,
+    );
   }
 
   state(agentId: AgentId): Promise<ApiResult<ChatState>> {

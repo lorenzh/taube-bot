@@ -1,22 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import {
-  AGENT_NAME_MAX_LENGTH,
-  INSTRUCTION_MAX_BYTES,
-  utf8Length,
-} from '@taube-bot/agents/contracts';
+import { AGENT_NAME_MAX_LENGTH } from '@taube-bot/agents/contracts';
 import { AgentCreateStore } from '@taube-bot/chat/web-data-access';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
 import { ErrorMessagePipe } from '@taube-bot/shared/i18n';
 import { provideChatTexts } from '../i18n/chat-texts';
+import { AgentInstruction } from '../lib/agent-instruction';
 import { AgentOptions } from '../lib/agent-options';
 import { injectOnline } from '../lib/online';
 
 @Component({
   selector: 'ta-agent-create-page',
-  imports: [RouterLink, HlmButton, HlmInput, TranslocoPipe, ErrorMessagePipe, AgentOptions],
+  imports: [
+    RouterLink,
+    HlmButton,
+    HlmInput,
+    TranslocoPipe,
+    ErrorMessagePipe,
+    AgentOptions,
+    AgentInstruction,
+  ],
   providers: [provideChatTexts(), AgentCreateStore],
   templateUrl: './agent-create.page.html',
   host: { class: 'mx-auto block w-full max-w-xl space-y-4 p-4' },
@@ -32,9 +37,6 @@ export default class AgentCreatePage {
   );
   protected readonly online = injectOnline();
   protected readonly busy = computed(() => this.store.phase() !== 'ready');
-  protected readonly tooLong = computed(
-    () => utf8Length(this.store.draft().instruction) > INSTRUCTION_MAX_BYTES,
-  );
 
   constructor() {
     void this.store.load();
