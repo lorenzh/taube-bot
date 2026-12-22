@@ -3,6 +3,7 @@ export const liveEn = {
   resize: 'Resize chat',
   open: 'Open workspace',
   browserActivity: 'Browser activity',
+  browserOff: 'The browser is off. Enable it in agent settings to see browser activity here.',
   activity: 'Activity',
   note: 'Ask the agent to use ta live run -- … to show command output here.',
   terminal: 'Terminal',
@@ -46,6 +47,8 @@ export const liveDe = {
   resize: 'Chatbreite ändern',
   open: 'Arbeitsbereich öffnen',
   browserActivity: 'Browseraktivität',
+  browserOff:
+    'Der Browser ist aus. Aktiviere ihn in den Agent-Einstellungen, um hier mitzuschauen.',
   activity: 'Aktivität',
   note: 'Bitte den Agenten, mit ta live run -- … die Befehlsausgabe hier zu zeigen.',
   terminal: 'Terminal',

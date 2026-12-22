@@ -22,6 +22,10 @@ The shell runs as `10001:10001` with a clean environment, history disabled and a
 
 Open **Desktop** to view the agent display. Choose **Take control** to send input when allowed, then **Release control** to resume viewing. Only one signed-in session can connect to an agent's desktop at a time. Coordinate with the agent before taking over.
 
+The agent can use `ta browser mcp` to navigate, inspect, click, type, scroll, switch tabs and capture a screenshot. Enable **Browser** in the agent settings and start a new chat session if an older session lacks the tools. The browser and the viewer share one display. Manual control blocks new commands through the browser tools until you release it. It does not stop scripts already running on a page or other programs in the container.
+
+The display uses local Unix sockets. Clipboard transfer and client-driven resizing are disabled. The browser uses a private debugging pipe and a separate user with Landlock filesystem restrictions. It shares the container network. Keep browser activity free of secrets. Pages, screenshots and tool responses can become part of the chat or model context. Closing the viewer releases control. The desktop stops after the configured idle period with no clients. Its browser profile can persist until the container is removed.
+
 ## Files
 
 Browse the agent's workspace, preview files as plain text or download them. Preview shows up to 128 KiB. Both preview and download require a regular file of at most 8 MiB with a single link. The server skips symbolic links and scans up to 500 entries per folder. A missing file may have moved or exceeded a limit. Refresh the folder before retrying.
