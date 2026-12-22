@@ -51,12 +51,15 @@ or rejects them in settings.
 
 ## Desktop and browser
 
-The agent image has an on-demand X desktop: Xvnc (TigerVNC), openbox and Chromium.
+The agent image includes an on-demand X desktop with Xvnc (TigerVNC), Openbox and optional Chromium.
 It starts when the server opens a desktop exec or an agent calls a browser tool, and
-stops after 10 idle minutes without a viewer, controller or browser call. The source
-is `src/desktop`; the image builds it as `/usr/local/bin/taube-live`.
+stops after the configured idle period without clients (ten minutes by default).
+The image builds `src/desktop` as `/usr/local/bin/taube-live`.
+The browser requires opt-in in the agent settings. The server publishes the policy
+in the read-only `/opt/taube-skills/live.json` file. The supervisor stops when the
+policy changes. See [Live workspace](../../docs/live-workspace.md).
 
-Isolation:
+### Isolation
 
 - Xvnc, openbox, Chromium and the supervisor run as `taube-desktop` (UID 1500),
   started by `setpriv` with no capabilities and a fixed environment. No credential,
@@ -69,11 +72,11 @@ Isolation:
   Docker's default capabilities. With `--cap-drop ALL` the bridge fails before
   `READY` with `desktop.user-switch-failed`. Adding back only those two is enough.
 - Chromium runs with `--no-sandbox`. Docker's seccomp profile blocks user namespaces,
-  and `no-new-privileges` blocks the setuid sandbox. The separate user is the boundary.
+  and `no-new-privileges` blocks the setuid sandbox. Landlock limits filesystem access. Use only trusted sites.
 
 ### Server interface
 
-The server starts the bridge through the launcher with `tty: true`:
+The server starts the bridge through the launcher with `tty: true`.
 
 ```text
 /usr/local/bin/taube-live desktop <view|control> <WxH> <idle-minutes>
@@ -122,11 +125,11 @@ against root in the container, which can still reach X directly.
 `TAUBE_SMOKE_IMAGE=taube-bot/agent:review-<tag> bun nx smoke-desktop deploy-checks`
 uses an image you built with `docker build -f images/agent/Dockerfile -t <tag> .`.
 It runs offline containers named `taube-desktop-smoke-*` with the template flags and
-checks the following:
+checks the following behavior.
 
-- the handshake;
-- process users, TCP listeners, the environment and file access;
-- view-only input, typing in control mode, and the takeover lock;
-- release after `SIGKILL`;
-- idle shutdown;
+- the handshake
+- process users, TCP listeners, the environment and file access
+- view-only input, typing in control mode, and the takeover lock
+- release after `SIGKILL`
+- idle shutdown
 - the `--cap-drop ALL` cases.
