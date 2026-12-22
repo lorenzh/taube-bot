@@ -15,8 +15,7 @@
 </div>
 @if(error()){
 <p role="alert">{{'chat.live.error'|transloco}}</p>
-}
-@if(!live.settings()?.browser){
+} @if(!live.settings()?.browser){
 <p class="text-muted-foreground px-3 pb-2 text-sm">{{'chat.live.browserOff'|transloco}}</p>
 }
 <div #screen class="min-h-0 flex-1 touch-none overflow-hidden bg-black"></div>
