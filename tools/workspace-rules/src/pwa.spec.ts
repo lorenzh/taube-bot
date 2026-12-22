@@ -19,7 +19,7 @@ describe('Taube Bot installation', () => {
     expect(index).toContain(`rel="manifest" href="${manifestPath}"`);
     expect(index).toMatch(/rel="apple-touch-icon"[^>]*href="\/icons\/apple-touch-icon.png"/);
     expect(index).toMatch(/rel="icon"[^>]*href="\/icons\/taube-bot-32.png"/);
-    (['/icons/taube-bot-badge-96.png', 96], expect(index).toContain('name="theme-color"'));
+    expect(index).toContain('name="theme-color"');
   });
 
   it('launches standalone at the root with regular and maskable launcher icons', async () => {
