@@ -1,3 +1,4 @@
+import { liveOutput } from './live/output';
 import { createLiveAuth } from './live-auth';
 import { liveRoutes } from './live/routes';
 import { startProposals } from './proposals';
@@ -76,6 +77,7 @@ type AgentsAndChatStart = Pick<ChatStart, 'db' | 'clock' | 'logger' | 'launcher'
     readonly audit: AuditLog;
     /** The queue of every domain, which tells the agent API when a turn ends. */
     readonly turns: TurnEnds;
+    readonly output: ReturnType<typeof liveOutput>;
   };
 
 /**
@@ -126,7 +128,7 @@ function startAgentsAndChat(start: AgentsAndChatStart) {
 }
 
 function startCommands(
-  { vault, audit, turns, launcher, db, clock, logger, guard, notify }: AgentsAndChatStart,
+  { vault, audit, turns, launcher, db, clock, logger, guard, notify, output }: AgentsAndChatStart,
   agents: ReturnType<typeof startAgents>,
   chat: ReturnType<typeof startChat>,
   submitProposal: Parameters<typeof startAgentApi>[0]['submitProposal'],
@@ -152,6 +154,7 @@ function startCommands(
     submitProposal,
     memory: chat.context.tool,
     skills: agents.skills.tool,
+    live: (id, event) => chat.runtime.isTurnRunning(id) && output.receive(id, event),
     subagents: chat.subagents.summary,
     queue,
     runtime: chat.runtime,
@@ -194,6 +197,7 @@ function startServices({ db, config, clock, logger, launcher }: ServerAppStart) 
     settings,
     push,
     guard,
+    output: liveOutput(),
     access: createLiveAuth(auth, guard, clock),
   };
 }
@@ -205,21 +209,29 @@ function startServices({ db, config, clock, logger, launcher }: ServerAppStart) 
  * (spec §11.5). Every route of the agent API checks the container token (spec §8.2).
  */
 export function startServerApp(start: ServerAppStart) {
-  const { db, config, clock, logger, launcher } = start;
-  const { dataDir, secretsDir, publicOrigin, edgeSubnet, webDir } = config;
-  const { auth, turns, audit, vault, realtime, settings, push, guard, access } =
-    startServices(start);
+  const services = startServices(start);
+  return assemble(start, services);
+}
 
-  const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
-  const { agents, chat, agentApi, logins, proposalRoutes, routines } = startAgentsAndChat({
-    ...shared,
-    notify: push.notify,
-    settings: settings.service,
-    publish: realtime.hub.publish.bind(realtime.hub),
-  });
+function assemble(start: ServerAppStart, services: ReturnType<typeof startServices>) {
+  const { db, config, clock, logger } = start;
+  const { publicOrigin, edgeSubnet, webDir } = config;
+  const { auth, audit, vault, realtime, settings, push, guard, access, output } = services;
+
+  const { shared, agents, chat, agentApi, logins, proposalRoutes, routines } = connect(
+    start,
+    services,
+  );
   const web = webDir === undefined ? {} : { webDir };
   const routes = {
-    ...liveRoutes({ ...start, guard, access, agents: agents.service, runtime: chat.runtime }),
+    ...liveRoutes({
+      ...start,
+      guard,
+      access,
+      output,
+      agents: agents.service,
+      runtime: chat.runtime,
+    }),
     '/api/proposals': proposalRoutes,
     '/api/logins': logins.routes,
     '/api/backup': backupRoutes({
@@ -244,4 +256,19 @@ export function startServerApp(start: ServerAppStart) {
     app: createApp({ auth, clock, publicOrigin, edgeSubnet, routes, ...web }),
     agentApi,
   };
+}
+
+function connect(start: ServerAppStart, services: ReturnType<typeof startServices>) {
+  const { db, config, clock, logger, launcher } = start;
+  const { dataDir, secretsDir } = config;
+  const { turns, audit, vault, realtime, settings, push, guard, output } = services;
+  const shared = { db, dataDir, secretsDir, launcher, clock, logger, guard, turns, vault, audit };
+  const started = startAgentsAndChat({
+    ...shared,
+    output,
+    notify: push.notify,
+    settings: settings.service,
+    publish: realtime.hub.publish.bind(realtime.hub),
+  });
+  return { ...started, shared };
 }

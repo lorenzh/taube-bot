@@ -15,7 +15,9 @@ import { liveSockets } from './sockets';
 import { liveSettings, LiveSettings } from './settings';
 import type { Mode } from './bridge';
 
+import type { liveOutput } from './output';
 interface Options extends ServerAppStart {
+  output: ReturnType<typeof liveOutput>;
   runtime: ServerRuntime;
   agents: AgentsService;
   guard: MiddlewareHandler<AuthEnv>;
@@ -63,13 +65,15 @@ function upgrade(c: Context<Env>, live: Live) {
   const settings = live.settings.get(agent);
   const selected = selection(c, settings);
   if (!selected) return c.body(null, 403);
+  const session = c.var.authSession.sessionId;
   const headers = new Headers(c.req.raw.headers);
   const events = sockets.events({
     ...selected,
     agent,
     settings,
     launcher,
-    session: c.var.authSession.sessionId,
+    session,
+    fresh: () => access.fresh(session),
     authorized: async () =>
       current(runtime, agent) === startId && (await access.authorized(headers)),
     touch: () => runtime.dispatch(agent, { type: 'liveRequested' }),
@@ -93,16 +97,16 @@ function guarded(routes: Hono<Env>, live: Live) {
     }),
   );
   routes.get('/:id/settings', (c) => c.json(settings.get(c.var.liveAgent)));
+  routes.use('/:id/*', async (c, next) => {
+    if (!(await access.authorized(c.req.raw.headers))) return c.body(null, 403);
+    return next();
+  });
   routes.put('/:id/settings', async (c) => {
     const parsed = LiveSettings.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.body(null, 400);
     settings.save(c.var.liveAgent, parsed.data);
     live.sockets.close(c.var.liveAgent);
     return c.json(parsed.data);
-  });
-  routes.use('/:id/*', async (c, next) => {
-    if (!(await access.authorized(c.req.raw.headers))) return c.body(null, 403);
-    return next();
   });
 }
 export function liveRoutes(options: Options) {
@@ -111,7 +115,10 @@ export function liveRoutes(options: Options) {
     sockets = liveSockets();
   const live = { ...options, settings, sockets };
   for (const agent of agents.list()) settings.restore(agent.id);
-  agents.onDelete((id) => sockets.close(id));
+  agents.onDelete((id) => {
+    sockets.close(id);
+    options.output.clear(id);
+  });
   const routes = new Hono<Env>();
   routes.use('*', bodyLimit({ maxSize: 8192 }));
   guarded(routes, live);
@@ -120,17 +127,8 @@ export function liveRoutes(options: Options) {
       ? c.json({ running: true })
       : c.body(null, 409),
   );
-  routes.get('/:id/activity', (c) => c.json(readLiveActivity(c.var.liveAgent)));
-  for (const action of ['files', 'download']) {
-    routes.get('/:id/' + action, (c) =>
-      workspaceFile({
-        dataDir: config.dataDir,
-        id: c.var.liveAgent,
-        path: c.req.query('path') ?? '',
-        download: action === 'download',
-      }),
-    );
-  }
+  routes.get('/:id/activity', (c) => c.json(activity(live, c)));
+  fileRoutes(routes, config.dataDir);
   routes.post('/:id/close', async (c) => {
     const input = z.strictObject({ tab }).safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.body(null, 400);
@@ -143,4 +141,24 @@ export function liveRoutes(options: Options) {
     '/api/live': new Hono().route('/', routes),
     '/api/live-auth': new Hono().route('/', access.routes),
   };
+}
+
+function activity(live: Live, c: Context<Env>) {
+  const id = c.var.liveAgent;
+  const state = readLiveActivity(id);
+  if (c.req.query('watch') !== '1' || !live.settings.get(id).terminal) return state;
+  return { ...state, liveOutput: live.output.watch(id) };
+}
+
+function fileRoutes(routes: Hono<Env>, dataDir: string) {
+  for (const action of ['files', 'download']) {
+    routes.get('/:id/' + action, (c) =>
+      workspaceFile({
+        dataDir,
+        id: c.var.liveAgent,
+        path: c.req.query('path') ?? '',
+        download: action === 'download',
+      }),
+    );
+  }
 }

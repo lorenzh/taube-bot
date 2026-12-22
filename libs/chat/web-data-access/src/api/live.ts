@@ -58,6 +58,12 @@ export class LiveApi {
     return (await request(base(id) + 'status', signal)).json();
   }
   async settings(id: string, signal: AbortSignal, value?: LiveSettings): Promise<LiveSettings> {
+    if (value) {
+      const { authorized } = await this.status(id, signal);
+      signal.throwIfAborted();
+      if (!authorized) await this.unlock(signal);
+      signal.throwIfAborted();
+    }
     return (await request(base(id) + 'settings', signal, value, 'PUT')).json();
   }
   async activity(id: string, signal: AbortSignal, watch: boolean): Promise<Activity> {

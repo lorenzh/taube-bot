@@ -12,6 +12,8 @@ import { join } from 'node:path';
 
 const MAX_FILE = 8 * 1024 * 1024;
 const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+// Linux O_PATH pins the inode without opening devices or FIFOs.
+const pin = 0o10000000 | constants.O_NOFOLLOW;
 const folder = flags | constants.O_DIRECTORY;
 type RequestFile = { dataDir: string; id: AgentId; path: string; download: boolean };
 const fdPath = (fd: number) => '/proc/self/fd/' + fd;
@@ -79,7 +81,10 @@ function resolveFile(request: RequestFile, parts: string[]) {
     }
     if (!request.download) return listing(fd);
     if (!name) throw Error('Missing filename');
-    const file = openSync(join(fdPath(fd), name), flags);
+    const pinned = openSync(join(fdPath(fd), name), pin);
+    fds.push(pinned);
+    if (!fstatSync(pinned).isFile()) throw Error('Regular file required');
+    const file = openSync(fdPath(pinned), constants.O_RDONLY | constants.O_NONBLOCK);
     fds.push(file);
     return download(file, name);
   } finally {

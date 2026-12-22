@@ -13,6 +13,7 @@ export interface Connection {
   mode: Mode;
   settings: LiveSettings;
   launcher: Pick<LauncherClient, 'exec'>;
+  fresh: () => boolean;
   authorized: () => Promise<boolean>;
   touch: () => void;
 }
@@ -27,8 +28,10 @@ function args({ mode, settings }: Connection) {
         String(settings.idleMinutes),
       ];
 }
-function terminate(session: ExecSession, terminal: boolean) {
-  if (terminal) void session.input('close\n').catch(() => undefined);
+async function terminate(session: ExecSession, terminal: boolean, cancel: AbortController) {
+  if (terminal)
+    await Promise.race([session.input('close\n').catch(() => undefined), Bun.sleep(250)]);
+  cancel.abort();
   void session.kill('TERM').catch(() => undefined);
   setTimeout(() => void session.kill('KILL').catch(() => undefined), 2500).unref();
 }
@@ -61,8 +64,7 @@ export class Bridge {
     clearTimeout(this.detached);
     clearInterval(this.check);
     if (this.session) {
-      this.cancel.abort();
-      terminate(this.session, this.options.mode === 'terminal');
+      void terminate(this.session, this.options.mode === 'terminal', this.cancel);
     }
     this.end();
     this.peer?.close(1000);
@@ -85,6 +87,7 @@ export class Bridge {
     this.writing = true;
     try {
       while (this.queued && !this.closed) {
+        if (!this.options.fresh()) return this.stop();
         const batch = this.queued;
         this.queued = '';
         if (!(await this.session.input(batch)).ok) this.stop();
@@ -111,11 +114,11 @@ export class Bridge {
     if (!launched.ok) return this.stop();
     this.session = launched.value;
     if (this.closed) {
-      this.cancel.abort();
-      return terminate(this.session, options.mode === 'terminal');
+      return terminate(this.session, options.mode === 'terminal', this.cancel);
     }
     for await (const frame of this.session.frames) {
       if (frame.type !== 'output' || this.closed) break;
+      if (!options.fresh()) return this.stop();
       this.wire.feed(frame.data);
       if (this.wire.ready()) {
         clearTimeout(this.opening);
@@ -142,6 +145,7 @@ export class Bridge {
   receive(socket: WSContext, data: string | ArrayBuffer) {
     if (this.peer !== socket) return;
     try {
+      if (!this.options.fresh()) return this.stop();
       this.enqueue(this.wire.encode(data));
     } catch {
       this.stop();

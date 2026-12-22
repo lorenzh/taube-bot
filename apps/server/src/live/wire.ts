@@ -8,6 +8,8 @@ function resize(data: ArrayBuffer) {
   return 'resize ' + cols + ' ' + rows + '\n';
 }
 function encode(desktop: boolean, data: string | ArrayBuffer) {
+  const size = typeof data === 'string' ? Buffer.byteLength(data) : data.byteLength;
+  if (size > 128 * 1024) throw Error('Frame too large');
   if (!desktop && typeof data !== 'string') return resize(data);
   if (desktop && typeof data === 'string') throw Error('Binary input required');
   const bytes = typeof data === 'string' ? Buffer.from(data) : Buffer.from(data);

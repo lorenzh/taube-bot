@@ -13,7 +13,7 @@ the socket within 30 s, two failed or timed-out (10 s) checks in a row close it 
 
 - `createRealtimeHub({ events, clock, logger, limits })`: `publish(type, payload)` refuses and logs an invalid or too large event; `admit(sessionId)`, `close`, `stop`
 - `createRealtimeRoutes({ hub, publicOrigin, session })`: `GET /` to mount at `REALTIME_PATH`
-- `realtimeWebSocketHandler`: pass it as `websocket` to `Bun.serve` (1 KiB inbound, 1 MiB backpressure)
+- `realtimeWebSocketHandler`: pass it as `websocket` to `Bun.serve` (64 KiB shared inbound limit, 1 MiB backpressure). The `/ws` route also enforces its own 1 KiB inbound limit.
 - `DEFAULT_HUB_LIMITS`, `MAX_FAILED_SESSION_CHECKS`, `SESSION_CHECK_TIMEOUT_MS`, `INBOUND_MESSAGE_LIMIT_BYTES`, `BACKPRESSURE_LIMIT_BYTES`, and the types
 
 ## Tests

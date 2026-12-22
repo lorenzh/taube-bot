@@ -7,7 +7,7 @@ Hono routes of `/api/auth` (spec §11.4): the own routes beside Better Auth's pa
 ## Public API
 
 - `createAuthRoutes({ auth, clock, edgeSubnet })`: mounted at `AUTH_BASE_PATH`; everything outside the own routes goes to Better Auth. Answers carry `Cache-Control: no-store`; `/passkey/*` is rate limited (`PASSKEY_RATE_LIMIT`).
-- `createReauthentication(auth, guard, clock)` provides session-protected `POST /options` and `POST /verify` routes for a fresh WebAuthn assertion. Its `authorized(headers)` checks both the session and the ten-minute grant.
+- `createReauthentication(auth, guard, clock)` provides session-protected `POST /options` and `POST /verify` routes for a fresh WebAuthn assertion. Its `fresh(sessionId)` checks the grant for an authenticated session. `authorized(headers)` checks both the session and the ten-minute grant.
 - `requireSession(engine)`: middleware that answers `401 auth.unauthenticated` without a valid session cookie and sets `c.var.authSession` (`AuthEnv`).
 
 | Method and path                 | Auth    | Answer                      |

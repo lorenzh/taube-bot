@@ -60,3 +60,12 @@ it('rejects expired, malformed and presence-only assertions', async () => {
   expect((await owner.post('/live/verify', await assertion())).status).toBe(403);
   expect(await (await owner.get('/check')).json()).toBe(false);
 });
+
+it('rejects oversized assertions before consuming the challenge', async () => {
+  const { owner, assertion } = await setup();
+  const proof = await assertion();
+  expect((await owner.post('/live/verify', { ...proof, padding: 'x'.repeat(65536) })).status).toBe(
+    413,
+  );
+  expect((await owner.post('/live/verify', proof)).status).toBe(200);
+});

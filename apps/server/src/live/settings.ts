@@ -1,7 +1,7 @@
 import type { Database } from '@taube-bot/platform/db';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { join } from 'node:path';
-import { renameSync, writeFileSync, lstatSync, rmSync } from 'node:fs';
+import { chmodSync, renameSync, writeFileSync, lstatSync, rmSync } from 'node:fs';
 import * as z from 'zod';
 
 export const LiveSettings = z.strictObject({
@@ -16,7 +16,7 @@ export type LiveSettings = z.infer<typeof LiveSettings>;
 const defaults: LiveSettings = {
   terminal: true,
   desktop: true,
-  browser: true,
+  browser: false,
   takeover: true,
   resolution: '1280x800',
   idleMinutes: 10,
@@ -30,6 +30,7 @@ function publish(dataDir: string, id: AgentId, settings: LiveSettings) {
   const temp = join(agent, '.settings-' + crypto.randomUUID());
   writeFileSync(temp, JSON.stringify(settings), { flag: 'wx', mode: 0o644 });
   try {
+    chmodSync(temp, 0o644);
     renameSync(temp, join(agent, 'live.json'));
   } finally {
     rmSync(temp, { force: true });

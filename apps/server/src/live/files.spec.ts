@@ -15,12 +15,14 @@ test('workspace downloads reject links, traversal and oversized files even throu
     writeFileSync(join(root, 'other'), 'outside');
     linkSync(join(root, 'other'), join(work, 'hard'));
     symlinkSync(root, join(work, 'link'));
+    symlinkSync('folder/file', join(work, 'leaf'));
     writeFileSync(join(work, 'big'), new Uint8Array(8388609));
     const call = (path: string, download = true) =>
       workspaceFile({ dataDir: root, id, path, download });
     for (const value of [
       '../other',
       'link/other',
+      'leaf',
       'hard',
       'big',
       '/etc/passwd',

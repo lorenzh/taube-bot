@@ -1,6 +1,7 @@
 import { type AuthDomain, type AuthenticatedSession } from '@taube-bot/auth/server-domain';
 import { rateLimit, type Clock } from '@taube-bot/platform/server-kit';
 import { Hono, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import type { AuthEnv } from './auth-env';
 import { PASSKEY_RATE_LIMIT } from './auth-routes';
 
@@ -17,6 +18,7 @@ export function createReauthentication(
     await next();
   });
   routes.use(guard);
+  routes.use(bodyLimit({ maxSize: 65536 }));
   routes.use(
     rateLimit({
       ...PASSKEY_RATE_LIMIT,
@@ -32,6 +34,7 @@ export function createReauthentication(
   });
   return {
     routes,
+    fresh: verification.fresh,
     async authorized(headers: Headers) {
       const session = await auth.engine.session(headers);
       return session !== null && verification.fresh(session.sessionId);

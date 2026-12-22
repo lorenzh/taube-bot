@@ -108,3 +108,33 @@ async function mockWorkspace(page: Page, base: string) {
     }),
   );
 }
+
+test('Live workspace protects settings changes and file access with fresh verification', async ({
+  page,
+}) => {
+  const agent = await createAgent(page, 'Verified workspace');
+  await page.goto('/agents/' + agent.id);
+  const check = () =>
+    page.evaluate(async (id) => {
+      const base = '/api/live/' + id;
+      const settings = await fetch(base + '/settings');
+      const current = await settings.json();
+      const files = await fetch(base + '/files');
+      const save = await fetch(base + '/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...current, terminal: false }),
+      });
+      return {
+        browser: current.browser,
+        files: files.status,
+        cache: files.headers.get('cache-control'),
+        save: save.status,
+      };
+    }, agent.id);
+  expect(await check()).toMatchObject({ browser: false, files: 403, save: 403 });
+  await page.getByTestId('live-open').click();
+  await page.getByTestId('live-unlock').click();
+  await expect(page.getByTestId('live-files')).toBeVisible();
+  expect(await check()).toEqual({ browser: false, files: 200, cache: 'no-store', save: 200 });
+});
