@@ -89,13 +89,32 @@ function restartBrowser(state: State, how: string): void {
   launchBrowser(state);
 }
 
-function startX(state: State): ChildProcess[] {
+async function startX(state: State): Promise<boolean> {
   const stdio = ['ignore', state.log, state.log] as const;
   const xvnc = spawnChild(xvncArgv(state.settings.geometry), state.env, [...stdio]);
   xvnc.once('exit', (code) => state.finish(1, `Xvnc ended (${code})`));
+  state.children.push(xvnc);
+  if (!(await waitForPath(XVNC_SOCKET, XVNC_START_MS))) return false;
+  if (!(await displayReady(state))) return false;
   const wm = spawnChild(openboxArgv(), state.env, [...stdio]);
   wm.once('exit', (code) => state.finish(1, `openbox ended (${code})`));
-  return [xvnc, wm];
+  state.children.push(wm);
+  return true;
+}
+
+// The RFB socket may exist before X accepts authenticated display connections.
+async function displayReady(state: State) {
+  for (let tries = 0; tries < 50 && !state.stopping; tries++) {
+    const probe = Bun.spawn(['xdpyinfo'], {
+      env: state.env,
+      stdout: 'ignore',
+      stderr: 'ignore',
+      timeout: 1000,
+    });
+    if ((await probe.exited) === 0) return true;
+    await Bun.sleep(100);
+  }
+  return false;
 }
 
 async function serve(state: State): Promise<void> {
@@ -131,8 +150,7 @@ async function shutdown(state: State): Promise<void> {
 async function start(state: State): Promise<boolean> {
   if (!state.policy.desktop) return false;
   prepare();
-  state.children.push(...startX(state));
-  if (!(await waitForPath(XVNC_SOCKET, XVNC_START_MS))) return false;
+  if (!(await startX(state))) return false;
   if (state.policy.browser) launchBrowser(state);
   await serve(state);
   return true;
