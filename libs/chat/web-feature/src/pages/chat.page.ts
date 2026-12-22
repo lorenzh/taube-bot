@@ -1,3 +1,5 @@
+import { LiveStore } from '../live/live-store';
+import { LivePanelHost } from '../live/live-panel';
 import { SessionDrafts } from '../lib/session-drafts';
 import { SessionPanel } from '../lib/session-panel';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,6 +33,7 @@ import { ChatThread } from '../lib/chat-thread';
 @Component({
   selector: 'ta-chat-page',
   imports: [
+    LivePanelHost,
     SessionPanel,
     ChildPanel,
     ChatHeader,
@@ -39,12 +42,13 @@ import { ChatThread } from '../lib/chat-thread';
     HlmButton,
     TranslocoPipe,
   ],
-  providers: [provideChatTexts(), ChatStore],
+  providers: [provideChatTexts(), ChatStore, LiveStore],
   templateUrl: './chat.page.html',
   host: { class: 'flex min-h-dvh flex-col' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ChatPage {
+  protected readonly live = inject(LiveStore);
   /** Route parameter `:id`. */
   readonly id = input.required<string>();
   readonly request = input<string>();
@@ -75,6 +79,7 @@ export default class ChatPage {
     effect(() => {
       const id = this.id();
 
+      this.live.reset();
       this.drafts.clear();
       this.draft.set('');
       untracked(() => void this.open(id));

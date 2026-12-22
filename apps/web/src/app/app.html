@@ -20,14 +20,14 @@
         class="text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground focus-visible:ring-ring/50 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-xl outline-none focus-visible:ring-3"
         [attr.aria-label]="item.label | transloco"
       >
-        <ng-icon [name]="item.icon" aria-hidden="true" />
+        @defer(on immediate){<ta-navigation-icon [name]="item.icon" />}
       </a>
       } }
     </div>
   </header>
   }
   <main
-    class="mx-auto w-full min-w-0 max-w-2xl flex-1 pb-[env(safe-area-inset-bottom)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
+    class="mx-auto w-full min-w-0 max-w-2xl lg:has-[ta-live-workspace]:max-w-none flex-1 pb-[env(safe-area-inset-bottom)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
   >
     <router-outlet
       #outlet="outlet"

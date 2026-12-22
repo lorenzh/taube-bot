@@ -37,6 +37,7 @@
   [routerLink]="['/agents',id(),'skills']"
   >{{'chat.settings.skills'|transloco}}</a
 >
+<ta-live-settings [id]="id()" [locked]="locked()" />
 <ta-agent-options
   [draft]="draft"
   [targets]="store.targets()"

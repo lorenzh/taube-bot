@@ -29,3 +29,4 @@ export {
   VaultListResult,
 } from './responses';
 export { ProposalReceipt } from '@taube-bot/agents/contracts';
+export { LiveOutput, LiveAck, LIVE_TEXT_MAX, isLiveLine } from './live';

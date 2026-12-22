@@ -1,0 +1,24 @@
+@if(shown()){
+<div class="relative">
+  <details
+    class="rounded-xl border text-sm"
+    [open]="message().requestId===store.runningRequestId()"
+  >
+    <summary class="cursor-pointer p-3 pe-14 font-medium">
+      {{(browser()?"chat.live.browserActivity":"chat.live.activity")|transloco}} · {{count()}}
+    </summary>
+    <ta-live-activity [compact]="true" />
+  </details>
+  @if(!live.open()){
+  <button
+    hlmBtn
+    variant="ghost"
+    class="absolute end-0 top-0 size-11"
+    [attr.aria-label]="'chat.live.open'|transloco"
+    (click)="live.toggle(true)"
+  >
+    ↗
+  </button>
+  }
+</div>
+}

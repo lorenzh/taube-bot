@@ -1,3 +1,4 @@
+import { trackActivity } from './live-activity';
 import type { TaubeSessionId } from '@taube-bot/shared/contracts';
 import type { ChatDependencies } from '../chat-dependencies';
 import { STREAM_RESTARTS } from '../chat.constants';
@@ -54,5 +55,9 @@ export function readAnswer(
       if (end === 'ended') return;
     }
   };
-  return { state, done: run() };
+  const release = trackActivity(call.turn.agentId, {
+    requestId: call.turn.entry.requestId,
+    recent: state.recent,
+  });
+  return { state, done: run().finally(release) };
 }

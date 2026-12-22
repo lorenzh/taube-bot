@@ -7,6 +7,7 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 
 - `AgentListPage` lists every agent with its state and last message.
 - `AgentCreatePage` creates a bot and opens its chat. The optional instructions field highlights Markdown as the owner types. The form shares backend and working mode choices with the settings page.
+- The monitor button opens a live workspace next to chat or full-screen on phones. A fresh passkey protects tool activity, workspace files, xterm and noVNC. Leaving the view closes its sockets. A shell ends explicitly or on server timeout.
 - `ChatPage` opens the chat of the agent in `:id`: history in pages of 50, status line, streamed
   answer, waiting messages, "Stopp", the session history drawer, "Erneut versuchen" and the
   reason of a failed action. All pages load on demand.

@@ -1,0 +1,3 @@
+@switch(active()){ @case('terminal'){@defer(on immediate){<ta-live-terminal />}}
+@case('desktop'){@defer(on immediate){<ta-live-desktop />}} @case('files'){<ta-live-files />}
+@default{<ta-live-activity />} }

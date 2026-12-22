@@ -41,3 +41,5 @@ follows the server's page rules and a fake socket. The browser flows are covered
 `SkillsApi` from `@taube-bot/chat/web-data-access/skills` serializes commands within each editor and validates replies from `/api/skills`.
 It cancels pending requests when their view closes and returns only known error categories to
 the UI. A cancelled client request may have already been applied by the server.
+
+`LiveApi` handles cancellable live workspace requests, passkey verification and same-origin socket URLs. Terminal content stays in the mounted terminal.

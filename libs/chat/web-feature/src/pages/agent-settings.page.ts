@@ -1,3 +1,4 @@
+import { LiveSettingsForm } from '../live/live-settings';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronLeft } from '@ng-icons/lucide';
 import {
@@ -29,6 +30,7 @@ import { injectOnline } from '../lib/online';
     TranslocoPipe,
     ErrorMessagePipe,
     AgentOptions,
+    LiveSettingsForm,
     AgentFilePreview,
   ],
   providers: [provideIcons({ lucideChevronLeft }), provideChatTexts(), AgentSettingsStore],

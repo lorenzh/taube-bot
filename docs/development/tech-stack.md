@@ -30,6 +30,8 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 | DOMPurify                         | installed | Sanitizes the HTML of rendered Markdown before it enters the page, loaded lazily with the first answer (`libs/shared/markdown`); with the strict CSP and Trusted Types (`libs/shared/trusted-types`) |
 | highlight.js                      | installed | Selected grammars for explicitly tagged code blocks in the Markdown worker                                                                                                                           |
 | marked                            | installed | Markdown to HTML in the worker: GitHub flavoured, no raw HTML, no images, links only to `http`, `https` and `mailto`                                                                                 |
+| xterm.js and FitAddon             | installed | Lazy terminal rendering and PTY resizing                                                                                                                                                             |
+| noVNC                             | installed | Lazy desktop viewer over the authenticated WebSocket                                                                                                                                                 |
 | Web Workers                       | installed | The Markdown worker (`libs/shared/markdown`); merging delta streams and big lists are still planned                                                                                                  |
 
 ## Server, launcher and `ta`
@@ -44,6 +46,8 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 | Zod                       | installed | Schemas in the `contracts` libraries; validate every request, every `ta` call and every WebSocket event       |
 | es-toolkit                | planned   | Small helpers instead of hand-written utilities                                                               |
 | `@losoft/taube/contract`  | installed | Types of the Taube CLI streams (`libs/platform/taube`), in the same version as the CLI in the agent image     |
+| TigerVNC and Openbox      | installed | On-demand display and window manager in the agent image                                                       |
+| Chromium                  | installed | Optional shared browser with private CDP transport and MCP tools                                              |
 | Docker Engine API         | installed | The launcher calls API v1.44 over `/var/run/docker.sock` with Bun's `fetch`; exec hijacks a raw socket        |
 | Docker, built on the host | installed | Images for server, launcher and agent; the agent image is never pulled from a registry                        |
 

@@ -1,35 +1,52 @@
-@if (showChildren()) {
-<ta-child-panel [id]="id()" [child]="child()" [name]="name()" [ready]="store.phase() === 'ready'" />
-} @else {
-<ta-chat-header
-  [name]="name()"
-  [container]="container()"
-  (newSession)="fresh()"
-  (withoutMemory)="fresh(true)"
-  (history)="panel.open()"
-/>
-<ta-session-panel
-  #panel
-  (jumped)="jump($event)"
-  (switched)="switched($event)"
-  (removed)="drafts.remove($event)"
-/>
-} @switch (store.phase()) { @case ('ready') { @if (!showChildren()) {
-<ta-chat-thread [(draft)]="draft" (fresh)="fresh()" [target]="target()" (sent)="clearTarget()" />
-} } @case ('failed') {
-<div class="space-y-2 p-4" role="alert" data-testid="chat-failure">
-  <p class="text-destructive text-sm">{{ store.failure() ?? '' | errorMessage }}</p>
-  <button
-    type="button"
-    hlmBtn
-    variant="outline"
-    class="h-11"
-    data-testid="reload"
-    (click)="reload()"
-  >
-    {{ 'chat.page.reload' | transloco }}
-  </button>
+<div
+  id="chat-column"
+  [style.--chat-width]="live.width()+'%'"
+  class="flex min-h-dvh min-w-0 flex-col"
+  [class]="live.open() ? 'lg:w-[var(--chat-width)]' : ''"
+  [attr.inert]="live.open() && live.expanded() ? true : null"
+>
+  @if (showChildren()) {
+  <ta-child-panel
+    [id]="id()"
+    [child]="child()"
+    [name]="name()"
+    [ready]="store.phase() === 'ready'"
+  />
+  } @else {
+  <ta-chat-header
+    (live)="live.toggle(!live.open())"
+    [name]="name()"
+    [container]="container()"
+    (newSession)="fresh()"
+    (withoutMemory)="fresh(true)"
+    (history)="panel.open()"
+  />
+  <ta-session-panel
+    #panel
+    (jumped)="jump($event)"
+    (switched)="switched($event)"
+    (removed)="drafts.remove($event)"
+  />
+  } @switch (store.phase()) { @case ('ready') { @if (!showChildren()) {
+  <ta-chat-thread [(draft)]="draft" (fresh)="fresh()" [target]="target()" (sent)="clearTarget()" />
+  } } @case ('failed') {
+  <div class="space-y-2 p-4" role="alert" data-testid="chat-failure">
+    <p class="text-destructive text-sm">{{ store.failure() ?? '' | errorMessage }}</p>
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      data-testid="reload"
+      (click)="reload()"
+    >
+      {{ 'chat.page.reload' | transloco }}
+    </button>
+  </div>
+  } @default {
+  <p class="text-muted-foreground p-4 text-sm" role="status">
+    {{ 'chat.page.loading' | transloco }}
+  </p>
+  } }
 </div>
-} @default {
-<p class="text-muted-foreground p-4 text-sm" role="status">{{ 'chat.page.loading' | transloco }}</p>
-} }
+<ta-live-panel />

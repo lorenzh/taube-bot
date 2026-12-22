@@ -6,7 +6,7 @@ Logic of the auth domain (spec §11.4): Better Auth with the passkey plugin behi
 
 ## Public API
 
-- `createAuthDomain({ db, clock, publicOrigin, logger })` returns an `AuthDomain`: `engine`, `devices`, `passkeys`, `securityLog`, `isSetupRequired()`, `announceSetupToken()`.
+- `createAuthDomain({ db, clock, publicOrigin, logger })` returns an `AuthDomain`: `engine`, `devices`, `passkeys`, `verification` (session-bound passkey challenges and ten-minute grants), `securityLog`, `isSetupRequired()`, `announceSetupToken()`.
 - `issueSetupToken({ db, clock })`: a new setup token, valid 30 min, recorded in the security log.
 - `AuthEngine`, `AuthenticatedSession`: what the routes need from Better Auth.
 - `Devices`, `Passkeys` (removing a passkey ends its sessions, never the last one), `SecurityLog`, `IssuedSetupToken`: domain types.

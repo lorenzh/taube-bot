@@ -6,6 +6,8 @@ Shared schemas, limits and error codes of the chat of an agent (spec §9.4), use
 
 ## Public API
 
+`LiveActivity` validates the request ID and the most recent `LIVE_TOOLS_MAX` tool calls of an active run.
+
 `Subagent` validates the stored fields rendered in chat. `SubagentDetail` contains the same row and optional live history with projected tool events.
 
 - `ChatMessage`, `ChatTool`, `ChatPage`, `ChatPageQuery`, `ChatState` (with the container's `ChatContainer` and the `setupOutput` of a failed start), `WaitingEntry`, `SendMessageInput`: Zod schemas and their types.

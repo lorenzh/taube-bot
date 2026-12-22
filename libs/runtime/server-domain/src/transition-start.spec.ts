@@ -187,3 +187,11 @@ describe('transition from error', () => {
     });
   });
 });
+
+it('opens a live workspace without enqueuing a model turn', () => {
+  expect(transition(STOPPED, { type: 'liveRequested' }).status).toEqual(WAITING_FOR_SLOT);
+  expect(transition(READY, { type: 'liveRequested' })).toEqual({
+    status: READY,
+    effects: [{ type: 'resetIdle' }],
+  });
+});

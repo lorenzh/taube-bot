@@ -6,6 +6,8 @@ The container state machine of spec §2.1 as pure logic, the supervisor that kee
 
 ## Public API
 
+`liveRequested` follows the normal start and slot allocation path for a stopped container. In ready and working states it refreshes activity.
+
 - The optional `checkBackend` port checks the target before setup and returns the cause of a failed start. A fresh or replaced container triggers another check.
 
 - `transition(status, event)`: the next status and the effects to carry out, in order; it reads no clock. An event that does not apply in a state changes nothing.

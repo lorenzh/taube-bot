@@ -1,0 +1,42 @@
+<h2 class="font-semibold">{{'chat.live.title'|transloco}}</h2>
+@if(draft();as value){
+<fieldset [disabled]="disabled()" class="divide-y">
+  @for(field of fields;track field){
+  <label class="flex min-h-11 items-center gap-2">
+    <input
+      type="checkbox"
+      class="size-5"
+      [checked]="value[field]"
+      [disabled]="requiresDesktop(field)&&!value.desktop"
+      (change)="toggle(field,!value[field])"
+    />
+    {{label+field|transloco}}
+  </label>
+  }
+  <ta-select-row
+    class="block"
+    [label]="'chat.live.resolution'|transloco"
+    [options]="resolutions"
+    [value]="value.resolution"
+    [disabled]="disabled()||!value.desktop"
+    (valueChange)="edit({resolution:$event})"
+  />
+  <label class="flex min-h-14 items-center justify-between gap-2"
+    >{{'chat.live.idle'|transloco}}<input
+      #timeout
+      class="h-11 w-20 rounded-lg border px-3"
+      type="number"
+      min="1"
+      max="60"
+      [value]="value.idleMinutes"
+      (input)="edit({idleMinutes:timeout.valueAsNumber})"
+  /></label>
+  <button hlmBtn class="mt-2 h-11" variant="outline" [disabled]="!valid()" (click)="save()">
+    {{'chat.live.save'|transloco}}
+  </button>
+</fieldset>
+@if(state()!=='idle'){
+<p role="status">{{label+state()|transloco}}</p>
+} }@else if(source.error()){
+<button hlmBtn variant="outline" (click)="source.reload()">{{'chat.live.retry'|transloco}}</button>
+}

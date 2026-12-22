@@ -1,3 +1,5 @@
+import { liveCommand } from './live';
+import { browser } from './browser';
 import { skills } from './skills';
 import { memory } from './memory';
 import { routines } from './routines';
@@ -11,8 +13,10 @@ import { vaultRunCommand } from './vault-run';
 /** Every command of `ta`, in the order the help lists them (spec §4.2). */
 export const COMMANDS: readonly Command[] = [
   notifyCommand,
+  liveCommand,
   ...memory,
   ...skills,
+  ...browser,
   subagents,
   ...routines,
   ...vaultCommands,

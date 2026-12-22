@@ -1,8 +1,10 @@
+import { liveEn } from './live';
 import type { Messages } from '@taube-bot/shared/i18n';
 import type { de } from './de';
 
 // Texts of the agent list and the chat, in English.
 export const en: Messages<typeof de> = {
+  live: liveEn,
   create: {
     title: 'Create bot',
     name: 'Name',

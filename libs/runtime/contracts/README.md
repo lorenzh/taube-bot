@@ -6,6 +6,8 @@ Types and rules of the container runtime (spec §2.1, §2.2, §8.4): the status 
 
 ## Public API
 
+The `liveRequested` container event requests a workspace start or refreshes activity without a queue entry.
+
 - `ContainerStatus`, `ContainerState`, `StartPhase`, `FailureCause`, `StartId`: the state of one container as the server keeps it and the app shows it.
 - `ContainerEvent`, `ExitCause`, `StartFailureCause`, `NextEntry`: what happened to a container.
 - `ContainerEffect`: work that a transition asks for, as data.

@@ -1,0 +1,33 @@
+<div class="flex flex-wrap items-center p-1">
+  @for(n of tabs();track n){
+  <button
+    hlmBtn
+    variant="ghost"
+    class="size-11 aria-pressed:bg-muted"
+    [disabled]="closing()"
+    [attr.aria-pressed]="tab()===n"
+    (click)="tab.set(n)"
+  >
+    {{n}}
+  </button>
+  }
+  <button
+    hlmBtn
+    variant="ghost"
+    class="size-11"
+    [disabled]="!next()||closing()"
+    (click)="add()"
+    [attr.aria-label]="'chat.live.new'|transloco"
+  >
+    +
+  </button>
+  @if(tab()){
+  <button hlmBtn variant="outline" class="ms-auto h-11" [disabled]="closing()" (click)="close()">
+    {{'chat.live.end'|transloco}}
+  </button>
+  }
+</div>
+<div [hidden]="!failed()">
+  <p role="alert">{{'chat.live.error'|transloco}}</p>
+</div>
+@for(n of tabs();track n){<ta-live-shell [tab]="n" [style.display]="tab()===n?'flex':'none'" />}

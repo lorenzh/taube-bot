@@ -1,6 +1,6 @@
 <div class="flex flex-1 flex-col gap-4 p-4">
   <ng-template #children let-message>
-    @for(row of sessionCards().get(message.id);track row.id){
+    <ta-live-card [message]="message" /> @for(row of sessionCards().get(message.id);track row.id){
     <ta-child-view
       [agent]="message.agentId"
       [id]="row.id"

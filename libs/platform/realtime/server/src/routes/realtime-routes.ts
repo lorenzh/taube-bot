@@ -1,3 +1,4 @@
+import { INBOUND_MESSAGE_LIMIT_BYTES } from './websocket-handler';
 import { upgradeWebSocket } from '@hono/bun';
 import { REALTIME_ERROR, ResumeQuery } from '@taube-bot/platform/realtime/contracts';
 import { hasAllowedOrigin, SERVER_KIT_ERROR } from '@taube-bot/platform/server-kit';
@@ -56,6 +57,16 @@ function connectionEvents(
 ): WSEvents<BunSocket> {
   let connection: RealtimeConnection | undefined;
   return {
+    onMessage(event, ws) {
+      const data = event.data;
+      const size =
+        typeof data === 'string'
+          ? Buffer.byteLength(data)
+          : data instanceof Blob
+            ? data.size
+            : data.byteLength;
+      if (size > INBOUND_MESSAGE_LIMIT_BYTES) ws.close(1009);
+    },
     onOpen(_event, ws) {
       if (ws.raw === undefined) return;
       connection = bunConnection(ws.raw, isSignedIn);

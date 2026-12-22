@@ -2,6 +2,7 @@ import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideChevronLeft,
+  lucideMonitor,
   lucideSettings,
   lucideEllipsisVertical,
   lucideSearch,
@@ -28,6 +29,7 @@ import { ContainerStatus } from './container-status';
   providers: [
     provideIcons({
       lucideChevronLeft,
+      lucideMonitor,
       lucideSettings,
       lucideEllipsisVertical,
       lucideSearch,
@@ -63,6 +65,7 @@ export class ChatHeader {
   readonly newSession = output();
   readonly withoutMemory = output();
   readonly history = output();
+  readonly live = output();
   protected readonly popup = 'dialog';
 
   protected readonly initial = computed(() => [...this.name()][0]?.toUpperCase() ?? '?');

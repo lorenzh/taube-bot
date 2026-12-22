@@ -6,6 +6,8 @@ The chat of a main agent (spec §9.4): session chain, pause, resume or fresh ses
 
 ## Public API
 
+`readLiveActivity(agentId)` projects up to 30 calls from the running answer reader. Stopping the reader clears the view. Only recognized command names and operations are shown, with the tool kind as fallback. Taube reports tool titles and status changes, without shell stdout or stderr. The existing chat delta stream carries the agent response.
+
 `systemLine` persists and publishes a server notice. `proposalReport` inserts decision lines before the handover and acknowledges the reported IDs after a successful dispatch.
 
 - `openChat({ db, ... })` and `createChatService(deps)` return a `ChatService`.

@@ -4,11 +4,18 @@ import type { Io } from '../io';
 interface Provider {
   name: string;
   tools: { name: string; description: string; inputSchema: unknown }[];
-  invoke(
-    io: Io,
-    action: string,
-    fields: unknown,
-  ): Promise<{ error?: string | null | undefined } | undefined>;
+  invoke(io: Io, action: string, fields: unknown): Promise<ToolValue | undefined>;
+}
+
+/** A tool result; an `image` becomes an MCP image item beside the JSON of the rest. */
+interface ToolValue {
+  error?: string | null | undefined;
+  image?: { data: string; mimeType: string } | undefined;
+}
+
+function content({ image, ...rest }: ToolValue) {
+  const text = { type: 'text', text: JSON.stringify(rest) };
+  return image ? [{ type: 'image', data: image.data, mimeType: image.mimeType }, text] : [text];
 }
 
 const request = z.object({
@@ -59,10 +66,7 @@ async function invoke(io: Io, provider: Provider, params: unknown) {
   );
   if (!value) return error(-32602, 'Invalid arguments');
   return {
-    result: {
-      content: [{ type: 'text', text: JSON.stringify(value) }],
-      isError: value.error != null,
-    },
+    result: { content: content(value), isError: value.error != null },
   };
 }
 function ready(io: Io, provider: Provider, method: string, params: unknown) {

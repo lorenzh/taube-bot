@@ -6,6 +6,8 @@ Routes, limits, error codes and schemas of the agent API (spec §4, §8.2), whic
 
 ## Public API
 
+`LiveOutput` and `LiveAck` validate temporary verification events on `AGENT_API_PATH.live`. Each batch contains only complete summary lines matching `isLiveLine` and is limited to `LIVE_TEXT_MAX` characters.
+
 `ProposalReceipt` carries the waiting proposal number and confirmation message.
 
 - `AGENT_API_BASE_PATH`, `AGENT_API_PATH`, `AGENT_TOKEN_SCHEME`: where the routes sit and how the token travels (`Authorization: Bearer`).

@@ -19,6 +19,10 @@
     },
     "typecheck": {
       "command": "tsc -p tools/deploy-checks/tsconfig.json --noEmit"
+    },
+    "smoke-desktop": {
+      "command": "bun tools/deploy-checks/src/smoke/agent-desktop.ts",
+      "cache": false
     }
   }
 }

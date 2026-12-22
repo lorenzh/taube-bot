@@ -1,0 +1,44 @@
+@if(!live.expanded()){<ta-live-divider />}
+<header class="flex items-center gap-1 border-b px-2 py-1.5">
+  <h2 class="min-w-0 flex-1 truncate px-2 font-semibold">
+    {{'chat.live.title'|transloco}} · {{chat.agent()?.name}}
+  </h2>
+  <button
+    hlmBtn
+    variant="ghost"
+    class="hidden size-11 lg:flex"
+    [attr.aria-label]="(live.expanded()?'chat.live.reduce':'chat.live.expand')|transloco"
+    (click)="live.expand()"
+  >
+    <ng-icon [name]="live.expanded()?'lucideMinimize2':'lucideMaximize2'" />
+  </button>
+  <button
+    hlmBtn
+    variant="ghost"
+    class="size-11"
+    data-testid="live-close"
+    [attr.aria-label]="'chat.live.close'|transloco"
+    (click)="live.toggle(false)"
+  >
+    <ng-icon name="lucideX" />
+  </button>
+</header>
+@if(live.phase()==='ready'){
+<nav class="flex border-b p-1">
+  @for(tab of available();track tab.id){
+  <button
+    hlmBtn
+    variant="ghost"
+    class="h-14 min-w-0 flex-1 flex-col gap-1 px-0 text-xs aria-pressed:bg-muted"
+    [attr.data-testid]="'live-'+tab.id"
+    [attr.aria-pressed]="active()===tab.id"
+    (click)="selected.set(tab.id)"
+  >
+    <ng-icon [name]="tab.icon" class="text-lg" />{{label+tab.id|transloco}}
+  </button>
+  }
+</nav>
+<ta-live-content [active]="active()" />
+}@else{
+<ta-live-access class="m-auto" />
+}
