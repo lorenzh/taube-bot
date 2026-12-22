@@ -65,6 +65,24 @@ describe('chat with the real Taube', () => {
     expect(failures).toContain('load_unsupported');
   });
 
+  it('isolates an older conversation when the real adapter requires a fallback', async () => {
+    test = setupRealChat(local);
+    send(test, 'Original');
+    await eventually(() => answers(test).length === 1);
+    const chatSessionId = answers(test)[0]?.chatSessionId;
+    expect(chatSessionId).toBeDefined();
+    test.chat.send(AGENT, { content: 'Unrelated', mode: 'new' });
+    await eventually(() => answers(test).length === 2);
+    expect(answers(test)[1]?.text).toBe('test-acp: Unrelated');
+    test.chat.send(AGENT, { content: 'Resume', mode: 'continue', chatSessionId });
+    await eventually(() => answers(test).length === 3);
+    const last = answers(test)[2];
+    expect(last?.chatSessionId).toBe(chatSessionId);
+    expect(last?.text).toContain('Original');
+    expect(last?.text).not.toContain('Unrelated');
+    expect(last?.text).toEndWith('Resume');
+  });
+
   it('§11: "Stopp" ends a running turn as "abgebrochen" and Taube interrupts the run', async () => {
     local.route('stuck');
     test = setupRealChat(local);

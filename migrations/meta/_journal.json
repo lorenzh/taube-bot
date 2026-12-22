@@ -113,6 +113,20 @@
       "when": 1797880294132,
       "tag": "0015_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797937561274,
+      "tag": "0016_exotic_revanche",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797937572692,
+      "tag": "0017_spooky_tinkerer",
+      "breakpoints": true
     }
   ]
 }

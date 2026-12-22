@@ -25,6 +25,14 @@ async function render(code: string) {
 describe('errorMessage', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideI18n()] }));
 
+  it('loads the English session error for an English device', async () => {
+    const service = TestBed.inject(TranslocoService);
+    service.setActiveLang('en');
+    await firstValueFrom(service.load('en'));
+    const { text } = await render('chat.session-unavailable');
+    expect(text()).toBe('This session cannot be resumed.');
+  });
+
   it('§10.4: translates an error code the server sends', async () => {
     const { text } = await render('shared.invalid-input');
 

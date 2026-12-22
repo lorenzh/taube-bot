@@ -18,11 +18,12 @@ export interface NewChatSession {
 }
 
 /** Chat sessions and the chain of Taube runs in each (spec §9.4). */
-export interface ChatSessionRepository {
+import { historyQueries, type HistoryQueries } from './history-queries';
+export interface ChatSessionRepository extends HistoryQueries {
   routineRoot(id: number): RequestId | null;
   chainOf(agentId: AgentId, id: TaubeSessionId): number | undefined;
   insertSession(session: NewChatSession): ChatSessionRow;
-  /** The agent's newest session, closed or not. */
+  /** The active conversation or, if none is open, the newest closed one. */
   latestSession(agentId: AgentId): ChatSessionRow | undefined;
   /** Closes the agent's open sessions; the next turn starts a new one. */
   closeSessions(agentId: AgentId, closedAt: string): void;
@@ -50,7 +51,7 @@ function sessionQueries(db: Database): SessionQueries {
         .select()
         .from(chatSessions)
         .where(and(eq(chatSessions.agentId, agentId), isNull(chatSessions.routineRequestId)))
-        .orderBy(desc(chatSessions.id))
+        .orderBy(desc(isNull(chatSessions.closedAt)), desc(chatSessions.id))
         .get(),
     closeSessions(agentId, closedAt) {
       db.update(chatSessions)
@@ -61,7 +62,9 @@ function sessionQueries(db: Database): SessionQueries {
   };
 }
 
-function runQueries(db: Database): Omit<ChatSessionRepository, keyof SessionQueries> {
+function runQueries(
+  db: Database,
+): Omit<ChatSessionRepository, keyof SessionQueries | keyof HistoryQueries> {
   const byTaubeRequest = (taubeRequestId: RequestId) => eq(chatRuns.taubeRequestId, taubeRequestId);
   return {
     routineRoot: (id) =>
@@ -99,5 +102,5 @@ function runQueries(db: Database): Omit<ChatSessionRepository, keyof SessionQuer
 }
 
 export function createChatSessionRepository(db: Database): ChatSessionRepository {
-  return { ...sessionQueries(db), ...runQueries(db) };
+  return { ...historyQueries(db), ...sessionQueries(db), ...runQueries(db) };
 }

@@ -1,0 +1,72 @@
+@switch(mode()){ @case('options'){
+<div class="flex justify-end gap-2">
+  <button type="button" class="h-11" hlmBtn variant="ghost" (click)="rename()">
+    {{'chat.sessions.rename'|transloco}}
+  </button>
+  <button
+    type="button"
+    class="h-11 text-destructive"
+    hlmBtn
+    variant="ghost"
+    (click)="mode.set('delete')"
+  >
+    {{'chat.sessions.remove'|transloco}}
+  </button>
+</div>
+} @case('rename'){
+<form (submit)="submit($event)">
+  <label class="block space-y-1">
+    <span>{{'chat.sessions.name'|transloco}}</span>
+    <input
+      hlmInput
+      class="h-11 text-base"
+      #name
+      [value]="draft()"
+      (input)="draft.set(name.value)"
+      [disabled]="busy()"
+    />
+  </label>
+  @if(title().length>max){
+  <p role="alert" class="text-destructive">{{'chat.sessions.tooLong'|transloco:{limit:max} }}</p>
+  }
+  <div class="mt-2 flex flex-wrap justify-end gap-2">
+    <button
+      type="button"
+      hlmBtn
+      variant="ghost"
+      class="h-11"
+      [disabled]="busy()"
+      (click)="cancelled.emit()"
+    >
+      {{'chat.settings.cancel'|transloco}}
+    </button>
+    <button type="submit" hlmBtn class="h-11" [disabled]="invalid()">
+      {{'chat.settings.save'|transloco}}
+    </button>
+  </div>
+</form>
+} @case('delete'){
+<p class="p-1">{{'chat.sessions.warning'|transloco}}</p>
+<div class="mt-2 flex flex-wrap justify-end gap-2">
+  <button
+    type="button"
+    hlmBtn
+    variant="ghost"
+    class="h-11"
+    [disabled]="busy()"
+    (click)="cancelled.emit()"
+  >
+    {{'chat.settings.cancel'|transloco}}
+  </button>
+  <button
+    type="button"
+    hlmBtn
+    variant="destructive"
+    class="h-11"
+    [disabled]="busy()"
+    (click)="edited.emit(null)"
+  >
+    {{'chat.sessions.confirm'|transloco}}
+  </button>
+</div>
+} }

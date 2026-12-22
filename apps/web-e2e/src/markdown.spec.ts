@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { answerEvent, mockChatSocket } from './support/chat-socket';
-import { createAgent, seedChat } from './support/chat-data';
+import { createAgent, seedChat, selectLatest } from './support/chat-data';
 import { expect, test } from './support/signed-in';
 
 // What an agent could print after it read a hostile web page or file (spec §10.4). Every line is
@@ -38,9 +38,25 @@ async function openChat(page: Page, withSocket = false) {
   const agent = await createAgent(page, 'Markdown');
   // The page opens its socket on load, so the fake has to be in place before the chat opens.
   const socket = withSocket ? await mockChatSocket(page) : undefined;
+  if (withSocket) {
+    await page.route('**/api/chat/' + agent.id, async (route) => {
+      const response = await route.fetch();
+      const state = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({
+        response,
+        json: {
+          ...state,
+          chatSessionId: 1,
+          runningSessionId: 1,
+          runningRequestId: agent.id + '-markdown',
+        },
+      });
+    });
+  }
   await page.goto(`/agents/${agent.id}`);
   await expect(page.getByTestId('chat-title')).toHaveText(agent.name);
   await socket?.connected();
+  if (withSocket) await expect(page.getByTestId('stop')).toBeVisible();
   return { agent, socket };
 }
 
@@ -60,74 +76,78 @@ function watchForTrouble(page: Page) {
 const executed = (page: Page) =>
   page.evaluate(() => (window as unknown as { __xss?: string }).__xss ?? null);
 
-test('§10.4: an answer is shown as Markdown', async ({ page }) => {
-  const { agent, socket } = await openChat(page, true);
+test.describe('live answers', () => {
+  // These two cases intercept the active session before the socket delivers its answer.
+  test.use({ serviceWorkers: 'block' });
+  test('§10.4: an answer is shown as Markdown', async ({ page }) => {
+    const { agent, socket } = await openChat(page, true);
 
-  socket?.emit(
-    'chat.message',
-    answerEvent(
-      agent.id,
-      '## Plan\n\n- eins\n- **zwei**\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n`code`\n\n~~~ts\nconst x = "<img src=x>";\n~~~',
-    ),
-  );
+    socket?.emit(
+      'chat.message',
+      answerEvent(
+        agent.id,
+        '## Plan\n\n- eins\n- **zwei**\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n`code`\n\n~~~ts\nconst x = "<img src=x>";\n~~~',
+      ),
+    );
 
-  const answer = page.getByTestId('message-text');
-  await expect(answer.locator('h2')).toHaveText('Plan');
-  await expect(answer.locator('li')).toHaveText(['eins', 'zwei']);
-  await expect(answer.locator('li strong')).toHaveText('zwei');
-  await expect(answer.locator('td')).toHaveText(['1', '2']);
-  await expect(answer.locator('p code')).toHaveText('code');
-  await expect(answer.locator('pre code .hljs-keyword')).toHaveText('const');
-  await expect(answer.locator('pre code')).toHaveText('const x = "<img src=x>";');
-  await expect(answer.locator('img')).toHaveCount(0);
-});
+    const answer = page.getByTestId('message-text');
+    await expect(answer.locator('h2')).toHaveText('Plan');
+    await expect(answer.locator('li')).toHaveText(['eins', 'zwei']);
+    await expect(answer.locator('li strong')).toHaveText('zwei');
+    await expect(answer.locator('td')).toHaveText(['1', '2']);
+    await expect(answer.locator('p code')).toHaveText('code');
+    await expect(answer.locator('pre code .hljs-keyword')).toHaveText('const');
+    await expect(answer.locator('pre code')).toHaveText('const x = "<img src=x>";');
+    await expect(answer.locator('img')).toHaveCount(0);
+  });
 
-test('§10.4: a hostile answer shows as inert text and nothing runs', async ({ page }) => {
-  const trouble = watchForTrouble(page);
-  const { agent, socket } = await openChat(page, true);
+  test('§10.4: a hostile answer shows as inert text and nothing runs', async ({ page }) => {
+    const trouble = watchForTrouble(page);
+    const { agent, socket } = await openChat(page, true);
 
-  socket?.emit('chat.message', answerEvent(agent.id, HOSTILE_ANSWER));
+    socket?.emit('chat.message', answerEvent(agent.id, HOSTILE_ANSWER));
 
-  const answer = page.getByTestId('message-text');
-  await expect(answer.locator('h1 strong')).toHaveText('fett');
-  // The raw HTML of the agent shows as the text it wrote.
-  await expect(answer).toContainText('<script>window.__xss = "script"</script>');
-  await expect(answer).toContainText('<iframe src="javascript:');
+    const answer = page.getByTestId('message-text');
+    await expect(answer.locator('h1 strong')).toHaveText('fett');
+    // The raw HTML of the agent shows as the text it wrote.
+    await expect(answer).toContainText('<script>window.__xss = "script"</script>');
+    await expect(answer).toContainText('<iframe src="javascript:');
 
-  const body = answer.getByTestId('markdown-body');
-  await expect(
-    body.locator('script, img, svg, iframe, form, input, style, link, object, embed'),
-  ).toHaveCount(0);
-  const handlers = await body.evaluate((root) =>
-    Array.from(root.querySelectorAll('*')).flatMap((element) =>
-      element.getAttributeNames().filter((name) => name.startsWith('on') || name === 'style'),
-    ),
-  );
-  expect(handlers).toEqual([]);
+    const body = answer.getByTestId('markdown-body');
+    await expect(
+      body.locator('script, img, svg, iframe, form, input, style, link, object, embed'),
+    ).toHaveCount(0);
+    const handlers = await body.evaluate((root) =>
+      Array.from(root.querySelectorAll('*')).flatMap((element) =>
+        element.getAttributeNames().filter((name) => name.startsWith('on') || name === 'style'),
+      ),
+    );
+    expect(handlers).toEqual([]);
 
-  // Only http, https and mailto links survive, each in a new tab without a handle on the page.
-  const links = await body.locator('a').evaluateAll((anchors) =>
-    anchors.map((anchor) => ({
-      text: anchor.textContent,
-      href: anchor.getAttribute('href'),
-      target: anchor.getAttribute('target'),
-      rel: anchor.getAttribute('rel'),
-    })),
-  );
-  const behaviour = { target: '_blank', rel: 'noopener noreferrer' };
-  expect(links).toEqual([
-    { text: 'Mail', href: 'mailto:me@example.org', ...behaviour },
-    { text: 'Sicher', href: 'https://example.org/seite', ...behaviour },
-    // A remote image is no image: it is a link the user may follow.
-    { text: 'Bild', href: 'https://tracker.example/image.png', ...behaviour },
-  ]);
-  await expect(body.getByText('Klick')).toBeVisible();
-  await body.getByText('Klick').click();
-  await body.getByText('Daten').click();
+    // Only http, https and mailto links survive, each in a new tab without a handle on the page.
+    const links = await body.locator('a').evaluateAll((anchors) =>
+      anchors.map((anchor) => ({
+        text: anchor.textContent,
+        href: anchor.getAttribute('href'),
+        target: anchor.getAttribute('target'),
+        rel: anchor.getAttribute('rel'),
+      })),
+    );
+    const behaviour = { target: '_blank', rel: 'noopener noreferrer' };
+    expect(links).toEqual([
+      { text: 'Mail', href: 'mailto:me@example.org', ...behaviour },
+      { text: 'Sicher', href: 'https://example.org/seite', ...behaviour },
+      // A remote image is no image: it is a link the user may follow.
+      { text: 'Bild', href: 'https://tracker.example/image.png', ...behaviour },
+    ]);
+    await expect(body.getByText('Klick')).toBeVisible();
+    await body.getByText('Klick').click();
+    await body.getByText('Daten').click();
 
-  expect(await executed(page)).toBeNull();
-  expect(trouble.dialogs).toEqual([]);
-  expect(trouble.requests).toEqual([]);
+    expect(await executed(page)).toBeNull();
+    expect(trouble.dialogs).toEqual([]);
+    expect(trouble.requests).toEqual([]);
+  });
 });
 
 test('§10.4: a hostile answer from the history is just as inert', async ({ page }) => {
@@ -146,6 +166,7 @@ test('§10.4: a hostile answer from the history is just as inert', async ({ page
   ]);
 
   await page.goto(`/agents/${agent.id}`);
+  await selectLatest(page);
   await expect(page.getByTestId('message-text').last().locator('h1 strong')).toHaveText('fett');
 
   expect(await executed(page)).toBeNull();
@@ -173,6 +194,7 @@ test('§10.4: a long answer is rendered completely, piece by piece', async ({ pa
   ]);
 
   await page.goto(`/agents/${agent.id}`);
+  await selectLatest(page);
 
   const body = page.getByTestId('message-text').last().getByTestId('markdown-body');
   await expect(body.locator('p')).toHaveCount(paragraphs.length);

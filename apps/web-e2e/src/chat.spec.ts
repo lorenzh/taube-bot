@@ -3,6 +3,7 @@ import {
   conversation,
   createAgent,
   seedChat,
+  selectLatest,
   type CreatedAgent,
   type SeedMessage,
 } from './support/chat-data';
@@ -102,6 +103,7 @@ test('§11.1: the history loads in pages of 50 and "Ältere Nachrichten laden" a
     },
   ]);
   await openChat(page, agent);
+  await selectLatest(page);
 
   await expect(page.getByTestId('message')).toHaveCount(PAGE_SIZE);
   await expect(page.getByTestId('message-text').last()).toHaveText(`Message ${HISTORY_SIZE}`);
@@ -114,38 +116,15 @@ test('§11.1: the history loads in pages of 50 and "Ältere Nachrichten laden" a
   await expect(page.getByTestId('load-older')).toHaveCount(0);
 });
 
-test('§11.1: a divider marks where a new session starts', async ({ page }) => {
-  const agent = await newAgent(page, 'Sessions');
-  const later = new Date(STARTED.getTime() + 3_600_000);
-  seedChat(agent.id, [
-    {
-      startedAt: STARTED.toISOString(),
-      closed: true,
-      messages: conversation(2, STARTED, 'Old'),
-    },
-    { startedAt: later.toISOString(), closed: false, messages: conversation(2, later, 'Fresh') },
-  ]);
-  await openChat(page, agent);
-
-  await expect(page.getByTestId('message')).toHaveCount(4);
-  await expect(page.getByTestId('session-divider')).toHaveCount(1);
-});
-
-test('§11.1: after a pause the choice is "Fortsetzen" first and "Neu beginnen" sends a new session', async ({
-  page,
-}) => {
+test('a pause opens a blank conversation and sending starts a fresh session', async ({ page }) => {
   const agent = await newAgent(page, 'Paused');
   seedChat(agent.id, [
     { startedAt: STARTED.toISOString(), closed: false, messages: conversation(2, STARTED) },
   ]);
   await openChat(page, agent);
 
-  await expect(page.getByTestId('pause-choice')).toBeVisible();
-  await expect(page.getByTestId('mode-continue')).toBeChecked();
-  // The whole option is the touch target, not the small radio button.
-  await expectTouchTarget(page.locator('label').filter({ has: page.getByTestId('mode-new') }));
-  await page.getByTestId('mode-new').check();
-
+  await expect(page.getByTestId('empty-chat')).toBeVisible();
+  await expect(page.getByText('Wie soll es weitergehen?')).toHaveCount(0);
   const request = page.waitForRequest(
     (candidate) =>
       candidate.method() === 'POST' && candidate.url().endsWith(`/api/chat/${agent.id}/messages`),
@@ -178,6 +157,7 @@ test('§11.1: a failed answer shows its error and "Erneut versuchen" sends the p
     },
   ]);
   await openChat(page, agent);
+  await selectLatest(page);
 
   await expect(page.getByTestId('turn-error')).toContainText(
     'Diese Antwort brach wegen eines Fehlers auf dem Server ab.',
@@ -227,7 +207,12 @@ test.describe('intercepted requests', () => {
       const state = (await response.json()) as Record<string, unknown>;
       await route.fulfill({
         response,
-        json: { ...state, runningRequestId: turn.running ? requestId : null },
+        json: {
+          ...state,
+          chatSessionId: 1,
+          runningSessionId: turn.running ? 1 : null,
+          runningRequestId: turn.running ? requestId : null,
+        },
       });
     });
     const stops: string[] = [];
@@ -297,6 +282,7 @@ test('§7: replying to a routine quotes its stored result in the chat', async ({
     },
   ]);
   await openChat(page, agent);
+  await selectLatest(page);
   await page.getByRole('button', { name: 'Antworten', exact: true }).click();
   await expect(page.getByRole('blockquote')).toHaveText('Daily report');
   await page.getByTestId('message-input').fill('Details');

@@ -1,0 +1,61 @@
+<hlm-sheet side="right">
+  <hlm-sheet-content
+    *hlmSheetPortal="let ctx"
+    [showCloseButton]="false"
+    class="data-[side=right]:w-[min(90vw,24rem)] gap-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+  >
+    <hlm-sheet-header class="flex-row items-center gap-1 border-b py-1.5 pe-2">
+      <h2 hlmSheetTitle class="flex-1">{{'chat.sessions.title'|transloco}}</h2>
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        class="size-11"
+        [attr.aria-label]="'chat.page.newSession'|transloco"
+        [disabled]="blocked()"
+        (click)="select()"
+      >
+        <ng-icon name="lucidePlus" aria-hidden="true" class="text-xl" />
+      </button>
+      <button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        class="size-11"
+        hlmSheetClose
+        [attr.aria-label]="'selectRow.close'|transloco"
+      >
+        <ng-icon name="lucideX" aria-hidden="true" class="text-xl" />
+      </button>
+    </hlm-sheet-header>
+    @if(store.actionFailure();as code){
+    <p role="alert" class="text-destructive px-4 pt-3">{{code|errorMessage}}</p>
+    }
+    <div class="flex-1 overflow-y-auto overscroll-contain p-2">
+      @for(group of groups();track group.date){
+      <ta-session-group
+        [group]="group"
+        [selected]="store.selectedSessionId()"
+        [blocked]="blocked()"
+        [(options)]="options"
+        (picked)="select($event)"
+        (edit)="edit($event.row,$event.title)"
+      />} @if(empty()){
+      <p class="text-muted-foreground p-4 text-center">{{'chat.sessions.empty'|transloco}}</p>
+      } @if(store.sessionsLoading()){
+      <p role="status" class="text-muted-foreground p-4 text-center">
+        {{'chat.settings.loading'|transloco}}
+      </p>
+      } @if(store.nextOffset()!==null){<button
+        type="button"
+        hlmBtn
+        variant="ghost"
+        class="h-11 w-full"
+        [disabled]="blocked()"
+        (click)="store.loadMoreSessions()"
+      >
+        {{'chat.sessions.more'|transloco}}</button
+      >}
+    </div>
+  </hlm-sheet-content>
+</hlm-sheet>

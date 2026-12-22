@@ -8,6 +8,7 @@ import {
   lucideSlidersHorizontal,
   lucideNetwork,
   lucideSquarePen,
+  lucideHistory,
 } from '@ng-icons/lucide';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -31,6 +32,7 @@ import { ContainerStatus } from './container-status';
       lucideSlidersHorizontal,
       lucideNetwork,
       lucideSquarePen,
+      lucideHistory,
     }),
   ],
   imports: [
@@ -55,6 +57,8 @@ export class ChatHeader {
   /** `null` while the state is not loaded. */
   readonly container = input<ChatContainer | null>(null);
   readonly newSession = output();
+  readonly history = output();
+  protected readonly popup = 'dialog';
 
   protected readonly initial = computed(() => [...this.name()][0]?.toUpperCase() ?? '?');
 }

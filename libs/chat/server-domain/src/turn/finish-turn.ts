@@ -26,6 +26,7 @@ export function closeEntry(deps: ChatDependencies, turn: ActiveTurn, outcome?: T
   const closed = done
     ? deps.queue.markDone(turn.entry.requestId)
     : deps.queue.markFailed(turn.entry.requestId);
+  if (closed.ok) deps.newSessionRequests.remove(turn.entry.requestId);
   if (!closed.ok) {
     deps.logger.warn('closing a queue entry failed', { agentId: turn.agentId, code: closed.code });
   }
@@ -50,9 +51,14 @@ export function finishTurn(deps: ChatDependencies, turn: ActiveTurn, outcome: Tu
     state: 'ended',
   });
   if (turn.abortReason === undefined && !turn.deleted) {
-    if (fields.errorCode === CHAT_ERROR.loginExpired) deps.onAnswer?.(agentId, 'loginExpired');
+    if (fields.errorCode === CHAT_ERROR.loginExpired)
+      deps.onAnswer?.(agentId, 'loginExpired', entry.requestId);
     else if (fields.status === 'complete')
-      deps.onAnswer?.(agentId, fields.kind === 'routine' ? 'routineFinished' : 'finished');
+      deps.onAnswer?.(
+        agentId,
+        fields.kind === 'routine' ? 'routineFinished' : 'finished',
+        entry.requestId,
+      );
     deps.runtime.dispatch(agentId, { type: 'turnEnded', nextEntry: nextEntryOf(deps, agentId) });
   }
 }

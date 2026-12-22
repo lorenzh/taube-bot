@@ -1,12 +1,13 @@
 import type { AgentId, RequestId } from '@taube-bot/shared/contracts';
-import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /**
- * Queue entries sent with "Neu beginnen" (spec §9.4). Only the entry's own turn starts the new
- * session; messages that waited before it still continue the old one.
+ * Queued session selections. A null value starts fresh while a session id pins the
+ * conversation until the turn finishes.
  */
 export const chatNewSessionRequests = sqliteTable('chat_new_session_requests', {
   requestId: text('request_id').$type<RequestId>().primaryKey(),
   agentId: text('agent_id').$type<AgentId>().notNull(),
+  chatSessionId: integer('chat_session_id'),
   createdAt: text('created_at').notNull(),
 });

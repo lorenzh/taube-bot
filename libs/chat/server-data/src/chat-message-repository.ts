@@ -7,6 +7,7 @@ import { chatMessages, type ChatMessageRow, type NewChatMessageRow } from './cha
 export interface PageRequest {
   readonly agentId: AgentId;
   /** Only messages with a smaller ID; the newest page without it. */
+  readonly chatSessionId?: number | undefined;
   readonly before?: number | undefined;
   readonly limit: number;
 }
@@ -39,13 +40,14 @@ export function createChatMessageRepository(db: Database): ChatMessageRepository
         .from(chatMessages)
         .where(and(eq(chatMessages.requestId, requestId), eq(chatMessages.role, role)))
         .get(),
-    newestFirst: ({ agentId, before, limit }) =>
+    newestFirst: ({ agentId, before, limit, chatSessionId }) =>
       db
         .select()
         .from(chatMessages)
         .where(
           and(
             eq(chatMessages.agentId, agentId),
+            chatSessionId === undefined ? undefined : eq(chatMessages.chatSessionId, chatSessionId),
             before === undefined ? undefined : lt(chatMessages.id, before),
           ),
         )

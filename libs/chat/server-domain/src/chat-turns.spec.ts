@@ -110,7 +110,7 @@ describe('chat turns', () => {
     ]);
   });
 
-  it('§9.4: "Neu beginnen" sends exactly the handover block before the message', async () => {
+  it('§9.4: "Neu beginnen" starts without a handover', async () => {
     test = setupChat();
     await exchange(test, 'First', 'One.');
 
@@ -119,11 +119,11 @@ describe('chat turns', () => {
 
     expect(dispatches(test)[1]).toMatchObject({
       op: 'dispatchNew',
-      prompt: `${HANDOVER.title}\n\nUser: First\n\nAgent: One.\n\nFresh start`,
+      prompt: 'Fresh start',
     });
   });
 
-  it('§9.4, §9.1: a backend change forces a new session with handover', async () => {
+  it('§9.4, §9.1: a backend change forces a fresh session', async () => {
     test = setupChat();
     await exchange(test, 'First', 'One.');
     const agent = test.agents.get(AGENT);
@@ -138,7 +138,7 @@ describe('chat turns', () => {
   });
 
   it.each([{ model: 'synthetic' }, { effort: 'high' }])(
-    '§9.1: saving %j starts the next turn with handover exactly once',
+    '§9.1: saving %j starts a fresh session exactly once',
     async (change) => {
       test = setupChat();
       const { clock, db, dataDir, chat } = test;
@@ -161,7 +161,7 @@ describe('chat turns', () => {
 
       expect(dispatches(test)[1]).toMatchObject({
         op: 'dispatchNew',
-        prompt: `${HANDOVER.title}\n\nUser: First\n\nAgent: One.\n\nSecond`,
+        prompt: 'Second',
       });
       expect(dispatches(test)[2]).toMatchObject({ op: 'dispatchFollowUp', sessionId: 'run-2' });
     },
@@ -222,16 +222,24 @@ it('§7: a routine and its feedback use an isolated chain, leaving the chat inta
   test.queue.enqueue({ agentId: AGENT, kind: 'routine', content: 'Daily briefing' });
   test.runtime.runtime.dispatch(AGENT, { type: 'entryQueued', kind: 'routine' });
   await until(() => test.fake.run('run-2')?.watchers.length === 1);
+  expect(test.chat.state(AGENT)).toMatchObject({
+    value: { chatSessionId: 1, runningSessionId: 2 },
+  });
   expect(dispatches(test)[1]).toMatchObject({ op: 'dispatchNew', prompt: 'Daily briefing' });
   test.fake.say('run-2', 'News');
   test.fake.finish('run-2');
   await until(() => answers(test).length === 2);
   const chain = answers(test)[1]?.chatSessionId;
+  expect(test.chat.sessions(AGENT, 0).sessions[0]).toMatchObject({
+    title: 'Daily briefing',
+    canResume: false,
+  });
   test.queue.enqueueFeedback({
     agentId: AGENT,
     feedbackSession: 'routine:' + chain,
     content: 'Child',
   });
+  expect(test.chat.state(AGENT)).toMatchObject({ value: { waiting: [{ chatSessionId: chain }] } });
   test.clock.advance(30_000);
   test.runtime.runtime.dispatch(AGENT, { type: 'entryQueued', kind: 'subagent' });
   await until(() => test.fake.run('run-3')?.watchers.length === 1);
@@ -241,6 +249,7 @@ it('§7: a routine and its feedback use an isolated chain, leaving the chat inta
   expect(answers(test)[2]).toMatchObject({ kind: 'routine', chatSessionId: chain });
   expect(events).toEqual(['finished', 'routineFinished', 'routineFinished']);
   const replyTo = answers(test)[2]?.requestId;
+  expect(test.chat.page(AGENT, { requestId: replyTo, limit: 10 }).canResume).toBeFalse();
   if (!replyTo) throw new Error('Missing answer');
   const sent = test.chat.send(AGENT, { content: 'Continue', mode: 'continue', replyTo });
   expect(sent).toMatchObject({ ok: true, value: { content: '> More news\n\nContinue' } });

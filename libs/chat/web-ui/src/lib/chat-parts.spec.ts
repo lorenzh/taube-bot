@@ -1,10 +1,9 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { SendMode, WaitingEntry } from '@taube-bot/chat/contracts';
+import type { WaitingEntry } from '@taube-bot/chat/contracts';
 import { provideI18n } from '@taube-bot/shared/i18n';
 import { byTestId } from '../testing';
 import { ChatAlert } from './chat-alert';
-import { PauseChoice } from './pause-choice';
 import { WaitingList } from './waiting-list';
 
 const entry = (id: string): WaitingEntry =>
@@ -16,18 +15,15 @@ const entry = (id: string): WaitingEntry =>
   }) as WaitingEntry;
 
 @Component({
-  imports: [WaitingList, PauseChoice, ChatAlert],
+  imports: [WaitingList, ChatAlert],
   template: `
     <ta-waiting-list [entries]="entries" [total]="total" (discard)="discarded.push($event)" />
-    <ta-pause-choice [(mode)]="mode" [since]="since" />
     <ta-chat-alert [code]="code" (dismissed)="dismissals = dismissals + 1" />
   `,
 })
 class Host {
-  since = 'vor 14 Std.';
   entries: WaitingEntry[] = [entry('a'), entry('b')];
   total = 2;
-  mode: SendMode = 'continue';
   code = 'chat.agent-deleting';
   readonly discarded: string[] = [];
   dismissals = 0;
@@ -61,20 +57,6 @@ describe('WaitingList', () => {
     const { root } = await render({ entries: [], total: 0 });
 
     expect(byTestId(root, 'waiting-list')).toHaveLength(0);
-  });
-});
-
-describe('PauseChoice', () => {
-  it('§9.4: preselects "Fortsetzen" and lets the user pick "Neu beginnen"', async () => {
-    const { fixture, root, host } = await render();
-    const radio = (id: string) => byTestId(root, id)[0] as HTMLInputElement;
-    expect(radio('mode-continue').checked).toBe(true);
-
-    radio('mode-new').click();
-    await fixture.whenStable();
-
-    expect(host.mode).toBe('new');
-    expect(radio('mode-new').checked).toBe(true);
   });
 });
 

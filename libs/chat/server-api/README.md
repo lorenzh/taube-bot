@@ -10,6 +10,8 @@ Hono routes of the chat (spec §9.4), mounted at `/api/chat` behind the session 
 - `CHAT_API_PATH`, `SEND_BODY_MAX_BYTES`: the mount path and the body limit of a sent message.
 - `ApiErrorCode`, `ErrorBody`: error answers `{ code }` with the HTTP status of each code.
 
+`GET /:agentId/sessions?offset=0` returns up to 50 summaries. `PATCH /:agentId/sessions/:id` accepts a JSON title and `DELETE /:agentId/sessions/:id` removes the conversation. Both return 204. Message pages accept `chatSessionId` or `requestId` and return `canResume` when the selected session exists.
+
 ## Tests
 
 `bun nx test chat-server-api`: queuing a message, invalid input, the body limit and stop without a running turn.

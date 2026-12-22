@@ -31,3 +31,13 @@ export const subagents = sqliteTable(
   ],
 );
 export type RecordRow = typeof subagents.$inferSelect;
+
+// Taube may replay completed children in a later snapshot. Keep only the identity.
+export const deletedSubagents = sqliteTable(
+  'deleted_subagents',
+  {
+    agentId: text('agent_id').$type<AgentId>().notNull(),
+    id: text('taube_session_id').$type<TaubeSessionId>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.agentId, t.id] })],
+);

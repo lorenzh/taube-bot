@@ -15,6 +15,7 @@ function setup() {
   const clock = createManualClock(new Date('2026-03-01T06:00:00Z'));
   const calls: string[] = [];
   const alerts: string[] = [];
+  const links: (RequestId | undefined)[] = [];
   const service = openRoutines({
     db,
     clock,
@@ -22,7 +23,10 @@ function setup() {
     completed: () => undefined,
     enqueue: () => RequestId.parse(crypto.randomUUID()),
     wake: (id) => calls.push(id),
-    notify: (_, text) => alerts.push(text),
+    notify: (_, text, id) => {
+      alerts.push(text);
+      links.push(id);
+    },
   });
   function add(schedule = '0 8 * * *') {
     const input = RoutineInput.parse({
@@ -33,7 +37,7 @@ function setup() {
     });
     return service.command(agent, { action: 'add', input });
   }
-  return { db, clock, service, calls, alerts, add };
+  return { db, clock, service, calls, alerts, links, add };
 }
 it('§7: catches up one hour late, skips three hours late', () => {
   for (const late of [1, 3]) {
@@ -66,7 +70,7 @@ it('§7: simultaneous routines are spaced and overlapping runs skipped', () => {
   expect(calls).toHaveLength(2);
 });
 it('§7: stores the result and notifies once at the end of the main turn', () => {
-  const { service, clock, alerts, add, db } = setup();
+  const { service, clock, alerts, links, add, db } = setup();
   const id = add().routines[0]?.id ?? '';
   service.start();
   clock.advance(hour);
@@ -77,6 +81,7 @@ it('§7: stores the result and notifies once at the end of the main turn', () =>
   service.finish(request, true, 'Ready');
   service.finish(request, true, 'Ready');
   expect(alerts).toEqual(['Ready']);
+  expect(links).toEqual([request]);
   expect(service.command(agent, { action: 'history', id }).history[0]?.result).toBe('Ready');
 });
 it('§7: history is bounded even when a pending turn spans more than fifty slots', () => {

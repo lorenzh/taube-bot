@@ -5,7 +5,7 @@ import { attemptRun, type TurnOutcome } from './attempt-run';
 import { closeEntry, finishTurn, nextEntryOf } from './finish-turn';
 import { recordMessage, recordNotice, recordPrompt } from './messages';
 import { cancelGrace } from './stop-run';
-import { openNewSession, planSession } from './session-plan';
+import { recoverSession, planSession } from './session-plan';
 
 /**
  * Runs the turn in its session; when continuing fails (the adapter cannot load the session,
@@ -30,7 +30,7 @@ async function runInSession(
   const first = await attemptRun(deps, { turn, agent, plan, taubeRequestId: requestId });
   if ('outcome' in first) return first.outcome;
   if (turn.abortReason !== undefined) return { chatSessionId: plan.chatSessionId };
-  const fresh = openNewSession(deps, agent, turn.entry);
+  const fresh = recoverSession(deps, turn.entry, plan.chatSessionId);
   turn.chatSessionId = fresh.chatSessionId;
   recordNotice(deps, turn, CHAT_ERROR.continueFailed);
   const retry = await attemptRun(deps, {

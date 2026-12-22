@@ -130,3 +130,26 @@ describe('chat routes', () => {
     expect(await response.json()).toEqual({ code: CHAT_ERROR.agentDeleting });
   });
 });
+
+it('validates session ids, mode and title before calling the service', async () => {
+  const { routes } = routesWith();
+  for (const title of ['  ', 'x'.repeat(101)]) {
+    expect(
+      (
+        await routes.request('/research/sessions/1', {
+          ...post(JSON.stringify({ title })),
+          method: 'PATCH',
+        })
+      ).status,
+    ).toBe(400);
+  }
+  expect(
+    (
+      await routes.request(
+        '/research/messages',
+        post(JSON.stringify({ content: 'Hi', mode: 'new', chatSessionId: 1 })),
+      )
+    ).status,
+  ).toBe(400);
+  expect((await routes.request('/research/sessions/0', { method: 'DELETE' })).status).toBe(400);
+});

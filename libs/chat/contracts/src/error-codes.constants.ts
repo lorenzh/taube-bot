@@ -6,6 +6,9 @@ import type { ErrorCatalog, ErrorCode } from '@taube-bot/shared/contracts';
  */
 export const CHAT_ERROR = {
   agentNotFound: 'chat.agent-not-found',
+  sessionNotFound: 'chat.session-not-found',
+  sessionBusy: 'chat.session-busy',
+  sessionUnavailable: 'chat.session-unavailable',
   messageNotFound: 'chat.message-not-found',
   /** "Stopp" while no turn of the main agent runs. */
   noTurnRunning: 'chat.no-turn-running',

@@ -10,6 +10,8 @@ Observe Taube sessions owned by running agents. Keep scope, parentage, prompt an
 
 `openSubagents` supplies connect, disconnect, list, summary, header, has and stop. The audit uses `has(agent, id)` to check ownership of a reported session before linking to its card. The caller implements the activity, queue feedback and current chat chain ports.
 
+The session-scoped header and deleteSession operation keep sub-agent results tied to their originating conversation. Active children prevent deletion.
+
 ## Tests
 
 `bun nx test subagents-server-domain` checks attribution, timeout, failure, container loss and duplicate snapshots.

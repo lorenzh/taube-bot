@@ -1,16 +1,17 @@
 import { Injectable } from '@angular/core';
 import type { Translation, TranslocoLoader } from '@jsverse/transloco';
 import { Language } from '@taube-bot/shared/contracts';
-import { type Observable, of } from 'rxjs';
-import { TRANSLATIONS } from './translations';
+import { type Observable, of, from } from 'rxjs';
+import { de } from './translations/de';
 
 /**
- * Serves the root translations from the bundle instead of over HTTP: they are small, the first
- * render needs them at once, and they work offline. Domain scopes bring their own loaders.
+ * Keep the fallback language synchronous. The service worker also caches the English chunk.
  */
 @Injectable()
 export class BundledLoader implements TranslocoLoader {
   getTranslation(language: string): Observable<Translation> {
-    return of(TRANSLATIONS[Language.parse(language)]);
+    return Language.parse(language) === 'en'
+      ? from(import('./translations/en').then((m) => m.en))
+      : of(de);
   }
 }

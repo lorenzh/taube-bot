@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { provideSpartanHlm } from '@taube-bot/shared/helm/utils/overlay';
-import { err } from '@taube-bot/shared/contracts';
+import { err, ok } from '@taube-bot/shared/contracts';
 import { byTestId, chatState, fakeServer, message, pageProviders, STOPPED } from '../testing';
 import ChatPage from './chat.page';
 
@@ -37,13 +37,50 @@ const texts = (root: HTMLElement) =>
   byTestId(root, 'message-text').map((item) => item.textContent?.trim());
 
 describe('ChatPage', () => {
+  it('opens the history, marks the active conversation and waits for delete confirmation', async () => {
+    const { fixture, root, server } = await render((state) => {
+      state.answers['sessions'] = ok({
+        sessions: [
+          {
+            chatSessionId: 1,
+            title: 'Example',
+            messageCount: 2,
+            canResume: true,
+            updatedAt: message(1).createdAt,
+          },
+        ],
+        nextOffset: null,
+      });
+    });
+    byTestId(root, 'session-history')[0]?.click();
+    await fixture.whenStable();
+    const row = byTestId(document.body, 'session-row')[0];
+    expect(row?.textContent).toContain('Example');
+    expect(row?.getAttribute('aria-current')).toBe('true');
+    const click = async (label: string) => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+        (item) => item.textContent?.trim() === label || item.getAttribute('aria-label') === label,
+      );
+      expect(button).toBeDefined();
+      button?.click();
+      await fixture.whenStable();
+    };
+    await click('Session-Optionen');
+    await click('Löschen');
+    expect(server.calls).not.toContain('deleteSession writer 1');
+    await click('Session löschen');
+    expect(server.calls).toContain('deleteSession writer 1');
+    expect(byTestId(document.body, 'session-row')).toHaveLength(0);
+  });
   it('§6: highlights the turn opened from the audit', async () => {
     const { fixture, root } = await render((server) => {
       server.history = [message(1), message(2)];
     });
     fixture.componentRef.setInput('request', 'req-1');
-    await fixture.whenStable();
-    expect(root.querySelector('[data-audit-target]')?.textContent).toContain('Synthetic text 1');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(root.querySelector('[data-audit-target]')?.textContent).toContain('Synthetic text 1');
+    });
   });
   it('§11.1: opens the chat of the agent with its history', async () => {
     const { root } = await render((server) => {
@@ -144,13 +181,14 @@ describe('ChatPage', () => {
     expect(server.calls).toContain('stop writer');
   });
 
-  it('§9.4: sends with the choice made after a pause', async () => {
+  it('§9.4: starts fresh after a pause without a choice card', async () => {
     const { fixture, root, server, type } = await render((state) => {
       state.history = [message(1)];
       state.state = chatState({ paused: true });
     });
 
-    (byTestId(root, 'mode-new')[0] as HTMLInputElement).click();
+    expect(byTestId(root, 'pause-choice')).toHaveLength(0);
+    expect(texts(root)).toEqual([]);
     await type('Synthetic question');
     byTestId(root, 'send')[0]?.click();
     await fixture.whenStable();

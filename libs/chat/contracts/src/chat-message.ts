@@ -28,7 +28,7 @@ export type ChatMessageStatus = z.infer<typeof ChatMessageStatus>;
 export const SendMode = z.enum(SEND_MODES);
 export type SendMode = z.infer<typeof SendMode>;
 
-/** ID of a chat session: one entry of the agent's endless chat between two dividers. */
+/** ID of a conversation in the agent history. */
 export const ChatSessionId = z.int().positive();
 export type ChatSessionId = z.infer<typeof ChatSessionId>;
 
@@ -46,7 +46,7 @@ export const ChatTool = z.object({
 });
 export type ChatTool = z.infer<typeof ChatTool>;
 
-/** A message of the endless chat (spec §9.4). Times are UTC ISO strings. */
+/** A message in one conversation (spec §9.4). Times are UTC ISO strings. */
 export const ChatMessage = z.object({
   id: ChatMessageId,
   agentId: AgentId,
@@ -71,17 +71,28 @@ export const ChatMessage = z.object({
 });
 export type ChatMessage = z.infer<typeof ChatMessage>;
 
+/** `:requestId` of a chat route: a queue entry's UUID or another short token. */
+export const RequestIdParam = z
+  .string()
+  .regex(/^[A-Za-z0-9-]{1,100}$/)
+  .pipe(RequestId);
+
 /** Body of `POST /api/chat/:agentId/messages`. */
-export const SendMessageInput = z.strictObject({
-  replyTo: RequestId.optional(),
-  content: z.string().refine((text) => text.trim() !== '', 'must not be blank'),
-  /** After a pause "Fortsetzen" is preselected (spec §9.4). */
-  mode: SendMode.default('continue'),
-});
+export const SendMessageInput = z
+  .strictObject({
+    chatSessionId: ChatSessionId.optional(),
+    explicitResume: z.boolean().optional(),
+    replyTo: RequestId.optional(),
+    content: z.string().refine((text) => text.trim() !== '', 'must not be blank'),
+    mode: SendMode.default('continue'),
+  })
+  .refine((v) => v.chatSessionId === undefined || v.mode === 'continue');
 export type SendMessageInput = z.infer<typeof SendMessageInput>;
 
 /** Query of `GET /api/chat/:agentId/messages`: the page before the message `before`. */
 export const ChatPageQuery = z.strictObject({
+  requestId: RequestIdParam.optional(),
+  chatSessionId: z.coerce.number().pipe(ChatSessionId).optional(),
   before: z.coerce.number().pipe(ChatMessageId).optional(),
   limit: z.coerce.number().pipe(z.int().min(1).max(CHAT_PAGE_SIZE)).default(CHAT_PAGE_SIZE),
 });
@@ -89,6 +100,7 @@ export type ChatPageQuery = z.infer<typeof ChatPageQuery>;
 
 /** A page of the history, oldest first; `nextBefore` loads the page before it. */
 export const ChatPage = z.object({
+  canResume: z.boolean().optional(),
   messages: z.array(ChatMessage),
   nextBefore: ChatMessageId.nullable(),
 });
@@ -96,6 +108,7 @@ export type ChatPage = z.infer<typeof ChatPage>;
 
 /** A message that waits for the end of the running turn (spec §2.3, §11.1). */
 export const WaitingEntry = z.object({
+  chatSessionId: ChatSessionId.nullable().optional(),
   requestId: RequestId,
   kind: QueueKind,
   content: z.string(),
@@ -123,12 +136,14 @@ export type ChatContainer = z.infer<typeof ChatContainer>;
 /** What the chat shows above the input field (spec §9.4, §11.1). */
 export const ChatState = z.object({
   agentId: AgentId,
-  /** After a pause the app offers "Fortsetzen" and "Neu beginnen". */
+  /** After a pause only an explicit resume continues this session. */
   paused: z.boolean(),
   /** The session the next message continues; `null` when it starts a new one. */
   chatSessionId: ChatSessionId.nullable(),
   /** The queue entry whose turn runs. */
   runningRequestId: RequestId.nullable(),
+  /** Conversation receiving the active turn, including routine or delayed feedback. */
+  runningSessionId: ChatSessionId.nullable().optional(),
   /** The first `CHAT_STATE_WAITING_MAX` waiting messages, oldest first. */
   waiting: z.array(WaitingEntry),
   waitingTotal: z.int().min(0),
@@ -145,8 +160,23 @@ export type ChatState = z.infer<typeof ChatState>;
 /** `:agentId` of a chat route: the slug form of an agent ID (spec §9.1). */
 export const AgentIdParam = z.string().regex(AGENT_ID_PATTERN).pipe(AgentId);
 
-/** `:requestId` of a chat route: a queue entry's UUID or another short token. */
-export const RequestIdParam = z
-  .string()
-  .regex(/^[A-Za-z0-9-]{1,100}$/)
-  .pipe(RequestId);
+export const SESSION_TITLE_MAX = 100;
+export const ChatSessionSummary = z.object({
+  chatSessionId: ChatSessionId,
+  title: z.string(),
+  updatedAt: UtcTime,
+  messageCount: z.int().nonnegative(),
+  canResume: z.boolean(),
+});
+export type ChatSessionSummary = z.infer<typeof ChatSessionSummary>;
+export const ChatSessionPage = z.object({
+  sessions: z.array(ChatSessionSummary),
+  nextOffset: z.int().nonnegative().nullable(),
+});
+export type ChatSessionPage = z.infer<typeof ChatSessionPage>;
+export const ChatSessionQuery = z.strictObject({
+  offset: z.coerce.number().pipe(z.int().nonnegative()).default(0),
+});
+export const RenameChatSession = z.strictObject({
+  title: z.string().trim().min(1).max(SESSION_TITLE_MAX),
+});

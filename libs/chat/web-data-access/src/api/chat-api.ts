@@ -10,6 +10,9 @@ import {
   CHAT_PAGE_SIZE,
   ChatMessage,
   ChatPage,
+  ChatSessionPage,
+  type ChatSessionId,
+  type SendMessageInput,
   ChatState,
   WaitingEntry,
   type ChatMessageId,
@@ -38,6 +41,8 @@ export interface PageRequest {
   /** Loads the page before this message; without it, the newest page. */
   readonly before?: ChatMessageId | null;
   readonly limit?: number;
+  readonly chatSessionId?: ChatSessionId;
+  readonly requestId?: string;
 }
 
 /**
@@ -84,9 +89,15 @@ export class ChatApi {
     return this.read(this.http.get(`${CHAT_API}/${agentId}`), ChatState);
   }
 
-  page(agentId: AgentId, { before = null, limit = CHAT_PAGE_SIZE }: PageRequest = {}) {
-    const params = before === null ? { limit } : { limit, before };
-    return this.read(this.http.get(`${CHAT_API}/${agentId}/messages`, { params }), ChatPage);
+  page(agentId: AgentId, { before = null, limit = CHAT_PAGE_SIZE, ...filter }: PageRequest = {}) {
+    const params = before === null ? { limit, ...filter } : { limit, before, ...filter };
+    return this.read(
+      this.http.get(`${CHAT_API}/${agentId}/messages`, {
+        params,
+        timeout: AGENT_REQUEST_TIMEOUT_MS,
+      }),
+      ChatPage,
+    );
   }
 
   message(agentId: AgentId, id: ChatMessageId): Promise<ApiResult<ChatMessage>> {
@@ -97,12 +108,39 @@ export class ChatApi {
     agentId: AgentId,
     content: string,
     mode: SendMode,
-    replyTo?: RequestId,
+    options: Omit<SendMessageInput, 'mode' | 'content'> = {},
   ): Promise<ApiResult<WaitingEntry>> {
-    const body = { content, mode, replyTo };
+    const body = { content, mode, ...options };
     return this.read(this.http.post(`${CHAT_API}/${agentId}/messages`, body), WaitingEntry);
   }
 
+  sessions(agentId: AgentId, offset: number) {
+    return this.read(
+      this.http.get(`${CHAT_API}/${agentId}/sessions`, {
+        params: { offset },
+        timeout: AGENT_REQUEST_TIMEOUT_MS,
+      }),
+      ChatSessionPage,
+    );
+  }
+  renameSession(agentId: AgentId, id: ChatSessionId, title: string) {
+    return this.read(
+      this.http.patch(
+        `${CHAT_API}/${agentId}/sessions/${id}`,
+        { title },
+        { timeout: AGENT_REQUEST_TIMEOUT_MS },
+      ),
+      z.unknown(),
+    );
+  }
+  deleteSession(agentId: AgentId, id: ChatSessionId) {
+    return this.read(
+      this.http.delete(`${CHAT_API}/${agentId}/sessions/${id}`, {
+        timeout: AGENT_REQUEST_TIMEOUT_MS,
+      }),
+      z.unknown(),
+    );
+  }
   discard(agentId: AgentId, requestId: RequestId): Promise<ApiResult<unknown>> {
     const url = `${CHAT_API}/${agentId}/waiting/${encodeURIComponent(requestId)}`;
     return this.read(this.http.delete(url), z.unknown());

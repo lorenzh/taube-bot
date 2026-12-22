@@ -1,5 +1,7 @@
 import type { Agent } from '@taube-bot/agents/contracts';
 import type {
+  ChatSessionPage,
+  SendMessageInput,
   ChatMessage,
   ChatMessageId,
   ChatPage,
@@ -59,13 +61,19 @@ export class FakeChatApi {
 
   page(agentId: AgentId, request: PageRequest = {}): Promise<ApiResult<ChatPage>> {
     const { before = null, limit = 50 } = request;
+    const id = request.requestId
+      ? (this.history.find((m) => m.requestId === request.requestId)?.chatSessionId ?? -1)
+      : request.chatSessionId;
     return this.answer(`page ${agentId} ${before ?? 'newest'} ${limit}`, () => {
       const older = this.history.filter(
-        (message) => message.agentId === agentId && (before === null || message.id < before),
+        (message) =>
+          (id === undefined || message.chatSessionId === id) &&
+          message.agentId === agentId &&
+          (before === null || message.id < before),
       );
       const messages = older.slice(-limit);
       const nextBefore = older.length > limit ? (messages[0]?.id ?? null) : null;
-      return { messages, nextBefore };
+      return { messages, nextBefore, canResume: id === undefined || !this.readOnly.has(id) };
     });
   }
 
@@ -74,9 +82,49 @@ export class FakeChatApi {
     return this.answer(`message ${agentId} ${id}`, () => found, 'chat.not-found');
   }
 
-  send(agentId: AgentId, content: string, mode: SendMode): Promise<ApiResult<WaitingEntry>> {
+  lastRequest = '';
+  lastSessionId: number | undefined;
+  readonly readOnly = new Set<number>();
+  private readonly titles = new Map<number, string>();
+  sessions(agent: AgentId, offset: number): Promise<ApiResult<ChatSessionPage>> {
+    return this.answer('sessions', () => {
+      const rows = this.history.filter((m) => m.agentId === agent);
+      const ids = [...new Set(rows.map((m) => m.chatSessionId))].reverse();
+      const sessions = ids.slice(offset, offset + 50).map((chatSessionId) => ({
+        chatSessionId,
+        title: this.titles.get(chatSessionId) ?? 'Chat',
+        updatedAt: '2026-03-01T10:00:00.000Z',
+        messageCount: rows.filter((m) => m.chatSessionId === chatSessionId).length,
+        canResume: !this.readOnly.has(chatSessionId),
+      }));
+      return { sessions, nextOffset: ids.length > offset + 50 ? offset + 50 : null };
+    });
+  }
+  renameSession(agent: AgentId, id: number, title: string) {
+    return this.answer('renameSession ' + agent, () => {
+      this.titles.set(id, title);
+      return null;
+    });
+  }
+  deleteSession(agent: AgentId, id: number) {
+    return this.answer('deleteSession ' + agent, () => {
+      this.history = this.history.filter((m) => m.chatSessionId !== id || m.agentId !== agent);
+      return null;
+    });
+  }
+  send(
+    agentId: AgentId,
+    content: string,
+    mode: SendMode,
+    options: Partial<SendMessageInput>,
+  ): Promise<ApiResult<WaitingEntry>> {
+    this.lastSessionId = options.chatSessionId;
+    const fresh =
+      mode === 'new' || (options.explicitResume === false && this.states.get(agentId)?.paused);
+    this.lastRequest = 'req-sent-' + (this.calls.length + 1);
     return this.answer(`send ${agentId} ${mode} ${content}`, () => ({
       requestId: `req-sent-${this.calls.length}` as RequestId,
+      chatSessionId: fresh ? null : options.chatSessionId,
       kind: 'message' as const,
       content,
       createdAt: '2026-03-01T10:00:00.000Z',

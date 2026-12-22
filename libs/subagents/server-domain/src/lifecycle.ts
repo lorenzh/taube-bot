@@ -136,7 +136,7 @@ export class Lifecycle {
       const row = fromRecord(agent, r, { ...parents, current }, null);
       row.chatSessionId = chain(agent, row.parentId);
       const old = records.get(agent, row.id);
-      if (old?.endedAt != null) continue;
+      if (finished(records, row, old)) continue;
       preserve(row, old);
       await this.observe(row, old);
     }
@@ -168,4 +168,8 @@ async function readPrompt(row: RecordRow, taube: Context['taube']) {
     const prompt = turns.ok ? turns.value.turns[0]?.prompt : undefined;
     if (prompt !== undefined) Object.assign(row, describePrompt(prompt, row.requestId));
   }
+}
+
+function finished(records: Context['records'], row: RecordRow, old?: RecordRow) {
+  return old?.endedAt != null || records.deleted(row.agentId, row.id);
 }

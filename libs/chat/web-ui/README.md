@@ -9,7 +9,7 @@ and report through outputs, no stores, no requests. An agent answer is shown as 
 - The agent list: `AgentList` with `AgentRowView`, and `ContainerStatus` for the state pill.
 - The chat: `ChatHeader`, `ChatTimeline` (day labels, session dividers, answers, tool calls,
   the answer that streams in), `WaitingList`, `ChatNotices` (start steps, failed container,
-  choice after a pause), `ChatAlert`, `ChatComposer`.
+  new-session hint), `ChatAlert`, `ChatComposer`.
 
 ## Public API
 
@@ -18,12 +18,12 @@ It renders only text in spans and preserves all markup. After 1023 spans the rem
 
 `SourceEditor` (`ta-source-editor`) accepts `text`, `language`, an accessible `label` and optional `textareaId`, `disabled`, `invalid`, `placeholder` and `compact` inputs. It emits plain text through `edited`. The caller sets `invalid` on oversized drafts. A source layer follows the native textarea, which owns selection and undo. Screen readers only encounter the textarea.
 
-`ChatHeader` opens the settings route relative to the current agent chat.
+`ChatHeader` emits `history` for the session panel and opens the settings route relative to the current agent chat.
 
 `ChatTimeline` accepts the optional `cards` message template. `UserMessage` and `AgentAnswer` are also available individually for read-only conversations.
 
 `AgentList`, `AgentRowView`, `ContainerStatus`, `ChatHeader`, `ChatTimeline`, `WaitingList`,
-`ChatNotices`, `PauseChoice`, `StartProgress`, `ContainerError`, `ChatAlert`, `ChatComposer`,
+`ChatNotices`, `StartProgress`, `ContainerError`, `ChatAlert`, `ChatComposer`,
 `ComposerBlock`.
 
 ## Tests

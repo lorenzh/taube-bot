@@ -134,7 +134,7 @@ describe('chat aborts', () => {
     const restarted = { state: 'ready', startId: 2, subagents: [], vaultRuns: 0 } as const;
     test.runtime.statuses.set(AGENT, restarted);
 
-    test.chat.send(AGENT, { content: 'Again', mode: 'continue' });
+    test.chat.send(AGENT, { chatSessionId: 1, content: 'Again', mode: 'continue' });
     await until(() => opsOf(test, 'waitForSession').length === 2);
     test.clock.advance(30_000);
     await until(() => opsOf(test, 'dispatchNew').length === 2);

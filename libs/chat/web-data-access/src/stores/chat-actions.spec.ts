@@ -8,7 +8,8 @@ describe('ChatStore actions', () => {
     const { api, store } = setupChatStore();
     await store.open(AGENT_ID);
 
-    const sent = await store.send('Synthetic question', 'new');
+    await store.startNewSession();
+    const sent = await store.send('Synthetic question');
 
     expect(sent).toBe(true);
     expect(api.callsOf('send')).toEqual([`send ${AGENT_ID} new Synthetic question`]);
@@ -19,8 +20,8 @@ describe('ChatStore actions', () => {
     await store.open(AGENT_ID);
     const release = api.hold('send');
 
-    const first = store.send('Synthetic question', 'continue');
-    const second = await store.send('Synthetic question', 'continue');
+    const first = store.send('Synthetic question');
+    const second = await store.send('Synthetic question');
     release();
     await first;
 
@@ -33,7 +34,7 @@ describe('ChatStore actions', () => {
     await store.open(AGENT_ID);
     api.failures.set('send', CHAT_ERROR.agentDeleting);
 
-    const sent = await store.send('Synthetic question', 'continue');
+    const sent = await store.send('Synthetic question');
 
     expect(sent).toBe(false);
     expect(store.actionFailure()).toBe(CHAT_ERROR.agentDeleting);
@@ -77,7 +78,7 @@ describe('ChatStore actions', () => {
     const { api, store } = setupChatStore();
     await store.open(AGENT_ID);
 
-    await store.newSession();
+    await store.startNewSession();
     await store.retryContainer();
 
     expect(api.callsOf('newSession')).toHaveLength(1);

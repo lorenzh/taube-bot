@@ -3,11 +3,16 @@ import type { AgentId, RequestId } from '@taube-bot/shared/contracts';
 import { eq } from 'drizzle-orm';
 import { chatNewSessionRequests } from './new-session-requests.schema';
 
-/** The queue entries whose turn starts a new session ("Neu beginnen", spec §9.4). */
+/** A queued choice. Null creates a fresh session. An id resumes that session. */
 export interface NewSessionRequests {
-  add(requestId: RequestId, agentId: AgentId, createdAt: string): void;
-  /** Whether the entry asked for a new session; the mark is used up. */
-  take(requestId: RequestId): boolean;
+  add(
+    requestId: RequestId,
+    agentId: AgentId,
+    createdAt: string,
+    chatSessionId?: number | null,
+  ): void;
+  transaction<T>(fn: () => T): T;
+  target(requestId: RequestId): number | null | undefined;
   remove(requestId: RequestId): void;
   removeOfAgent(agentId: AgentId): void;
 }
@@ -15,11 +20,12 @@ export interface NewSessionRequests {
 export function createNewSessionRequests(db: Database): NewSessionRequests {
   const table = chatNewSessionRequests;
   return {
-    add(requestId, agentId, createdAt) {
-      db.insert(table).values({ requestId, agentId, createdAt }).onConflictDoNothing().run();
+    transaction: (fn) => db.transaction(fn),
+    target: (requestId) =>
+      db.select().from(table).where(eq(table.requestId, requestId)).get()?.chatSessionId,
+    add(requestId, agentId, createdAt, chatSessionId = null) {
+      db.insert(table).values({ requestId, agentId, createdAt, chatSessionId }).run();
     },
-    take: (requestId) =>
-      db.delete(table).where(eq(table.requestId, requestId)).returning().all().length > 0,
     remove(requestId) {
       db.delete(table).where(eq(table.requestId, requestId)).run();
     },

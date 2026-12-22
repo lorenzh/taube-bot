@@ -1,4 +1,4 @@
-import { createAgent, seedProposals } from './support/chat-data';
+import { createAgent, seedProposals, selectLatest } from './support/chat-data';
 import { expect, test } from './support/signed-in';
 
 test('§4.3: only the Taube chat shows proposals, acceptance applies the change, rejection leaves a system line', async ({
@@ -22,6 +22,7 @@ test('§4.3: only the Taube chat shows proposals, acceptance applies the change,
   await second.getByTestId('reject-proposal').click();
   await expect(second).toHaveCount(0);
   await page.reload();
+  await selectLatest(page);
   await expect(
     page
       .getByTestId('notice')

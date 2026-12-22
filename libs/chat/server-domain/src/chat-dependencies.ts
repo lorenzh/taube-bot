@@ -49,8 +49,13 @@ export interface ChatPorts {
   proposalReport?(agent: AgentId): { text: string; delivered(): void } | undefined;
 
   modeMissing?(backend: ChatAgent['backend']): boolean;
-  onAnswer?(agentId: AgentId, kind: 'finished' | 'routineFinished' | 'loginExpired'): void;
-  subagentHeader?(agent: AgentId, since: string): string | undefined;
+  onAnswer?(
+    agentId: AgentId,
+    kind: 'finished' | 'routineFinished' | 'loginExpired',
+    requestId?: RequestId,
+  ): void;
+  onSessionDelete?(agentId: AgentId, sessionId: number): boolean;
+  subagentHeader?(agent: AgentId, since: string, chatSessionId: number): string | undefined;
   findAgent(agentId: AgentId): ChatAgent | undefined;
   /** The idle time that applies to the agent in minutes; an older message is a pause (E4). */
   idleMinutesOf(agent: ChatAgent): number;

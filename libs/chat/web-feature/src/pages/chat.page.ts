@@ -1,4 +1,6 @@
-import { ActivatedRoute } from '@angular/router';
+import { SessionDrafts } from '../lib/session-drafts';
+import { SessionPanel } from '../lib/session-panel';
+import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ChildPanel } from '../lib/child-panel';
 
@@ -13,7 +15,7 @@ import {
   untracked,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AgentIdParam, CHAT_ERROR } from '@taube-bot/chat/contracts';
+import { AgentIdParam, CHAT_ERROR, type ChatSessionId } from '@taube-bot/chat/contracts';
 import { ChatStore } from '@taube-bot/chat/web-data-access';
 import { ChatHeader } from '@taube-bot/chat/web-ui';
 import { HlmButton } from '@taube-bot/shared/helm/button';
@@ -28,7 +30,15 @@ import { ChatThread } from '../lib/chat-thread';
  */
 @Component({
   selector: 'ta-chat-page',
-  imports: [ChildPanel, ChatHeader, ChatThread, ErrorMessagePipe, HlmButton, TranslocoPipe],
+  imports: [
+    SessionPanel,
+    ChildPanel,
+    ChatHeader,
+    ChatThread,
+    ErrorMessagePipe,
+    HlmButton,
+    TranslocoPipe,
+  ],
   providers: [provideChatTexts(), ChatStore],
   templateUrl: './chat.page.html',
   host: { class: 'flex min-h-dvh flex-col' },
@@ -39,9 +49,11 @@ export default class ChatPage {
   readonly id = input.required<string>();
   readonly request = input<string>();
 
+  private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly child = computed(() => this.params()?.get('subagent'));
   protected readonly showChildren = computed(() => this.child() || this.params()?.has('subagents'));
+  protected readonly drafts = new SessionDrafts();
   protected readonly draft = signal('');
   protected readonly store = inject(ChatStore);
   protected readonly name = computed(() => this.store.agent()?.name ?? this.id());
@@ -51,18 +63,34 @@ export default class ChatPage {
     this.store.listen();
     effect(() => {
       const id = this.id();
+      const request = this.request();
+      if (!request && untracked(this.store.agentId) === id) return;
+      this.drafts.clear();
       this.draft.set('');
       untracked(() => void this.open(id));
     });
   }
 
+  protected async fresh() {
+    const previous = this.store.selectedSessionId();
+    if (await this.store.startNewSession()) this.switched(previous);
+  }
+  protected switched(previous: ChatSessionId | null) {
+    this.draft.set(this.drafts.switchTo(previous, this.store.selectedSessionId(), this.draft()));
+    if (this.request())
+      void this.router.navigate([], {
+        queryParams: { request: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+  }
   protected reload(): Promise<void> {
     return this.open(this.id());
   }
 
   private async open(id: string): Promise<void> {
     const agentId = AgentIdParam.safeParse(id);
-    if (agentId.success) await this.store.open(agentId.data);
+    if (agentId.success) await this.store.open(agentId.data, this.request());
     else this.store.fail(CHAT_ERROR.agentNotFound);
   }
 }

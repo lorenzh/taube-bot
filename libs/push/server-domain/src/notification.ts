@@ -1,9 +1,16 @@
 import type { PushSubscription, PushTopics } from '@taube-bot/push/contracts';
-import { AGENT_ID_PATTERN, type AgentId } from '@taube-bot/shared/contracts';
+import { AGENT_ID_PATTERN, type RequestId, type AgentId } from '@taube-bot/shared/contracts';
 
 export type PushEvent =
-  | { kind: 'finished' | 'proposal' | 'vault'; agentId: AgentId; agentName: string }
-  | { kind: 'routine' | 'notify'; agentId: AgentId; agentName: string; text: string }
+  | { kind: 'finished'; agentId: AgentId; agentName: string; requestId?: RequestId }
+  | { kind: 'proposal' | 'vault'; agentId: AgentId; agentName: string }
+  | {
+      kind: 'routine' | 'notify';
+      requestId?: RequestId;
+      agentId: AgentId;
+      agentName: string;
+      text: string;
+    }
   | { kind: 'backupFailed' | 'launcherFailed' }
   | { kind: 'loginExpired'; agentId: AgentId; agentName: string; backend: string }
   | { kind: 'startFailed'; agentId?: AgentId; agentName: string; cause: string };
@@ -50,7 +57,15 @@ function text(event: PushEvent, en: boolean): string {
 function destination(event: PushEvent) {
   if (!('agentName' in event)) return '/settings?area=server';
   if (!event.agentId) return '/logins';
-  return AGENT_ID_PATTERN.test(event.agentId) ? '/agents/' + event.agentId : '/';
+  if (!AGENT_ID_PATTERN.test(event.agentId)) return '/';
+  const path = '/agents/' + event.agentId;
+  if (
+    (event.kind === 'finished' || event.kind === 'routine') &&
+    event.requestId &&
+    /^[a-zA-Z0-9-]{1,100}$/.test(event.requestId)
+  )
+    return path + '?request=' + event.requestId;
+  return path;
 }
 
 const MAX_TEXT = 100;
