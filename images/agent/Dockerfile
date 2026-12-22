@@ -17,7 +17,8 @@ ENV NX_DAEMON=false NX_NO_CLOUD=true NX_TUI=false CI=true
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile
 COPY . .
-RUN bun build apps/ta/src/main.ts --compile --outfile /out/ta
+RUN bun build apps/ta/src/main.ts --compile --outfile /out/ta \
+ && bun build apps/ta/src/desktop/main.ts --compile --outfile /out/taube-live
 
 FROM node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de
 
@@ -35,7 +36,20 @@ ARG GROK_VERSION=1.0.116
 RUN apt-get update \
  && apt-get install --yes --no-install-recommends \
       tini ca-certificates git openssh-client curl jq ripgrep procps less unzip \
+      tigervnc-standalone-server openbox chromium fonts-dejavu-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
+
+# On-demand desktop (apps/ta README, "Desktop and browser"): Xvnc, openbox and Chromium
+# run as taube-desktop, never as root, so the browser cannot read /root or
+# /run/taube-bot. root is in the group to reach the 0660 sockets in /run/taube-live
+# without CAP_DAC_OVERRIDE. Nothing listens on TCP; VNC and CDP are UNIX sockets.
+RUN groupadd --system --gid 1500 taube-desktop \
+ && useradd --system --uid 1500 --gid taube-desktop --home-dir /home/taube-desktop \
+      --create-home --shell /usr/sbin/nologin taube-desktop \
+ && usermod --append --groups taube-desktop root \
+ && chmod 0700 /home/taube-desktop \
+ && install -d -o taube-desktop -g taube-desktop -m 0750 /run/taube-live \
+ && install -d -m 1777 /tmp/.X11-unix
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx
@@ -57,6 +71,7 @@ RUN npm install --global --no-audit \
  && taube --version && claude --version && codex --version && grok --version
 
 COPY --from=ta /out/ta /usr/local/bin/ta
+COPY --from=ta /out/taube-live /usr/local/bin/taube-live
 
 COPY images/agent/taube-bot-start images/agent/taube-bot-setup /usr/local/bin/
 COPY images/agent/link-skills.mjs /usr/local/lib/taube-bot/link-skills.mjs
