@@ -64,7 +64,7 @@ export function parseUid(passwd: string, user: string): number | undefined {
   return entry && Number.isInteger(uid) ? uid : undefined;
 }
 
-function probe(path: string): Promise<boolean> {
+export function probe(path: string): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = createConnection(path);
     socket.once('connect', () => {
