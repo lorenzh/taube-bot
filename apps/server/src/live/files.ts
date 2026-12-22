@@ -91,7 +91,7 @@ function resolveFile(request: RequestFile, parts: string[]) {
     for (const fd of fds) closeSync(fd);
   }
 }
-export function workspaceFile(request: RequestFile) {
+function resolveRequest(request: RequestFile) {
   const parts = request.path ? request.path.split('/') : [];
   try {
     if (parts.length > 32 || request.path.length > 2048 || !parts.every(safe))
@@ -100,4 +100,9 @@ export function workspaceFile(request: RequestFile) {
   } catch {
     return new Response(null, { status: 404 });
   }
+}
+export function workspaceFile(request: RequestFile) {
+  const response = resolveRequest(request);
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
 }

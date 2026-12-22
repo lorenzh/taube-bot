@@ -135,6 +135,6 @@ test('Live workspace protects settings changes and file access with fresh verifi
   expect(await check()).toMatchObject({ browser: false, files: 403, save: 403 });
   await page.getByTestId('live-open').click();
   await page.getByTestId('live-unlock').click();
-  await expect(page.getByTestId('live-files')).toBeVisible();
+  await expect(page.getByTestId('live-start')).toBeVisible();
   expect(await check()).toEqual({ browser: false, files: 200, cache: 'no-store', save: 200 });
 });

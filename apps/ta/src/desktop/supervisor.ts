@@ -1,3 +1,4 @@
+import { readPolicy } from './policy';
 import type { ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, openSync, rmSync, writeFileSync, writeSync } from 'node:fs';
@@ -25,11 +26,12 @@ import { xauthorityFile } from './xauth';
 // after the idle time without connections, on SIGTERM or when Xvnc ends.
 
 const XVNC_START_MS = 15_000;
-const IDLE_CHECK_MS = 10_000;
+const IDLE_CHECK_MS = 1000;
 const BROWSER_RESTARTS = { max: 3, windowMs: 60_000 } as const;
 
 interface State {
   readonly settings: DesktopSettings;
+  readonly policy: ReturnType<typeof readPolicy>;
   readonly env: Record<string, string>;
   readonly log: number;
   readonly children: ChildProcess[];
@@ -79,7 +81,8 @@ function restartBrowser(state: State, how: string): void {
   const now = Date.now();
   state.restarts.push(now);
   const recent = state.restarts.filter((at) => now - at < BROWSER_RESTARTS.windowMs);
-  if (recent.length > BROWSER_RESTARTS.max) return state.finish(1, `chromium keeps ending (${how})`);
+  if (recent.length > BROWSER_RESTARTS.max)
+    return state.finish(1, `chromium keeps ending (${how})`);
   note(state.log, `chromium ended (${how}), restarting`);
   state.cdp?.dropClients();
   state.relay = newRelay(state);
@@ -111,6 +114,8 @@ async function serve(state: State): Promise<void> {
 function watchIdle(state: State): ReturnType<typeof setInterval> {
   const idle = createIdleTimer({ idleMs: state.settings.idleMinutes * 60_000, now: Date.now });
   return setInterval(() => {
+    if (JSON.stringify(readPolicy()) !== JSON.stringify(state.policy))
+      return state.finish(0, 'settings changed');
     const { viewers, controllers } = state.vnc?.connections() ?? { viewers: 0, controllers: 0 };
     if (idle.expired(viewers + controllers + state.relay.clients())) state.finish(0, 'idle');
   }, IDLE_CHECK_MS);
@@ -124,10 +129,11 @@ async function shutdown(state: State): Promise<void> {
 }
 
 async function start(state: State): Promise<boolean> {
+  if (!state.policy.desktop) return false;
   prepare();
   state.children.push(...startX(state));
   if (!(await waitForPath(XVNC_SOCKET, XVNC_START_MS))) return false;
-  launchBrowser(state);
+  if (state.policy.browser) launchBrowser(state);
   await serve(state);
   return true;
 }
@@ -138,6 +144,7 @@ export async function supervise(settings: DesktopSettings): Promise<number> {
   const ended = new Promise<number>((resolve) => (finish = resolve));
   const state: State = {
     settings,
+    policy: readPolicy(),
     env: desktopEnv(process.env),
     log,
     children: [],

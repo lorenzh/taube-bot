@@ -30,6 +30,8 @@ test('workspace downloads reject links, traversal and oversized files even throu
       '',
     ])
       expect(call(value).status).toBe(404);
+    for (const response of [call('folder/file'), call('', false), call('missing')])
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await call('folder/file').text()).toBe('sample');
     const list = (await call('', false).json()) as { entries: { name: string }[] };
     expect(list.entries.map((e: { name: string }) => e.name)).toEqual(['folder', 'big']);

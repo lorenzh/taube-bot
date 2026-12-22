@@ -1,3 +1,4 @@
+import { readPolicy } from './policy';
 // taube-live: the desktop of the agent container (README "Desktop and browser").
 //   taube-live desktop <view|control> <WxH> <idle minutes>   bridge, started by the server
 //   taube-live supervise <WxH> <idle minutes>                 started by taube-live itself
@@ -25,6 +26,8 @@ async function main(argv: readonly string[]): Promise<number> {
     process.stderr.write(USAGE);
     return EXIT_USAGE;
   }
+  const policy = readPolicy();
+  if (!policy.desktop || (args.mode === 'control' && !policy.takeover)) return 1;
   return runBridge(args.mode, {
     input: process.stdin,
     output: process.stdout,

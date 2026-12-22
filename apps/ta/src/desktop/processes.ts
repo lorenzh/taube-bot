@@ -41,6 +41,19 @@ export function openboxArgv(): string[] {
  */
 export function chromiumArgv(geometry: Geometry): string[] {
   return [
+    'setpriv',
+    '--landlock-access=fs',
+    '--landlock-rule=path-beneath:read-file,read-dir,execute:/usr',
+    ...['/etc', '/proc', '/sys'].map(
+      (path) => '--landlock-rule=path-beneath:read-file,read-dir:' + path,
+    ),
+    ...[DESKTOP_HOME, '/tmp', '/dev'].map(
+      (path) =>
+        '--landlock-rule=path-beneath:read-file,read-dir,write-file,remove-dir,remove-file,make-dir,make-reg,make-sock,make-fifo,make-sym,refer,truncate:' +
+        path,
+    ),
+    '--landlock-rule=path-beneath:read-file:' + XAUTHORITY,
+    '--',
     'chromium',
     '--remote-debugging-pipe',
     `--user-data-dir=${DESKTOP_HOME}/.config/taube-chromium`,

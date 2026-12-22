@@ -60,7 +60,9 @@ function relay(mode: RfbMode, socket: Socket, deps: BridgeDeps): Promise<number>
     input.on('data', (chunk: Buffer) => {
       try {
         const parts = decoder.push(chunk).flatMap((part) => filter.push(part));
-        if (!parts.every((part) => socket.write(part))) {
+        let writable = true;
+        for (const part of parts) if (!socket.write(part)) writable = false;
+        if (!writable) {
           input.pause();
           socket.once('drain', () => input.resume());
         }

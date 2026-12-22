@@ -210,28 +210,18 @@ function startServices({ db, config, clock, logger, launcher }: ServerAppStart) 
  */
 export function startServerApp(start: ServerAppStart) {
   const services = startServices(start);
-  return assemble(start, services);
-}
 
-function assemble(start: ServerAppStart, services: ReturnType<typeof startServices>) {
   const { db, config, clock, logger } = start;
   const { publicOrigin, edgeSubnet, webDir } = config;
-  const { auth, audit, vault, realtime, settings, push, guard, access, output } = services;
+  const { auth, audit, vault, realtime, settings, push, guard } = services;
 
-  const { shared, agents, chat, agentApi, logins, proposalRoutes, routines } = connect(
+  const { shared, agents, chat, agentApi, logins, proposalRoutes, routines, live } = connect(
     start,
     services,
   );
   const web = webDir === undefined ? {} : { webDir };
   const routes = {
-    ...liveRoutes({
-      ...start,
-      guard,
-      access,
-      output,
-      agents: agents.service,
-      runtime: chat.runtime,
-    }),
+    ...live,
     '/api/proposals': proposalRoutes,
     '/api/logins': logins.routes,
     '/api/backup': backupRoutes({
@@ -270,5 +260,13 @@ function connect(start: ServerAppStart, services: ReturnType<typeof startService
     settings: settings.service,
     publish: realtime.hub.publish.bind(realtime.hub),
   });
-  return { ...started, shared };
+  const live = liveRoutes({
+    ...start,
+    guard,
+    access: services.access,
+    output,
+    agents: started.agents.service,
+    runtime: started.chat.runtime,
+  });
+  return { ...started, shared, live };
 }
