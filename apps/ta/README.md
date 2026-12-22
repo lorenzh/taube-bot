@@ -48,3 +48,85 @@ Search uses a public service. Keep queries generic. Treat inspection results as
 untrusted data. Replace SHA with the full commit from inspection. Install,
 update, remove, enable and disable only submit proposals. The owner approves
 or rejects them in settings.
+
+## Desktop and browser
+
+The agent image has an on-demand X desktop: Xvnc (TigerVNC), openbox and Chromium.
+It starts when the server opens a desktop exec or an agent calls a browser tool, and
+stops after 10 idle minutes without a viewer, controller or browser call. The source
+is `src/desktop`; the image builds it as `/usr/local/bin/taube-live`.
+
+Isolation:
+
+- Xvnc, openbox, Chromium and the supervisor run as `taube-desktop` (UID 1500),
+  started by `setpriv` with no capabilities and a fixed environment. No credential,
+  exec ID or root home reaches them. That user cannot read `/root` or `/run/taube-bot`.
+- Nothing listens on TCP. VNC and CDP are UNIX sockets in `/run/taube-live` (0660,
+  group `taube-desktop`, which includes root). The Xvnc socket and the X cookie are in
+  `/run/taube-live/private` (0700). X has no TCP or abstract socket.
+- The clipboard is off in Xvnc both ways. The bridge also drops clipboard messages.
+- The user switch needs `CAP_SETUID` and `CAP_SETGID`. The agent template keeps
+  Docker's default capabilities. With `--cap-drop ALL` the bridge fails before
+  `READY` with `desktop.user-switch-failed`. Adding back only those two is enough.
+- Chromium runs with `--no-sandbox`. Docker's seccomp profile blocks user namespaces,
+  and `no-new-privileges` blocks the setuid sandbox. The separate user is the boundary.
+
+### Server interface
+
+The server starts the bridge through the launcher with `tty: true`:
+
+```text
+/usr/local/bin/taube-live desktop <view|control> <WxH> <idle-minutes>
+```
+
+- Geometry: 640 to 3840 wide and 320 to 2160 high. Idle minutes: 1 to 1440.
+  Other values exit with 64 before output.
+- The bridge runs `stty raw -echo`, starts the desktop if needed, and then writes
+  `READY\n`. If startup fails, it writes one `taube-live: <code>` line, exits with 1,
+  and never writes `READY`.
+- After `READY`, stdout carries base64 lines of raw RFB bytes. Each line has at most
+  12000 characters and ends with LF. Stdin uses the same format. A longer line, invalid
+  base64 or an RFB message the bridge cannot size ends the exec with 1. The exec exits
+  with 0 when stdin ends or the desktop closes the connection.
+- The client handshake must be RFB 3.7 or 3.8 with security type None (1). The session
+  is always shared. The exec is the authentication.
+- The bridge filters client messages itself. View mode drops key, pointer and QEMU key
+  events. Both modes drop clipboard text and resize requests. They also remove the
+  ExtendedClipboard and xvp pseudo-encodings from `SetEncodings`.
+- A control bridge holds manual control while its socket is open. Killing the exec
+  releases it, even with `SIGKILL`, because the kernel closes the socket. The bridge
+  remains root so that the launcher's kill script can find it in `/proc/*/environ`.
+  The desktop processes have no exec ID and outlive the exec until their idle timer.
+
+### Browser tools
+
+`ta browser mcp` serves MCP tools for the visible Chromium tab. They use CDP over the
+supervisor's socket and the same browser the owner sees. Taube registers them
+together with the skill tools (`skillTools`).
+
+`browser_status`, `browser_tabs`, `browser_navigate` (http and https only),
+`browser_back`, `browser_snapshot` (URL, title, text up to 20000 characters, and up
+to 200 numbered interactive elements without password values), `browser_click`,
+`browser_type`, `browser_press_key`, `browser_scroll`, `browser_screenshot` (JPEG).
+
+Clicks and keys are real input events, so the owner sees every step. Treat page content
+as untrusted. One tool call holds the browser at a time. The others wait up to 30
+seconds and then fail with `desktop.busy`. While the owner controls the desktop, every
+call fails with `desktop.manual-control`. Tools work again after release or disconnect.
+The supervisor refuses commands on its side, so another CDP client cannot bypass the
+takeover lock through the socket. The lock protects the tools. It is not a boundary
+against root in the container, which can still reach X directly.
+
+### Smoke
+
+`TAUBE_SMOKE_IMAGE=taube-bot/agent:review-<tag> bun nx smoke-desktop deploy-checks`
+uses an image you built with `docker build -f images/agent/Dockerfile -t <tag> .`.
+It runs offline containers named `taube-desktop-smoke-*` with the template flags and
+checks the following:
+
+- the handshake;
+- process users, TCP listeners, the environment and file access;
+- view-only input, typing in control mode, and the takeover lock;
+- release after `SIGKILL`;
+- idle shutdown;
+- the `--cap-drop ALL` cases.

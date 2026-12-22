@@ -98,3 +98,32 @@ it('pins the skills CLI and runs the installer without root privileges', () => {
   expect(image).toMatch(/skills@\d+\.\d+\.\d+/);
   expect(finalStage(image)).toMatch(/^USER 10001:10001$/m);
 });
+
+describe('agent desktop', () => {
+  const final = finalStage(agent);
+
+  it('ships taube-live, the desktop bridge the server execs, in /usr/local/bin', () => {
+    expect(agent).toMatch(
+      /bun build apps\/ta\/src\/desktop\/main\.ts --compile --outfile \/out\/taube-live/,
+    );
+    expect(final).toMatch(/^COPY --from=ta \/out\/taube-live \/usr\/local\/bin\/taube-live\s*$/m);
+  });
+
+  it('installs Xvnc, a window manager and Chromium from Debian', () => {
+    for (const name of ['tigervnc-standalone-server', 'openbox', 'chromium']) {
+      expect(final).toMatch(new RegExp(`apt-get install[^\\n]*(?:\\\\\\n[^\\n]*)*\\b${name}\\b`));
+    }
+  });
+
+  it('runs the desktop as its own unprivileged user with private folders', () => {
+    expect(final).toMatch(/useradd --system --uid 1500 --gid taube-desktop/);
+    expect(final).toMatch(/--shell \/usr\/sbin\/nologin taube-desktop/);
+    expect(final).toMatch(/chmod 0700 \/home\/taube-desktop/);
+    expect(final).toMatch(/install -d -o taube-desktop -g taube-desktop -m 0750 \/run\/taube-live/);
+  });
+
+  it('publishes no port and stays root for the agents', () => {
+    expect(agent).not.toMatch(/^\s*EXPOSE\b/m);
+    expect(final).not.toMatch(/^\s*USER\b/m);
+  });
+});
