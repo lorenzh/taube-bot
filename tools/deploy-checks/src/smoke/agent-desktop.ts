@@ -178,6 +178,10 @@ async function main(): Promise<number> {
   }
   try {
     await startContainer(IMAGE, MAIN);
+    await sh(
+      MAIN,
+      `mkdir -p /opt/taube-skills && echo '{"desktop":true,"browser":true,"takeover":true,"resolution":"1280x800","idleMinutes":1}' >/opt/taube-skills/live.json`,
+    );
     const viewId = execId('view');
     let viewer: BridgeClient | undefined;
     await check('a view bridge prints READY first and relays the RFB handshake', async () => {
