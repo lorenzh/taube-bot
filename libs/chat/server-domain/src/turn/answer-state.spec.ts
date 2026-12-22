@@ -85,3 +85,31 @@ describe('answer state', () => {
     expect(state).toMatchObject({ text: '', tooLarge: true });
   });
 });
+
+it('rebuilds recent activity on reconnect without carrying over the previous run', () => {
+  const state = emptyAnswer();
+  const turn = {
+    startedAt: '2026-12-21T09:00:00.000Z',
+    firstOutputAt: null,
+    finishedAt: null,
+    stopReason: null,
+    prompt: 'Check',
+    number: 1,
+    response: '',
+    omittedEvents: 0,
+    events: [{ ...tool(1), title: 'Read private-file' }],
+  };
+  const snapshot = (status: 'running' | 'completed'): TurnDelta => ({
+    type: 'snapshot',
+    seq: 0,
+    available: true,
+    sessionId: 'run-1',
+    turns: [{ ...turn, status }],
+  });
+  applyDelta(state, snapshot('running'));
+  expect(state.recent).toMatchObject([{ title: 'read', index: 0 }]);
+  applyDelta(state, snapshot('completed'));
+  expect(state.recent).toEqual([]);
+  applyDelta(state, turnLine(2));
+  expect(state.recent).toEqual([]);
+});

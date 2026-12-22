@@ -207,6 +207,11 @@ describe('turns snapshot', () => {
 });
 
 describe('delta lines', () => {
+  it('refuses incomplete tool events but accepts unknown variants', () => {
+    const line = deltaLines.event;
+    expect(parseDeltaLine(json({ ...line, event: { type: 'tool' } })).ok).toBe(false);
+    expect(parseDeltaLine(json({ ...line, event: { type: 'future' } })).ok).toBe(true);
+  });
   it.each(Object.entries(deltaLines))('§9.4: reads a %s line', (_name, line) => {
     const parsed = parseDeltaLine(json(line));
 

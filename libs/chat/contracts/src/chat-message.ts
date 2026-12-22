@@ -185,3 +185,18 @@ export const ChatSessionQuery = z.strictObject({
 export const RenameChatSession = z.strictObject({
   title: z.string().trim().min(1).max(SESSION_TITLE_MAX),
 });
+
+export const LIVE_TOOLS_MAX = 30;
+export const LiveActivity = z.object({
+  requestId: RequestId.nullable(),
+  tools: z
+    .array(
+      ChatTool.extend({
+        index: z.int().nonnegative(),
+        startedAt: UtcTime,
+        finishedAt: UtcTime.nullable(),
+      }),
+    )
+    .max(LIVE_TOOLS_MAX),
+});
+export type LiveActivity = z.infer<typeof LiveActivity>;

@@ -36,6 +36,8 @@ export {
   SESSION_TITLE_MAX,
   ChatState,
   ChatTool,
+  LIVE_TOOLS_MAX,
+  LiveActivity,
   RequestIdParam,
   SendMessageInput,
   SendMode,

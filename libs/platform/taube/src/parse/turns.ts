@@ -6,8 +6,32 @@ import { parseWith, type ParseResult } from './json';
 const Status = z.enum(sessionStatuses);
 const Time = z.string().nullable();
 
-/** An event of a turn is checked for its tag only: readers skip variants they do not know. */
-export const TurnEventSchema = z.looseObject({ type: z.string() });
+/** Validate tool fields consumed by chat. Other variants remain open. */
+const ToolEventSchema = z.object({
+  type: z.literal('tool'),
+  toolCallId: z.string(),
+  title: z.string(),
+  toolName: z.string().optional(),
+  kind: z.enum([
+    'read',
+    'edit',
+    'delete',
+    'move',
+    'search',
+    'execute',
+    'think',
+    'fetch',
+    'switch_mode',
+    'other',
+  ]),
+  status: z.enum(['pending', 'in_progress', 'completed', 'failed']),
+  startedAt: z.iso.datetime(),
+  finishedAt: z.iso.datetime().nullable(),
+});
+export const TurnEventSchema = z.union([
+  ToolEventSchema,
+  z.looseObject({ type: z.string().refine((type) => type !== 'tool') }),
+]);
 
 export const TurnSchema = z.looseObject({
   number: z.number().int(),
