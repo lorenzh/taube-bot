@@ -1,5 +1,8 @@
 export const liveEn = {
   title: 'Live workspace',
+  resize: 'Resize chat',
+  open: 'Open workspace',
+  browserActivity: 'Browser activity',
   activity: 'Activity',
   note: 'Ask the agent to use ta live run -- … to show command output here.',
   terminal: 'Terminal',
@@ -40,6 +43,9 @@ export const liveEn = {
 };
 export const liveDe = {
   title: 'Live-Arbeitsbereich',
+  resize: 'Chatbreite ändern',
+  open: 'Arbeitsbereich öffnen',
+  browserActivity: 'Browseraktivität',
   activity: 'Aktivität',
   note: 'Bitte den Agenten, mit ta live run -- … die Befehlsausgabe hier zu zeigen.',
   terminal: 'Terminal',

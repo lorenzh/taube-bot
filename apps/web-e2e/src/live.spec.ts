@@ -29,24 +29,20 @@ test('Live workspace checks the passkey and navigates workspace files without le
   await expect(page.getByTestId('message-input')).toBeVisible();
 });
 
-test('Live workspace mounts the selected client and reconnects view-only after control', async ({
-  page,
-}) => {
+test('Live workspace keeps shell sockets connected in background tabs', async ({ page }) => {
   const agent = await createAgent(page, 'Live clients');
   const base = '**/api/live/' + agent.id;
   await mockWorkspace(page, base);
   const shells: WebSocketRoute[] = [];
   const keys: string[] = [];
-  const modes: string[] = [];
+
   await page.routeWebSocket(base + '/terminal?*', (socket) => {
     shells.push(socket);
     socket.onMessage((data) => {
       if (typeof data === 'string') keys.push(data);
     });
   });
-  await page.routeWebSocket(base + '/desktop?*', (socket) => {
-    modes.push(new URL(socket.url()).searchParams.get('mode') ?? '');
-  });
+
   await page.goto('/agents/' + agent.id);
   await page.getByTestId('live-open').click();
   await expect(page.getByTestId('live-output')).toHaveText('<i>demo</i>');
@@ -61,13 +57,32 @@ test('Live workspace mounts the selected client and reconnects view-only after c
   await page.locator('ta-live-terminal').getByRole('button', { name: '1', exact: true }).click();
   await expect(page.locator('.xterm-rows:visible')).toContainText('background');
   expect(shells).toHaveLength(2);
+  await page.getByTestId('live-files').click();
+  await expect(page.locator('.xterm-screen')).toHaveCount(0);
+});
+
+test('Live workspace switches back to view-only and reports a refused desktop connection', async ({
+  page,
+}) => {
+  const agent = await createAgent(page, 'Live desktop');
+  await mockWorkspace(page, '**/api/live/' + agent.id);
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  const modes: string[] = [];
+  page.on('websocket', (socket) => {
+    const url = new URL(socket.url());
+    if (url.pathname.endsWith('/desktop')) modes.push(url.searchParams.get('mode') ?? '');
+  });
+  await page.goto('/agents/' + agent.id);
+  await page.getByTestId('live-open').click();
   await page.getByTestId('live-desktop').click();
   await expect.poll(() => modes).toEqual(['view']);
   await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
   await expect.poll(() => modes).toEqual(['view', 'control']);
   await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
   await expect.poll(() => modes).toEqual(['view', 'control', 'view']);
-  await expect(page.locator('.xterm-screen')).toHaveCount(0);
+  await expect(page.locator('ta-live-desktop [role=status]')).toHaveText('Getrennt');
+  expect(errors).toHaveLength(0);
 });
 
 async function mockWorkspace(page: Page, base: string) {

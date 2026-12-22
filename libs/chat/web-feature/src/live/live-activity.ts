@@ -1,3 +1,5 @@
+import { HlmButton } from '@taube-bot/shared/helm/button';
+import { isBrowserTool } from './live-state';
 import { effect, computed, Component, ChangeDetectionStrategy, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChatStore } from '@taube-bot/chat/web-data-access';
@@ -26,6 +28,9 @@ export class LiveActivity {
     });
   }
   readonly compact = input(false);
+  protected readonly tools = computed(() =>
+    this.compact() ? this.live.summary()?.tools : this.live.activity()?.tools,
+  );
   protected readonly live = inject(LiveStore);
   protected readonly chat = inject(ChatStore);
   protected readonly format = injectFormatSettings();
@@ -34,7 +39,7 @@ export class LiveActivity {
 
 @Component({
   selector: 'ta-live-card',
-  imports: [LiveActivity, TranslocoPipe],
+  imports: [HlmButton, LiveActivity, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-card.html',
 })
@@ -42,11 +47,12 @@ export class LiveCard {
   readonly message = input.required<{ requestId: string; role: string }>();
   protected readonly live = inject(LiveStore);
   protected readonly store = inject(ChatStore);
-  protected readonly count = computed(() => this.live.activity()?.tools.length ?? 0);
+  protected readonly count = computed(() => this.live.summary()?.tools.length ?? 0);
+  protected readonly browser = computed(() => this.live.summary()?.tools.some(isBrowserTool));
   protected readonly shown = computed(
     () =>
       this.message().role === 'user' &&
-      this.live.activity()?.requestId === this.message().requestId &&
+      this.live.summary()?.requestId === this.message().requestId &&
       this.count() > 0,
   );
 }

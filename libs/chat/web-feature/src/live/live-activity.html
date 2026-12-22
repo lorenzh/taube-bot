@@ -8,7 +8,7 @@
 {{output}}</pre>
 }} @if(!compact() && chat.answer();as answer){
 <pre class="rounded-xl bg-muted p-3 whitespace-pre-wrap wrap-anywhere">{{answer.text}}</pre>
-} @for(tool of live.activity()?.tools;track tool.index){
+} @for(tool of tools();track tool.index){
 <article class="rounded-lg border p-3">
   <div class="flex justify-between gap-2 text-xs text-muted-foreground">
     <span>{{tool.kind}} · {{tool.status}}</span><span>{{time(tool.startedAt,format())}}</span>

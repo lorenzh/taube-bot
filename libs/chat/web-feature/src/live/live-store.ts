@@ -1,3 +1,4 @@
+import { summaryFor, chatWidth } from './live-state';
 import { inject, effect, computed } from '@angular/core';
 import { signalStore, withState, withMethods, patchState, withHooks } from '@ngrx/signals';
 import {
@@ -9,6 +10,8 @@ import {
 
 const initial = {
   open: false,
+  width: 50,
+  summary: null as ReturnType<typeof summaryFor>,
   watch: false,
   expanded: false,
   phase: 'loading' as 'loading' | 'locked' | 'stopped' | 'ready' | 'failed',
@@ -26,12 +29,16 @@ async function refresh(
   api: LiveApi,
   id: string,
   signal: AbortSignal,
-  { set, watch }: { set: Update; watch: boolean },
+  { set, watch }: { set: Update; watch: boolean | null },
 ) {
   const { authorized, running } = await api.status(id, signal);
   signal.throwIfAborted();
   if (!authorized) {
     set({ phase: 'locked', activity: null });
+    return;
+  }
+  if (watch === null) {
+    set({ activity: null });
     return;
   }
   if (!running) {
@@ -49,7 +56,7 @@ async function refresh(
   }
 }
 
-function poll(api: LiveApi, id: string, watch: boolean, set: Update) {
+function poll(api: LiveApi, id: string, watch: boolean | null, set: Update) {
   const controller = new AbortController();
   const { signal } = controller;
   let timer: ReturnType<typeof setTimeout>;
@@ -71,6 +78,9 @@ function poll(api: LiveApi, id: string, watch: boolean, set: Update) {
 export const LiveStore = signalStore(
   withState(initial),
   withMethods((store) => ({
+    resize(value: number) {
+      patchState(store, { width: chatWidth(value) });
+    },
     watchActivity(watch: boolean) {
       patchState(store, (state) => ({
         watch,
@@ -116,12 +126,17 @@ export const LiveStore = signalStore(
   }),
   withHooks((store, api = inject(LiveApi), chat = inject(ChatStore)) => ({
     onInit() {
-      const cached = computed(() => !!store.activity()?.requestId);
+      const cached = computed(() => !!store.summary()?.requestId);
       effect((cleanup) => {
         const id = chat.agent()?.id;
         store.revision();
-        if (!id || store.busy() || !(store.open() || chat.runningRequestId() || cached())) return;
-        cleanup(poll(api, id, store.open() && store.watch(), (state) => patchState(store, state)));
+        const active = store.open() || !!chat.runningRequestId();
+        if (!id || store.busy() || !(active || cached())) return;
+        cleanup(
+          poll(api, id, active ? store.open() && store.watch() : null, (state) =>
+            patchState(store, (old) => ({ ...state, summary: summaryFor(old.summary, state) })),
+          ),
+        );
       });
     },
     onDestroy() {

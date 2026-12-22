@@ -1,3 +1,4 @@
+import { LiveDivider } from './live-divider';
 import { input, Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -48,7 +49,7 @@ class LiveAccess {
 @Component({
   selector: 'ta-live-workspace',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LiveAccess, HlmButton, TranslocoPipe, NgIcon, LiveContent],
+  imports: [LiveDivider, LiveAccess, HlmButton, TranslocoPipe, NgIcon, LiveContent],
   providers: [
     provideIcons({
       lucideX,
@@ -63,9 +64,10 @@ class LiveAccess {
   templateUrl: './live-panel.html',
   host: {
     'data-testid': 'live-panel',
+    '[style.--workspace-width]': "(100-live.width())+'%'",
     class:
       'fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]',
-    '[class]': "live.expanded()?'':'lg:w-1/2'",
+    '[class]': "live.expanded()?'':'lg:w-[var(--workspace-width)]'",
   },
 })
 export class LivePanel {
