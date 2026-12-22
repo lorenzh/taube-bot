@@ -106,6 +106,7 @@ function guarded(routes: Hono<Env>, live: Live) {
     if (!parsed.success) return c.body(null, 400);
     settings.save(c.var.liveAgent, parsed.data);
     live.sockets.close(c.var.liveAgent);
+    live.output.clear(c.var.liveAgent);
     return c.json(parsed.data);
   });
 }
