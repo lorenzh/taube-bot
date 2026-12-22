@@ -10,11 +10,16 @@ async function* lines(...messages: string[]) {
   yield new TextEncoder().encode(messages.join('\n'));
 }
 
-const START = [rpc(1, 'initialize', { protocolVersion: '2025-06-18' }), rpc(undefined, 'notifications/initialized')];
+const START = [
+  rpc(1, 'initialize', { protocolVersion: '2025-06-18' }),
+  rpc(undefined, 'notifications/initialized'),
+];
 
 it('offers only browser tools and needs no agent API call to list them', async () => {
   const t = createTestIo(() => new Response(null, { status: 500 }));
-  expect(await run(['browser', 'mcp'], { ...t.io, input: lines(...START, rpc(2, 'tools/list')) })).toBe(0);
+  expect(
+    await run(['browser', 'mcp'], { ...t.io, input: lines(...START, rpc(2, 'tools/list')) }),
+  ).toBe(0);
   const listed = JSON.parse(t.printed[1] ?? '') as { result: { tools: { name: string }[] } };
   const names = listed.result.tools.map((tool) => tool.name);
   expect(names).toContain('browser_navigate');
@@ -36,7 +41,10 @@ it('returns an image result as an MCP image item next to the JSON text', async (
     {
       name: 'demo',
       tools: [tool],
-      invoke: async () => ({ url: 'https://example.test/', image: { data: 'AAAA', mimeType: 'image/jpeg' } }),
+      invoke: async () => ({
+        url: 'https://example.test/',
+        image: { data: 'AAAA', mimeType: 'image/jpeg' },
+      }),
     },
   );
   expect(JSON.parse(t.printed[1] ?? '')).toEqual({

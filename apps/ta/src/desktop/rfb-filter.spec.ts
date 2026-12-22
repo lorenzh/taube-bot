@@ -25,7 +25,9 @@ const encodings = (...list: number[]) => [2, 0, ...u16(list.length), ...list.fla
 
 function run(mode: RfbMode, ...chunks: number[][]): number[] {
   const filter = createClientFilter(mode);
-  return chunks.flatMap((chunk) => filter.push(Uint8Array.from(chunk)).flatMap((part) => [...part]));
+  return chunks.flatMap((chunk) =>
+    filter.push(Uint8Array.from(chunk)).flatMap((part) => [...part]),
+  );
 }
 
 describe('createClientFilter', () => {
@@ -37,7 +39,13 @@ describe('createClientFilter', () => {
   it('reassembles messages split across chunks', () => {
     const bytes = [...HANDSHAKE, ...UPDATE_REQUEST, ...KEY];
     const chunks = bytes.map((byte) => [byte]);
-    expect(run('control', ...chunks)).toEqual([...enc.encode('RFB 003.008\n'), 1, 1, ...UPDATE_REQUEST, ...KEY]);
+    expect(run('control', ...chunks)).toEqual([
+      ...enc.encode('RFB 003.008\n'),
+      1,
+      1,
+      ...UPDATE_REQUEST,
+      ...KEY,
+    ]);
   });
 
   it('view mode drops key, pointer and QEMU key events but keeps update requests', () => {

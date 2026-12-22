@@ -72,7 +72,9 @@ describe('runBridge', () => {
     const bridge = start('view');
     await until(() => bridge.text().startsWith('READY\n'));
     bridge.input.write(line(Buffer.concat([HANDSHAKE, KEY, UPDATE])));
-    await until(() => received.byteLength === 'view\n'.length + HANDSHAKE.byteLength + UPDATE.byteLength);
+    await until(
+      () => received.byteLength === 'view\n'.length + HANDSHAKE.byteLength + UPDATE.byteLength,
+    );
     expect(received).toEqual(Buffer.concat([Buffer.from('view\n'), HANDSHAKE, UPDATE]));
     bridge.input.end();
     await bridge.exit;
@@ -82,7 +84,9 @@ describe('runBridge', () => {
     const bridge = start('control');
     await until(() => bridge.text().startsWith('READY\n'));
     bridge.input.write(line(Buffer.concat([HANDSHAKE, KEY])));
-    await until(() => received.byteLength === 'control\n'.length + HANDSHAKE.byteLength + KEY.byteLength);
+    await until(
+      () => received.byteLength === 'control\n'.length + HANDSHAKE.byteLength + KEY.byteLength,
+    );
     expect(received.subarray(0, 8).toString()).toBe('control\n');
     bridge.input.end();
     await bridge.exit;

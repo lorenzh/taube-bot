@@ -51,7 +51,9 @@ export async function ensureDesktop(settings: DesktopSettings, deps: EnsureDeps)
     if (await running(deps)) return;
     const code = exitCode();
     if (code !== undefined && code !== LOCK_HELD_EXIT) {
-      throw new Error(`desktop.start-failed: supervisor exited with ${code}, see ${SUPERVISOR_LOG}`);
+      throw new Error(
+        `desktop.start-failed: supervisor exited with ${code}, see ${SUPERVISOR_LOG}`,
+      );
     }
     await deps.sleep(POLL_MS);
   }
@@ -102,7 +104,11 @@ function readDesktopUid(): number | undefined {
 }
 
 export const processEnsureDeps: EnsureDeps = {
-  identity: () => ({ uid: process.getuid?.() ?? -1, env: process.env, desktopUid: readDesktopUid() }),
+  identity: () => ({
+    uid: process.getuid?.() ?? -1,
+    env: process.env,
+    desktopUid: readDesktopUid(),
+  }),
   probe,
   checkUserSwitch,
   spawn: spawnDetached,

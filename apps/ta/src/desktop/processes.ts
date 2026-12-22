@@ -69,6 +69,7 @@ export function chromiumArgv(geometry: Geometry): string[] {
     '--disable-sync',
     '--password-store=basic',
     '--disable-features=Translate,MediaRouter',
+    '--log-level=3',
     'about:blank',
   ];
 }

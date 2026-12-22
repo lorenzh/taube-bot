@@ -2,7 +2,14 @@ import { describe, expect, it } from 'bun:test';
 import { BrowserError, type Cdp } from './cdp-client';
 import { browserTools, runBrowserTool, type BrowserDeps } from './tools';
 
-const STATE = { url: 'https://example.test/', title: 'Example', ready: 'complete', visible: true, width: 1280, height: 800 };
+const STATE = {
+  url: 'https://example.test/',
+  title: 'Example',
+  ready: 'complete',
+  visible: true,
+  width: 1280,
+  height: 800,
+};
 
 function fakeCdp(answers: Record<string, unknown> = {}) {
   const calls: { method: string; params: object; sessionId?: string | undefined }[] = [];
@@ -11,7 +18,9 @@ function fakeCdp(answers: Record<string, unknown> = {}) {
       calls.push({ method, params, sessionId });
       if (method in answers) return answers[method];
       if (method === 'Target.getTargets') {
-        return { targetInfos: [{ targetId: 'T1', type: 'page', url: STATE.url, title: STATE.title }] };
+        return {
+          targetInfos: [{ targetId: 'T1', type: 'page', url: STATE.url, title: STATE.title }],
+        };
       }
       if (method === 'Target.attachToTarget') return { sessionId: 'S1' };
       if (method === 'Runtime.evaluate') {
@@ -29,7 +38,11 @@ function fakeCdp(answers: Record<string, unknown> = {}) {
 }
 
 function deps(cdp: Cdp, running = true): BrowserDeps & { opened: number } {
-  const value = { opened: 0, open: async () => (value.opened++, cdp), running: async () => running };
+  const value = {
+    opened: 0,
+    open: async () => (value.opened++, cdp),
+    running: async () => running,
+  };
   return value;
 }
 
@@ -48,7 +61,8 @@ describe('browserTools', () => {
       'browser_scroll',
       'browser_screenshot',
     ]);
-    for (const tool of browserTools) expect(tool.inputSchema).toMatchObject({ additionalProperties: false });
+    for (const tool of browserTools)
+      expect(tool.inputSchema).toMatchObject({ additionalProperties: false });
   });
 });
 
@@ -56,7 +70,11 @@ describe('runBrowserTool', () => {
   it('reports a stopped desktop without starting it', async () => {
     const { cdp } = fakeCdp();
     const tools = deps(cdp, false);
-    expect(await runBrowserTool('status', {}, tools)).toEqual({ running: false, control: false, viewers: 0 });
+    expect(await runBrowserTool('status', {}, tools)).toEqual({
+      running: false,
+      control: false,
+      viewers: 0,
+    });
     expect(tools.opened).toBe(0);
   });
 
@@ -68,7 +86,9 @@ describe('runBrowserTool', () => {
       loaded: true,
     });
     expect(calls.map((call) => call.method)).toContain('Page.bringToFront');
-    expect(calls.find((call) => call.method === 'Page.navigate')).toMatchObject({ sessionId: 'S1' });
+    expect(calls.find((call) => call.method === 'Page.navigate')).toMatchObject({
+      sessionId: 'S1',
+    });
     expect(calls.at(-1)?.method).toBe('Target.detachFromTarget');
   });
 
@@ -95,7 +115,9 @@ describe('runBrowserTool', () => {
   it('types by inserting text and presses Enter only when asked', async () => {
     const { cdp, calls } = fakeCdp();
     await runBrowserTool('type', { ref: 1, text: 'synthetic query', submit: true }, deps(cdp));
-    expect(calls.find((call) => call.method === 'Input.insertText')?.params).toEqual({ text: 'synthetic query' });
+    expect(calls.find((call) => call.method === 'Input.insertText')?.params).toEqual({
+      text: 'synthetic query',
+    });
     expect(calls.filter((call) => call.method === 'Input.dispatchKeyEvent')).toHaveLength(2);
   });
 
@@ -111,8 +133,14 @@ describe('runBrowserTool', () => {
       open: () => Promise.reject(new BrowserError('desktop.manual-control')),
       running: async () => true,
     };
-    expect(await runBrowserTool('snapshot', {}, tools)).toMatchObject({ error: 'desktop.manual-control' });
-    expect(await runBrowserTool('status', {}, tools)).toEqual({ running: true, control: true, viewers: null });
+    expect(await runBrowserTool('snapshot', {}, tools)).toMatchObject({
+      error: 'desktop.manual-control',
+    });
+    expect(await runBrowserTool('status', {}, tools)).toEqual({
+      running: true,
+      control: true,
+      viewers: null,
+    });
   });
 
   it('rejects unknown fields and keys', async () => {

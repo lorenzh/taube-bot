@@ -39,7 +39,9 @@ export function createLineDecoder(): LineDecoder {
       const out: Uint8Array[] = [];
       let start = 0;
       for (let index = chunk.indexOf(LF); index !== -1; index = chunk.indexOf(LF, start)) {
-        const line = withoutCr(pending + Buffer.from(chunk.subarray(start, index)).toString('latin1'));
+        const line = withoutCr(
+          pending + Buffer.from(chunk.subarray(start, index)).toString('latin1'),
+        );
         pending = '';
         if (line.length > MAX_LINE_CHARS) throw new FrameError('input line too long');
         const data = decode(line);

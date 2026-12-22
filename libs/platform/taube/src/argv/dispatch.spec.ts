@@ -187,7 +187,7 @@ it('registers skill tools independently of memory', () => {
 it('registers the desktop browser tools together with skill tools', () => {
   const servers = (args: string[]) =>
     args.flatMap((arg, index) =>
-      arg === '--mcp-server' ? [JSON.parse(args[index + 1] ?? '') as { name: string }] : [],
+      arg === '--mcp-server' ? [JSON.parse(args[index + 1] ?? '') as Record<string, unknown>] : [],
     );
   for (const [target] of TARGETS) {
     const args = newSessionArgv({ target, agentId: AGENT, requestId: REQUEST, skillTools: true });
@@ -196,6 +196,6 @@ it('registers the desktop browser tools together with skill tools', () => {
       { name: 'browser', command: '/usr/local/bin/ta', args: ['browser', 'mcp'], env: [] },
     ]);
     const plain = newSessionArgv({ target, agentId: AGENT, requestId: REQUEST, memoryTools: true });
-    expect(servers(plain).map((server) => server.name)).toEqual(['memory']);
+    expect(servers(plain).map((server) => server['name'])).toEqual(['memory']);
   }
 });

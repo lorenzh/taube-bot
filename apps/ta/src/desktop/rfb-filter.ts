@@ -121,7 +121,8 @@ export function createClientFilter(mode: RfbMode): RfbFilter {
     if (size === undefined || buffer.byteLength < size) return null;
     const bytes = buffer.slice(0, size);
     buffer = buffer.slice(size);
-    if (phase === 'messages') return apply(RULES.get(bytes[0] ?? -1)?.action ?? 'drop', mode, bytes);
+    if (phase === 'messages')
+      return apply(RULES.get(bytes[0] ?? -1)?.action ?? 'drop', mode, bytes);
     const out = handshake(phase, bytes);
     phase = NEXT[phase];
     return out;

@@ -44,10 +44,11 @@ describe('createLineDecoder', () => {
     expect(createLineDecoder().push(enc.encode(`${line}\n`))[0]?.byteLength).toBe(9000);
   });
 
-  it.each([['not base64', 'a$b='], ['bad padding', 'abc'], ['inner padding', 'YQ==YQ==']])(
-    'rejects %s',
-    (_name, line) => {
-      expect(() => createLineDecoder().push(enc.encode(`${line}\n`))).toThrow(FrameError);
-    },
-  );
+  it.each([
+    ['not base64', 'a$b='],
+    ['bad padding', 'abc'],
+    ['inner padding', 'YQ==YQ=='],
+  ])('rejects %s', (_name, line) => {
+    expect(() => createLineDecoder().push(enc.encode(`${line}\n`))).toThrow(FrameError);
+  });
 });

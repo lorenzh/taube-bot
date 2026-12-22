@@ -41,9 +41,22 @@ describe('createCdpRelay', () => {
     const { relay, browser, lastBrowserId } = setup();
     const active = client();
     relay.connect(active);
-    relay.fromClient(active, send({ id: 7, method: 'Page.navigate', params: { url: 'https://example.test/' }, sessionId: 'S1' }));
+    relay.fromClient(
+      active,
+      send({
+        id: 7,
+        method: 'Page.navigate',
+        params: { url: 'https://example.test/' },
+        sessionId: 'S1',
+      }),
+    );
     expect(browser).toEqual([
-      { id: lastBrowserId(), method: 'Page.navigate', params: { url: 'https://example.test/' }, sessionId: 'S1' },
+      {
+        id: lastBrowserId(),
+        method: 'Page.navigate',
+        params: { url: 'https://example.test/' },
+        sessionId: 'S1',
+      },
     ]);
     relay.fromBrowser(send({ id: lastBrowserId(), result: { frameId: 'F' }, sessionId: 'S1' }));
     expect(active.frames.at(-1)).toEqual({ id: 7, result: { frameId: 'F' }, sessionId: 'S1' });
@@ -99,10 +112,16 @@ describe('createCdpRelay', () => {
     const { relay, browser, lastBrowserId } = setup();
     const active = client();
     relay.connect(active);
-    relay.fromClient(active, send({ id: 1, method: 'Target.attachToTarget', params: { targetId: 'T', flatten: true } }));
+    relay.fromClient(
+      active,
+      send({ id: 1, method: 'Target.attachToTarget', params: { targetId: 'T', flatten: true } }),
+    );
     relay.fromBrowser(send({ id: lastBrowserId(), result: { sessionId: 'S9' } }));
     relay.disconnect(active);
-    expect(browser.at(-1)).toMatchObject({ method: 'Target.detachFromTarget', params: { sessionId: 'S9' } });
+    expect(browser.at(-1)).toMatchObject({
+      method: 'Target.detachFromTarget',
+      params: { sessionId: 'S9' },
+    });
   });
 
   it('answers a queued client that sends early with desktop.busy', () => {
@@ -124,16 +143,17 @@ describe('createCdpRelay', () => {
     expect(browser).toEqual([]);
   });
 
-  it.each([['not JSON', '{'], ['no numeric id', send({ id: 'x', method: 'Page.reload' })], ['no method', send({ id: 1 })]])(
-    'closes a client that sends %s',
-    (_name, frame) => {
-      const { relay } = setup();
-      const active = client();
-      relay.connect(active);
-      relay.fromClient(active, frame);
-      expect(active.closed).toBe(true);
-    },
-  );
+  it.each([
+    ['not JSON', '{'],
+    ['no numeric id', send({ id: 'x', method: 'Page.reload' })],
+    ['no method', send({ id: 1 })],
+  ])('closes a client that sends %s', (_name, frame) => {
+    const { relay } = setup();
+    const active = client();
+    relay.connect(active);
+    relay.fromClient(active, frame);
+    expect(active.closed).toBe(true);
+  });
 
   it('counts connected clients for the idle timer', () => {
     const { relay } = setup();

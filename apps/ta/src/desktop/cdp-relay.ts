@@ -37,6 +37,10 @@ interface Pending {
   readonly method: string;
 }
 
+const reply = (client: RelayClient, value: unknown) => client.send(JSON.stringify(value));
+const fail = (client: RelayClient, id: number, code: number, message: string) =>
+  reply(client, { id, error: { code, message } });
+
 function parse<T>(schema: z.ZodType<T>, frame: string): T | undefined {
   try {
     return schema.safeParse(JSON.parse(frame)).data;
@@ -45,88 +49,103 @@ function parse<T>(schema: z.ZodType<T>, frame: string): T | undefined {
   }
 }
 
-export function createCdpRelay(deps: RelayDeps) {
-  const queue: RelayClient[] = [];
-  const pending = new Map<number, Pending>();
-  const sessions = new Map<RelayClient, Set<string>>();
-  let control = false;
-  let nextId = 1;
+class Relay {
+  private readonly queue: RelayClient[] = [];
+  private readonly pending = new Map<number, Pending>();
+  private readonly sessions = new Map<RelayClient, Set<string>>();
+  private control = false;
+  private nextId = 1;
 
-  const active = () => queue[0];
-  const reply = (client: RelayClient, value: unknown) => client.send(JSON.stringify(value));
-  const fail = (client: RelayClient, id: number, code: number, message: string) =>
-    reply(client, { id, error: { code, message } });
+  constructor(private readonly deps: RelayDeps) {}
 
-  function forward(client: RelayClient | undefined, command: Command): void {
-    const id = nextId++;
-    pending.set(id, { client, id: command.id, method: command.method });
-    deps.toBrowser(JSON.stringify({ ...command, id }));
+  connect(client: RelayClient): void {
+    this.queue.push(client);
+    if (this.queue.length === 1) this.greet();
   }
 
-  function greet(): void {
-    const first = active();
-    if (first) reply(first, { method: 'TaubeLive.ready', params: { control } });
+  disconnect(client: RelayClient): void {
+    const wasActive = client === this.active();
+    const index = this.queue.indexOf(client);
+    if (index !== -1) this.queue.splice(index, 1);
+    this.release(client);
+    if (wasActive) this.greet();
   }
 
-  function release(client: RelayClient): void {
-    for (const sessionId of sessions.get(client) ?? []) {
-      forward(undefined, { id: 0, method: 'Target.detachFromTarget', params: { sessionId } });
+  fromClient(client: RelayClient, frame: string): void {
+    const command = parse(Command, frame);
+    if (command) this.handle(client, command);
+    else client.close();
+  }
+
+  fromBrowser(frame: string): void {
+    const parsed = parse(Answer, frame);
+    if (parsed?.id !== undefined) return this.answer(frame, parsed.id);
+    const first = this.active();
+    if (parsed && first) first.send(frame);
+  }
+
+  setControl(held: boolean): void {
+    if (held === this.control) return;
+    this.control = held;
+    const first = this.active();
+    if (first) reply(first, { method: 'TaubeLive.control', params: { held } });
+  }
+
+  clients(): number {
+    return this.queue.length;
+  }
+
+  private active(): RelayClient | undefined {
+    return this.queue[0];
+  }
+
+  private greet(): void {
+    const first = this.active();
+    if (first) reply(first, { method: 'TaubeLive.ready', params: { control: this.control } });
+  }
+
+  private forward(client: RelayClient | undefined, command: Command): void {
+    const id = this.nextId++;
+    this.pending.set(id, { client, id: command.id, method: command.method });
+    this.deps.toBrowser(JSON.stringify({ ...command, id }));
+  }
+
+  private release(client: RelayClient): void {
+    for (const sessionId of this.sessions.get(client) ?? []) {
+      this.forward(undefined, { id: 0, method: 'Target.detachFromTarget', params: { sessionId } });
     }
-    sessions.delete(client);
+    this.sessions.delete(client);
   }
 
-  function handle(client: RelayClient, command: Command): void {
-    if (client !== active()) return fail(client, command.id, ERROR_CODE.busy, BUSY);
+  private handle(client: RelayClient, command: Command): void {
+    if (client !== this.active()) return fail(client, command.id, ERROR_CODE.busy, BUSY);
     if (command.method === 'TaubeLive.status') {
-      return reply(client, { id: command.id, result: { control, viewers: deps.viewers() } });
+      const result = { control: this.control, viewers: this.deps.viewers() };
+      return reply(client, { id: command.id, result });
     }
-    if (control) return fail(client, command.id, ERROR_CODE.control, MANUAL_CONTROL);
-    forward(client, command);
+    if (this.control) return fail(client, command.id, ERROR_CODE.control, MANUAL_CONTROL);
+    this.forward(client, command);
   }
 
-  function answer(frame: string, id: number): void {
-    const entry = pending.get(id);
-    pending.delete(id);
-    if (!entry?.client || !queue.includes(entry.client)) return;
-    const value = JSON.parse(frame) as Record<string, unknown>;
+  private answer(frame: string, id: number): void {
+    const entry = this.pending.get(id);
+    this.pending.delete(id);
+    if (!entry?.client || !this.queue.includes(entry.client)) return;
     const sessionId = parse(Answer, frame)?.result?.sessionId;
     if (entry.method === 'Target.attachToTarget' && sessionId) {
-      sessions.set(entry.client, (sessions.get(entry.client) ?? new Set()).add(sessionId));
+      const known = this.sessions.get(entry.client) ?? new Set<string>();
+      this.sessions.set(entry.client, known.add(sessionId));
     }
+    const value = JSON.parse(frame) as Record<string, unknown>;
     reply(entry.client, { ...value, id: entry.id });
   }
-
-  return {
-    connect(client: RelayClient): void {
-      queue.push(client);
-      if (queue.length === 1) greet();
-    },
-    disconnect(client: RelayClient): void {
-      const wasActive = client === active();
-      const index = queue.indexOf(client);
-      if (index !== -1) queue.splice(index, 1);
-      release(client);
-      if (wasActive) greet();
-    },
-    fromClient(client: RelayClient, frame: string): void {
-      const command = parse(Command, frame);
-      if (command) handle(client, command);
-      else client.close();
-    },
-    fromBrowser(frame: string): void {
-      const parsed = parse(Answer, frame);
-      if (parsed?.id !== undefined) return answer(frame, parsed.id);
-      const first = active();
-      if (parsed && first) first.send(frame);
-    },
-    setControl(held: boolean): void {
-      if (held === control) return;
-      control = held;
-      const first = active();
-      if (first) reply(first, { method: 'TaubeLive.control', params: { held } });
-    },
-    clients: () => queue.length,
-  };
 }
 
-export type CdpRelay = ReturnType<typeof createCdpRelay>;
+export type CdpRelay = Pick<
+  Relay,
+  'connect' | 'disconnect' | 'fromClient' | 'fromBrowser' | 'setControl' | 'clients'
+>;
+
+export function createCdpRelay(deps: RelayDeps): CdpRelay {
+  return new Relay(deps);
+}

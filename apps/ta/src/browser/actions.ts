@@ -30,7 +30,10 @@ export type Key = keyof typeof KEYS;
 
 const Point = z.object({ x: z.number(), y: z.number() }).nullable();
 const Navigated = z.object({ errorText: z.string().optional() });
-const History = z.object({ currentIndex: z.number(), entries: z.array(z.object({ id: z.number() })) });
+const History = z.object({
+  currentIndex: z.number(),
+  entries: z.array(z.object({ id: z.number() })),
+});
 const Screenshot = z.object({ data: z.string() });
 
 async function settled(page: Page) {
@@ -50,7 +53,9 @@ export async function navigate(page: Page, url: string) {
 }
 
 export async function back(page: Page) {
-  const history = History.parse(await page.cdp.call('Page.getNavigationHistory', {}, page.sessionId));
+  const history = History.parse(
+    await page.cdp.call('Page.getNavigationHistory', {}, page.sessionId),
+  );
   const entry = history.entries[history.currentIndex - 1];
   if (!entry) throw new BrowserError('browser.no-history');
   await page.cdp.call('Page.navigateToHistoryEntry', { entryId: entry.id }, page.sessionId);
@@ -97,7 +102,11 @@ export async function scroll(page: Page, direction: 'up' | 'down', pages: number
 
 export async function screenshot(page: Page) {
   const shot = Screenshot.parse(
-    await page.cdp.call('Page.captureScreenshot', { format: 'jpeg', quality: SCREENSHOT_QUALITY }, page.sessionId),
+    await page.cdp.call(
+      'Page.captureScreenshot',
+      { format: 'jpeg', quality: SCREENSHOT_QUALITY },
+      page.sessionId,
+    ),
   );
   const { url, title } = await pageState(page);
   return { url, title, image: { data: shot.data, mimeType: 'image/jpeg' } };

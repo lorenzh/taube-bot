@@ -11,7 +11,10 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 it('serves the relay on a 0660 UNIX socket with NUL-terminated frames', async () => {
   const browser: string[] = [];
-  const relay = createCdpRelay({ toBrowser: (frame) => void browser.push(frame), viewers: () => 0 });
+  const relay = createCdpRelay({
+    toBrowser: (frame) => void browser.push(frame),
+    viewers: () => 0,
+  });
   const path = join(dir, 'cdp.sock');
   const server = await startCdpServer(path, () => relay);
   expect(statSync(path).mode & 0o777).toBe(0o660);

@@ -45,13 +45,32 @@ interface Waiter {
 const errorOf = (message: string) =>
   new BrowserError(message === MANUAL_CONTROL ? MANUAL_CONTROL : 'browser.cdp-error', message);
 
+function awaitAnswer(waiting: Map<number, Waiter>, id: number, method: string, timeoutMs: number) {
+  return new Promise<unknown>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      waiting.delete(id);
+      reject(new BrowserError('browser.timeout', `${method} got no answer`));
+    }, timeoutMs);
+    const done = (settle: () => void) => {
+      clearTimeout(timer);
+      settle();
+    };
+    waiting.set(id, {
+      resolve: (value) => done(() => resolve(value)),
+      reject: (error) => done(() => reject(error)),
+    });
+  });
+}
+
 function client(socket: Socket, ready: Waiter, timeouts: CdpTimeouts): Cdp {
   const waiting = new Map<number, Waiter>();
   const split = createNulSplitter(ANSWER_MAX_BYTES);
   let nextId = 1;
   function onFrame(frame: Frame): void {
     if (frame.method === 'TaubeLive.ready') {
-      return frame.params?.control ? ready.reject(new BrowserError(MANUAL_CONTROL)) : ready.resolve(undefined);
+      return frame.params?.control
+        ? ready.reject(new BrowserError(MANUAL_CONTROL))
+        : ready.resolve(undefined);
     }
     const waiter = frame.id === undefined ? undefined : waiting.get(frame.id);
     if (!waiter || frame.id === undefined) return;
@@ -66,27 +85,17 @@ function client(socket: Socket, ready: Waiter, timeouts: CdpTimeouts): Cdp {
     }
   });
   socket.on('close', () => {
-    for (const waiter of [ready, ...waiting.values()]) waiter.reject(new BrowserError('desktop.closed'));
+    for (const waiter of [ready, ...waiting.values()])
+      waiter.reject(new BrowserError('desktop.closed'));
     waiting.clear();
   });
   return {
     call(method, params = {}, sessionId) {
       const id = nextId++;
-      socket.write(nulFrame(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })));
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          waiting.delete(id);
-          reject(new BrowserError('browser.timeout', `${method} got no answer`));
-        }, timeouts.callTimeoutMs);
-        const done = (settle: () => void) => {
-          clearTimeout(timer);
-          settle();
-        };
-        waiting.set(id, {
-          resolve: (value) => done(() => resolve(value)),
-          reject: (error) => done(() => reject(error)),
-        });
-      });
+      socket.write(
+        nulFrame(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })),
+      );
+      return awaitAnswer(waiting, id, method, timeouts.callTimeoutMs);
     },
     close: () => socket.destroy(),
   };

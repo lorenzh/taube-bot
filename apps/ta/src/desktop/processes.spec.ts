@@ -16,7 +16,9 @@ describe('xvncArgv', () => {
 
   it('listens only on a UNIX socket: no RFB TCP port, no X TCP or abstract socket', () => {
     expect(argv).toEqual(expect.arrayContaining(['-rfbport', '-1']));
-    expect(argv).toEqual(expect.arrayContaining(['-rfbunixpath', '/run/taube-live/private/xvnc.sock']));
+    expect(argv).toEqual(
+      expect.arrayContaining(['-rfbunixpath', '/run/taube-live/private/xvnc.sock']),
+    );
     expect(argv).toEqual(expect.arrayContaining(['-rfbunixmode', '0600']));
     expect(argv).toEqual(expect.arrayContaining(['-nolisten', 'tcp']));
     expect(argv).toEqual(expect.arrayContaining(['-nolisten', 'local']));
@@ -114,8 +116,8 @@ describe('supervisorLaunch', () => {
   });
 
   it('refuses any other user, so the GUI never runs as a stranger or root by accident', () => {
-    expect(() => supervisorLaunch(SETTINGS, { uid: 1000, env: ROOT_ENV, desktopUid: 1500 })).toThrow(
-      'desktop.wrong-user',
-    );
+    expect(() =>
+      supervisorLaunch(SETTINGS, { uid: 1000, env: ROOT_ENV, desktopUid: 1500 }),
+    ).toThrow('desktop.wrong-user');
   });
 });

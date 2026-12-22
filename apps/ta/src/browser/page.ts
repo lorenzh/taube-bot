@@ -11,7 +11,9 @@ export interface Page {
 }
 
 const Targets = z.object({
-  targetInfos: z.array(z.looseObject({ targetId: z.string(), type: z.string(), url: z.string(), title: z.string() })),
+  targetInfos: z.array(
+    z.looseObject({ targetId: z.string(), type: z.string(), url: z.string(), title: z.string() }),
+  ),
 });
 const Attached = z.object({ sessionId: z.string() });
 const Evaluated = z.object({
@@ -34,13 +36,19 @@ export async function pageTargets(cdp: Cdp) {
 }
 
 async function attach(cdp: Cdp, targetId: string): Promise<Page> {
-  const { sessionId } = Attached.parse(await cdp.call('Target.attachToTarget', { targetId, flatten: true }));
+  const { sessionId } = Attached.parse(
+    await cdp.call('Target.attachToTarget', { targetId, flatten: true }),
+  );
   return {
     cdp,
     sessionId,
     async evaluate(expression) {
       const answer = Evaluated.parse(
-        await cdp.call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId),
+        await cdp.call(
+          'Runtime.evaluate',
+          { expression, returnByValue: true, awaitPromise: true },
+          sessionId,
+        ),
       );
       if (answer.exceptionDetails !== undefined) throw new BrowserError('browser.script-failed');
       return answer.result.value;
@@ -55,7 +63,9 @@ async function visiblePage(cdp: Cdp, ids: readonly string[]): Promise<Page> {
   let fallback: Page | undefined;
   for (const id of ids) {
     const page = await attach(cdp, id);
-    const state = PageState.safeParse(await page.evaluate(PAGE_STATE_SCRIPT).catch(() => undefined));
+    const state = PageState.safeParse(
+      await page.evaluate(PAGE_STATE_SCRIPT).catch(() => undefined),
+    );
     if (state.data?.visible) {
       if (fallback) await detach(fallback);
       return page;
@@ -71,7 +81,9 @@ async function visiblePage(cdp: Cdp, ids: readonly string[]): Promise<Page> {
 export async function withPage<T>(cdp: Cdp, action: (page: Page) => Promise<T>): Promise<T> {
   const ids = (await pageTargets(cdp)).map((target) => target.targetId);
   if (ids.length === 0) {
-    const created = z.object({ targetId: z.string() }).parse(await cdp.call('Target.createTarget', { url: 'about:blank' }));
+    const created = z
+      .object({ targetId: z.string() })
+      .parse(await cdp.call('Target.createTarget', { url: 'about:blank' }));
     ids.push(created.targetId);
   }
   const page = await visiblePage(cdp, ids);

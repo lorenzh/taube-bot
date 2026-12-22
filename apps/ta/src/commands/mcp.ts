@@ -4,11 +4,7 @@ import type { Io } from '../io';
 interface Provider {
   name: string;
   tools: { name: string; description: string; inputSchema: unknown }[];
-  invoke(
-    io: Io,
-    action: string,
-    fields: unknown,
-  ): Promise<ToolValue | undefined>;
+  invoke(io: Io, action: string, fields: unknown): Promise<ToolValue | undefined>;
 }
 
 /** A tool result; an `image` becomes an MCP image item beside the JSON of the rest. */

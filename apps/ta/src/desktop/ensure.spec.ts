@@ -66,7 +66,8 @@ describe('ensureDesktop', () => {
 
 describe('parseUid', () => {
   it('reads the UID of a user from /etc/passwd', () => {
-    const passwd = 'root:x:0:0:root:/root:/bin/bash\ntaube-desktop:x:1500:1500::/home/taube-desktop:/usr/sbin/nologin\n';
+    const passwd =
+      'root:x:0:0:root:/root:/bin/bash\ntaube-desktop:x:1500:1500::/home/taube-desktop:/usr/sbin/nologin\n';
     expect(parseUid(passwd, 'taube-desktop')).toBe(1500);
     expect(parseUid(passwd, 'nobody')).toBeUndefined();
   });
