@@ -6,9 +6,10 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 ## Purpose
 
 - `AgentListPage` lists every agent with its state and last message.
+- `AgentCreatePage` creates a bot and opens its chat. It shares backend and working mode choices with the settings page.
 - `ChatPage` opens the chat of the agent in `:id`: history in pages of 50, status line, streamed
   answer, waiting messages, "Stopp", the choice after a pause, "Erneut versuchen" and the
-  reason of a failed action. Both load on demand.
+  reason of a failed action. All pages load on demand.
 - The app joins the routes with the auth session (`CHAT_SESSION`) in `apps/web/src/app/chat.routes.ts`.
 
 ## Public API
@@ -19,9 +20,9 @@ The chat menu opens the agent's sub-agent list with `?subagents=1`. A detail lin
 
 The app can provide `VAULT_REQUESTS` to show another feature's request cards in the thread. Their `agent` input names the open chat. The query parameter `request` locates and highlights the corresponding turn from an audit link.
 
-`chatRoutes` loads the agent list at `''`, the chat at `agents/:id` and per-agent settings at `agents/:id/settings` on demand. The settings page asks for confirmation before saving a backend, model or effort change.
+`chatRoutes` loads the agent list at `''`, the creation form at `create-agent`, the chat at `agents/:id` and per-agent settings at `agents/:id/settings` on demand. The settings page asks for confirmation before saving a backend, model or effort change.
 
 ## Tests
 
-`bun nx test chat-web-feature` runs Vitest specs of both pages against a fake API and a
+`bun nx test chat-web-feature` runs Vitest specs of the pages against a fake API and a
 realtime stream the spec drives. The flows in a browser are covered in `apps/web-e2e`.

@@ -32,6 +32,9 @@ describe('AgentListPage', () => {
     await vi.waitFor(async () => {
       await fixture.whenStable();
       expect(root.querySelector('h2')?.textContent?.trim()).toBe('Agents');
+      expect(root.querySelector('a[aria-label="Bot erstellen"]')?.getAttribute('href')).toBe(
+        '/create-agent',
+      );
     });
     expect(byTestId(root, 'agent-name').map((name) => name.textContent?.trim())).toEqual([
       'Writer',

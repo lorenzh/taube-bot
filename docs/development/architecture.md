@@ -266,7 +266,11 @@ An agent starts sub-agents itself with the Taube CLI in its own container. The s
 
 The server reads a full list on connect and follows one session stream per running container. The queue bundles direct child feedback for 30 seconds, up to ten entries per hour. A timeout ends activity even when the scoped stop fails. The agent API derives the owner of `ta subagents` from the container token.
 
-## Agent settings
+## Agent creation and settings
+
+The signed-in owner opens `/create-agent` from the agent list. The form sends the name, optional instructions and runtime choices to `POST /api/agents`. The server assigns the ID and creates a separate workspace. After creation the app opens the chat using the returned ID. Creating a bot sends no chat message.
+
+The name determines the initial ID. The built-in ID `taube` is reserved. Other collisions receive a numeric suffix. If the connection drops during submission, check the list before retrying because the server may already have created the bot.
 
 Open `/agents/:id/settings` from the chat. The authenticated, uncached `GET /api/logins/targets` returns ready backends and their last advertised model and effort IDs without login challenges. The agent editor sends changed fields to `PATCH /api/agents/:id`. Changing the backend clears its dependent choices unless the same update selects replacements. A null choice uses the backend default.
 

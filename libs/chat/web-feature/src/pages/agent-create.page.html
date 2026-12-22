@@ -1,0 +1,76 @@
+<header class="flex items-center justify-between gap-2">
+  <h2 class="text-xl font-semibold tracking-tight">{{ 'chat.create.title' | transloco }}</h2>
+  <a hlmBtn variant="ghost" class="h-11" routerLink="/">{{ 'chat.settings.cancel' | transloco }}</a>
+</header>
+<form class="space-y-4" (submit)="create($event)">
+  <label class="block text-sm font-medium">
+    {{ 'chat.create.name' | transloco }}
+    <input
+      hlmInput
+      #name
+      required
+      autocomplete="off"
+      class="mt-1.5 block h-11 font-normal"
+      [attr.aria-invalid]="nameTooLong()"
+      [value]="store.draft().name"
+      [disabled]="busy()"
+      (input)="store.edit({name:name.value})"
+    />
+  </label>
+  @if(nameTooLong()){
+  <p role="alert" class="text-sm text-destructive">
+    {{ 'chat.create.nameTooLong' | transloco: {limit: nameLimit} }}
+  </p>
+  }
+  <label class="block text-sm font-medium">
+    {{ 'chat.create.instruction' | transloco }}
+    <textarea
+      #instruction
+      rows="4"
+      [value]="store.draft().instruction"
+      [disabled]="busy()"
+      [attr.aria-invalid]="tooLong()"
+      (input)="store.edit({instruction:instruction.value})"
+      class="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 mt-1.5 block w-full rounded-md border p-3 text-base font-normal shadow-xs outline-none focus-visible:ring-3 md:text-sm"
+    ></textarea>
+  </label>
+  @if(tooLong()){
+  <p role="alert" class="text-sm text-destructive">{{ 'chat.create.tooLong' | transloco }}</p>
+  } @if(store.phase()==='loading'){
+  <p role="status">{{ 'chat.settings.loading' | transloco }}</p>
+  } @else if(store.targets().length){
+  <ta-agent-options
+    [draft]="store.draft()"
+    [targets]="store.targets()"
+    [locked]="busy()"
+    (edited)="store.edit($event)"
+  />
+  } @else {
+  <div class="space-y-2 rounded-xl border p-4 text-sm">
+    @if (!store.failure()) {
+    <p role="status">{{ 'chat.create.empty' | transloco }}</p>
+    <a hlmBtn variant="outline" class="h-11" routerLink="/logins"
+      >{{ 'chat.settings.logins' | transloco }}</a
+    >
+    }
+    <button
+      hlmBtn
+      variant="ghost"
+      class="h-11"
+      type="button"
+      data-testid="reload"
+      [disabled]="!online()"
+      (click)="store.load()"
+    >
+      {{ 'chat.page.reload' | transloco }}
+    </button>
+  </div>
+  }
+  <p role="status" [hidden]="online()">{{ 'chat.settings.offline' | transloco }}</p>
+  @if(store.failure();as failure){
+  <p role="alert" class="text-sm text-destructive">{{ failure | errorMessage }}</p>
+  }
+  <button hlmBtn type="submit" class="h-11 w-full" [disabled]="!online() || !store.valid()">
+    {{ (store.phase()==='saving'?'chat.create.saving':'chat.create.title') | transloco }}
+  </button>
+</form>

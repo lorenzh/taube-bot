@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucidePlus } from '@ng-icons/lucide';
 import { AgentListStore } from '@taube-bot/chat/web-data-access';
 import { AgentList } from '@taube-bot/chat/web-ui';
 import { HlmButton } from '@taube-bot/shared/helm/button';
@@ -14,8 +17,8 @@ import { rowViewOf } from '../lib/row-view';
  */
 @Component({
   selector: 'ta-agent-list-page',
-  imports: [AgentList, ErrorMessagePipe, HlmButton, TranslocoPipe],
-  providers: [provideChatTexts(), AgentListStore],
+  imports: [RouterLink, NgIcon, AgentList, ErrorMessagePipe, HlmButton, TranslocoPipe],
+  providers: [provideIcons({ lucidePlus }), provideChatTexts(), AgentListStore],
   templateUrl: './agent-list.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

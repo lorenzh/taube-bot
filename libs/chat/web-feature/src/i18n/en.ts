@@ -3,6 +3,15 @@ import type { de } from './de';
 
 // Texts of the agent list and the chat, in English.
 export const en: Messages<typeof de> = {
+  create: {
+    title: 'Create bot',
+    name: 'Name',
+    nameTooLong: 'Use at most {{limit}} characters for the name.',
+    instruction: 'Instructions (optional)',
+    empty: 'No backend is ready. Sign in to a backend first.',
+    saving: 'Creating bot …',
+    tooLong: 'Instructions cannot exceed 16 KiB.',
+  },
   settings: {
     title: 'Agent settings',
     back: 'Back to chat',

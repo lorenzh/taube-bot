@@ -1,0 +1,33 @@
+@let draft = this.draft();
+<ta-select-row
+  class="block"
+  [label]="('chat.settings.backend'|transloco)+backendName()"
+  [options]="backends()"
+  [value]="draft.backend"
+  [disabled]="locked()||!backends().length"
+  (valueChange)="edited.emit({backend:$event})"
+/>
+<ta-select-row
+  class="block"
+  [label]="('chat.settings.model'|transloco)+missingModel()"
+  [options]="models()"
+  [value]="draft.model??''"
+  [disabled]="locked()||!target()"
+  (valueChange)="edited.emit({model:$event||null})"
+/>
+<ta-select-row
+  class="block"
+  [label]="('chat.settings.effort'|transloco)+missingEffort()"
+  [options]="efforts()"
+  [value]="draft.effort??''"
+  [disabled]="locked()||!target()"
+  (valueChange)="edited.emit({effort:$event||null})"
+/>
+<ta-select-row
+  class="block"
+  [label]="'chat.settings.mode'|transloco"
+  [options]="modes()"
+  [value]="draft.workingMode"
+  [disabled]="locked()"
+  (valueChange)="edited.emit({workingMode:$event})"
+/>

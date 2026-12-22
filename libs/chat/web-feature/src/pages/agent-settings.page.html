@@ -8,40 +8,12 @@
 <p role="alert" class="text-sm text-destructive">{{failure|errorMessage}}</p>
 } @if(store.draft();as draft){
 <h3 class="wrap-anywhere font-medium">{{store.agent()?.name}}</h3>
-<div class="divide-y rounded-xl border">
-  <ta-select-row
-    class="block"
-    [label]="('chat.settings.backend'|transloco)+backendName()"
-    [options]="backends()"
-    [value]="draft.backend"
-    [disabled]="locked()||!backends().length"
-    (valueChange)="store.edit({backend:$event})"
-  />
-  <ta-select-row
-    class="block"
-    [label]="('chat.settings.model'|transloco)+missingModel()"
-    [options]="models()"
-    [value]="draft.model??''"
-    [disabled]="locked()||!store.target()"
-    (valueChange)="store.edit({model:$event||null})"
-  />
-  <ta-select-row
-    class="block"
-    [label]="('chat.settings.effort'|transloco)+missingEffort()"
-    [options]="efforts()"
-    [value]="draft.effort??''"
-    [disabled]="locked()||!store.target()"
-    (valueChange)="store.edit({effort:$event||null})"
-  />
-  <ta-select-row
-    class="block"
-    [label]="'chat.settings.mode'|transloco"
-    [options]="modes()"
-    [value]="draft.workingMode"
-    [disabled]="locked()"
-    (valueChange)="store.edit({workingMode:$event})"
-  />
-</div>
+<ta-agent-options
+  [draft]="draft"
+  [targets]="store.targets()"
+  [locked]="locked()"
+  (edited)="store.edit($event)"
+/>
 <p class="text-muted-foreground text-sm">
   {{'chat.settings.hint'|transloco}}
   <a routerLink="/logins" class="underline">{{'chat.settings.logins'|transloco}}</a>

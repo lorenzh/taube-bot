@@ -1,7 +1,19 @@
 <section class="flex flex-col">
-  <h2 class="px-4 pt-5 pb-3 text-xl leading-7 font-semibold tracking-tight">
-    {{ 'chat.list.heading' | transloco }}
-  </h2>
+  <div class="flex items-center justify-between px-4 pt-3 pb-1">
+    <h2 class="text-xl leading-7 font-semibold tracking-tight">
+      {{ 'chat.list.heading' | transloco }}
+    </h2>
+    <a
+      hlmBtn
+      variant="ghost"
+      class="size-11 rounded-full"
+      routerLink="/create-agent"
+      [attr.aria-label]="'chat.create.title' | transloco"
+      [title]="'chat.create.title' | transloco"
+    >
+      <ng-icon name="lucidePlus" size="22" aria-hidden="true" />
+    </a>
+  </div>
   @switch (store.phase()) { @case ('ready') {
   <ta-agent-list [rows]="rows()" [containersUnavailable]="store.containersUnavailable()" />
   } @case ('failed') {

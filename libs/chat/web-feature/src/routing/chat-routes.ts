@@ -5,6 +5,11 @@ import type { Route } from '@angular/router';
 export const chatRoutes: Route[] = [
   { path: '', loadComponent: () => import('../pages/agent-list.page') },
   {
+    path: 'create-agent',
+    providers: [provideSpartanHlm()],
+    loadComponent: () => import('../pages/agent-create.page'),
+  },
+  {
     path: 'agents/:id/settings',
     providers: [provideSpartanHlm()],
     loadComponent: () => import('../pages/agent-settings.page'),
