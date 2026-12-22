@@ -1,6 +1,14 @@
 import type { Messages } from '@taube-bot/shared/i18n';
 import type { de } from './de';
 export const en: Messages<typeof de> = {
+  contextFrame: 'Context rules',
+  header: 'Header',
+  toolNote: 'Tool instructions',
+  matched: 'Matched',
+  localExtract: 'Local · Extract',
+  manual: 'Manually edited',
+  shortVariant: 'Short version',
+  effortLabel: 'Effort',
   ms: 'ms',
   section: 'Go to section',
   accepted: 'Accepted',

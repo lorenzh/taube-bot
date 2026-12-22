@@ -24,7 +24,7 @@ import { HlmButton } from '@taube-bot/shared/helm/button';
 import { HlmInput } from '@taube-bot/shared/helm/input';
 import { MemoryHeader, MemoryStatus, pageHost, injectDisplay } from './common';
 import { provideMemoryTexts } from './texts';
-import { exclusion } from './presentation';
+import { exclusion, metadata } from './presentation';
 import { Summary } from './summary';
 
 @Component({
@@ -40,8 +40,26 @@ class ContextOutcome {
   protected readonly display = injectDisplay();
 }
 @Component({
+  selector: 'ta-context-label',
+  imports: [TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@let value = label();
+    <span>{{ value.title }}</span>
+    @if (value.suffix; as suffix) {
+      @if (value.title) {
+        ·
+      }
+      {{ suffix | transloco }}
+    }`,
+})
+class ContextLabel {
+  readonly raw = input.required<string>();
+  readonly kind = input<string>();
+  protected readonly label = computed(() => metadata(this.raw(), this.kind()));
+}
+@Component({
   selector: 'ta-context-blocks',
-  imports: [TranslocoPipe, ContextOutcome],
+  imports: [TranslocoPipe, ContextOutcome, ContextLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './context-blocks.html',
 })

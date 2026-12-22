@@ -9,8 +9,7 @@
   </summary>
   <div class="mt-3 space-y-3">
     <p class="text-xs text-muted-foreground">
-      {{item.model}} · {{item.effort}} · {{'memory.version'|transloco}}
-      {{display.num(item.version)}}
+      <ta-summary-origin [row]="item" />
     </p>
     @if(draft();as value){
     <fieldset class="space-y-2" [disabled]="api.busy()">
@@ -36,8 +35,7 @@
       </div>
     </fieldset>
     }@else{ @if(item.text;as text){
-    <p class="font-medium">{{text.short}}</p>
-    <p class="whitespace-pre-wrap">{{text.full}}</p>
+    <ta-summary-body [text]="text" />
     <div class="flex flex-wrap items-center gap-1">
       @for(source of text.sources;track $index){
       <a

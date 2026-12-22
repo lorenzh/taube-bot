@@ -7,6 +7,8 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { SummaryBody } from './summary-body';
+import { effortLabel, summaryModel } from './presentation';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { type SessionSummary, SummaryText } from '@taube-bot/chat/contracts';
@@ -16,8 +18,31 @@ import { HlmButton } from '@taube-bot/shared/helm/button';
 import { injectDisplay, MemoryStatus } from './common';
 
 @Component({
+  selector: 'ta-summary-origin',
+  imports: [TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@let data = row();
+    @if (model(); as key) {
+      {{ key | transloco }}
+    } @else {
+      {{ 'memory.model' | transloco }} {{ data.model }} · {{ 'memory.effortLabel' | transloco }}
+      @if (effort(); as level) {
+        {{ level | transloco }}
+      } @else {
+        {{ data.effort }}
+      }
+    }
+    · {{ 'memory.version' | transloco }} {{ display.num(data.version) }}`,
+})
+class SummaryOrigin {
+  readonly row = input.required<SessionSummary>();
+  protected readonly display = injectDisplay();
+  protected readonly model = computed(() => summaryModel(this.row().model));
+  protected readonly effort = computed(() => effortLabel(this.row().effort));
+}
+@Component({
   selector: 'ta-summary-history',
-  imports: [TranslocoPipe, HlmButton],
+  imports: [TranslocoPipe, HlmButton, SummaryBody, SummaryOrigin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './summary-history.html',
 })
@@ -37,7 +62,15 @@ class SummaryHistory {
 @Component({
   selector: 'ta-session-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SummaryHistory, HlmButton, RouterLink, MemoryStatus, TranslocoPipe],
+  imports: [
+    SummaryBody,
+    SummaryOrigin,
+    SummaryHistory,
+    HlmButton,
+    RouterLink,
+    MemoryStatus,
+    TranslocoPipe,
+  ],
   providers: [MemoryApi],
   templateUrl: './summary.html',
   host: { class: 'block rounded-xl border bg-card p-4 text-sm' },
