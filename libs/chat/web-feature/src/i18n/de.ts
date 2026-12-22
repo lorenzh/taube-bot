@@ -1,6 +1,8 @@
+import { liveDe } from './live';
 // Texts of the agent list and the chat, in German. Registered as the Transloco scope `chat`,
 // so keys read `chat.send`. Error texts live in the root translations.
 export const de = {
+  live: liveDe,
   create: {
     title: 'Bot erstellen',
     name: 'Name',

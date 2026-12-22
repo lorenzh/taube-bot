@@ -1,0 +1,16 @@
+<section class="m-auto max-w-sm space-y-4 p-6 text-center">
+  <p role="status">{{label+live.phase()|transloco}}</p>
+  @if(live.error()){
+  <p role="alert">{{'chat.live.error'|transloco}}</p>
+  } @if(live.phase()!=='loading'){
+  <button
+    hlmBtn
+    class="h-11"
+    [attr.data-testid]="live.phase()==='locked'?'live-unlock':'live-start'"
+    [disabled]="live.busy()"
+    (click)="live.proceed()"
+  >
+    {{action+live.phase()|transloco}}
+  </button>
+  }
+</section>

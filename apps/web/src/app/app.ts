@@ -1,13 +1,11 @@
+import { NavigationIcon } from './navigation-icon';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { isActive, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideSearch, lucideSettings } from '@ng-icons/lucide';
 import { SessionStore } from '@taube-bot/auth/web-data-access';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, NgIcon, TranslocoPipe],
-  providers: [provideIcons({ lucideSearch, lucideSettings })],
+  imports: [RouterOutlet, RouterLink, NavigationIcon, TranslocoPipe],
   selector: 'ta-root',
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,64 @@
+<div class="mb-2 flex items-center gap-1">
+  <button
+    hlmBtn
+    variant="outline"
+    class="size-11"
+    [disabled]="!path()"
+    (click)="up()"
+    [attr.aria-label]="'chat.live.up'|transloco"
+  >
+    <ng-icon name="lucideArrowUp" />
+  </button>
+  <span class="min-w-0 flex-1 px-2 font-mono wrap-anywhere">/{{path()}}</span>
+  <button
+    hlmBtn
+    variant="ghost"
+    class="size-11"
+    (click)="result.reload()"
+    [attr.aria-label]="'chat.page.reload'|transloco"
+  >
+    <ng-icon name="lucideRefreshCw" />
+  </button>
+</div>
+@if(result.error()){
+<p role="alert">{{'chat.live.readError'|transloco}}</p>
+} @else if(result.value();as data){ @if(data.listing;as listing){ @for(entry of
+listing.entries;track entry.name){
+<div class="flex items-center border-t">
+  <button
+    hlmBtn
+    variant="ghost"
+    class="h-auto min-h-11 min-w-0 flex-1 justify-start"
+    (click)="open(child(entry.name),entry.kind==='file')"
+  >
+    <ng-icon [name]="entry.kind==='file'?'lucideFile':'lucideFolder'" /><span class="truncate"
+      >{{entry.name}}</span
+    >
+  </button>
+  @if(entry.kind==='file'){
+  <a
+    hlmBtn
+    variant="ghost"
+    class="size-11"
+    [href]="download(child(entry.name))"
+    [download]="entry.name"
+    [attr.aria-label]="('chat.live.download'|transloco)+' '+entry.name"
+    ><ng-icon name="lucideDownload"
+  /></a>
+  }
+</div>
+}@empty{
+<p>{{'chat.live.noFiles'|transloco}}</p>
+} } @if(data.preview;as preview){
+<a hlmBtn variant="outline" class="mb-3 h-11" [href]="download(path())" download
+  ><ng-icon name="lucideDownload" />{{'chat.live.download'|transloco}}</a
+>
+<pre class="rounded-xl bg-muted p-3 text-xs whitespace-pre-wrap wrap-anywhere">
+{{preview.text}}</pre>
+}
+<div [hidden]="!data.listing?.truncated&&!data.preview?.truncated">
+  <p>{{'chat.live.truncated'|transloco}}</p>
+</div>
+}@else{
+<p role="status">{{'chat.live.loading'|transloco}}</p>
+}

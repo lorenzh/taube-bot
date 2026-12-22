@@ -1,3 +1,4 @@
+import { LiveCard } from '../live/live-activity';
 import { SkillProposals } from '../skills/proposals';
 import { ChatDestination } from './chat-destination';
 import { HlmButton } from '@taube-bot/shared/helm/button';
@@ -49,6 +50,7 @@ import { injectScrollToEnd } from './scroll-end';
   selector: 'ta-chat-thread',
   imports: [
     ChatDestination,
+    LiveCard,
     SkillProposals,
     HlmButton,
     ChildView,

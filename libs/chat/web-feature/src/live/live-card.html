@@ -1,0 +1,8 @@
+@if(shown()){
+<details class="rounded-xl border text-sm" [open]="message().requestId===store.runningRequestId()">
+  <summary class="cursor-pointer p-3 font-medium">
+    {{"chat.live.activity"|transloco}} · {{count()}}
+  </summary>
+  <ta-live-activity [compact]="true" />
+</details>
+}

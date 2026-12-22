@@ -1,0 +1,78 @@
+import { createAgent } from './support/chat-data';
+import { expect, test } from './support/signed-in';
+
+test.use({ serviceWorkers: 'block' });
+test('Live workspace checks the passkey and navigates workspace files without leaving chat', async ({
+  page,
+}) => {
+  const agent = await createAgent(page, 'Workspace');
+  const base = '**/api/live/' + agent.id;
+  await page.route(base + '/files?*', (route) =>
+    route.fulfill({
+      json: { entries: [{ name: 'readme.txt', kind: 'file', size: 5 }], truncated: false },
+    }),
+  );
+  await page.route(base + '/download?*', (route) => route.fulfill({ body: 'Hello' }));
+  await page.route(base + '/status', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), running: true } });
+  });
+  await page.goto('/agents/' + agent.id);
+  await page.getByTestId('live-open').click();
+  await page.getByTestId('live-unlock').click();
+  const files = page.getByTestId('live-files');
+  await files.click();
+  await page.getByText('readme.txt', { exact: true }).click();
+  await expect(page.locator('ta-live-files pre')).toHaveText('Hello');
+  await page.getByTestId('live-close').click();
+  await expect(page.getByTestId('message-input')).toBeVisible();
+});
+
+test('Live workspace mounts the selected client and reconnects view-only after control', async ({
+  page,
+}) => {
+  const agent = await createAgent(page, 'Live clients');
+  const base = '**/api/live/' + agent.id;
+  await page.route(base + '/status', (route) =>
+    route.fulfill({ json: { running: true, authorized: true } }),
+  );
+  await page.route(base + '/activity', (route) =>
+    route.fulfill({ json: { requestId: null, tools: [] } }),
+  );
+  await page.route(base + '/settings', (route) =>
+    route.fulfill({
+      json: {
+        desktop: true,
+        terminal: true,
+        takeover: true,
+        browser: true,
+        resolution: '1280x800',
+        idleMinutes: 10,
+      },
+    }),
+  );
+  const keys: string[] = [];
+  const modes: string[] = [];
+  await page.routeWebSocket(base + '/terminal?*', (socket) =>
+    socket.onMessage((data) => {
+      if (typeof data === 'string') keys.push(data);
+    }),
+  );
+  await page.routeWebSocket(base + '/desktop?*', (socket) => {
+    modes.push(new URL(socket.url()).searchParams.get('mode') ?? '');
+  });
+  await page.goto('/agents/' + agent.id);
+  await page.getByTestId('live-open').click();
+  await page.getByTestId('live-terminal').click();
+  await expect(page.locator('.xterm-screen')).toBeVisible();
+  await expect(page.locator('ta-live-terminal [role=status]')).toContainText('Verbunden');
+  await page.getByRole('button', { name: 'Tab', exact: true }).click();
+  await expect.poll(() => keys).toContain('\t');
+  await page.getByTestId('live-desktop').click();
+  await expect.poll(() => modes).toEqual(['view']);
+  await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+  await expect.poll(() => modes).toEqual(['view', 'control']);
+  await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
+  await expect.poll(() => modes).toEqual(['view', 'control', 'view']);
+  await expect(page.locator('.xterm-screen')).toHaveCount(0);
+});

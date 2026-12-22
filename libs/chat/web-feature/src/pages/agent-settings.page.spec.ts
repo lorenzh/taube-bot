@@ -40,6 +40,7 @@ async function render(targets = ready, record = writer) {
 
   await vi.waitFor(() => {
     fixture.detectChanges();
+    expect(root.querySelector('header h1')?.textContent?.trim()).toBeTruthy();
     expect(root.querySelectorAll('ta-select-row')).toHaveLength(4);
   });
   const rows = fixture.debugElement

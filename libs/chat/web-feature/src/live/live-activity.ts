@@ -1,0 +1,40 @@
+import { computed, Component, ChangeDetectionStrategy, inject, input } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ChatStore } from '@taube-bot/chat/web-data-access';
+import { formatTime } from '@taube-bot/shared/util';
+import { injectFormatSettings } from '../lib/format-settings';
+import { LiveStore } from './live-store';
+
+@Component({
+  selector: 'ta-live-activity',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslocoPipe],
+  templateUrl: './live-activity.html',
+  host: { class: 'block space-y-3 p-3 text-sm' },
+})
+export class LiveActivity {
+  readonly compact = input(false);
+  protected readonly live = inject(LiveStore);
+  protected readonly chat = inject(ChatStore);
+  protected readonly format = injectFormatSettings();
+  protected readonly time = formatTime;
+}
+
+@Component({
+  selector: 'ta-live-card',
+  imports: [LiveActivity, TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './live-card.html',
+})
+export class LiveCard {
+  readonly message = input.required<{ requestId: string; role: string }>();
+  protected readonly live = inject(LiveStore);
+  protected readonly store = inject(ChatStore);
+  protected readonly count = computed(() => this.live.activity()?.tools.length ?? 0);
+  protected readonly shown = computed(
+    () =>
+      this.message().role === 'user' &&
+      this.live.activity()?.requestId === this.message().requestId &&
+      this.count() > 0,
+  );
+}

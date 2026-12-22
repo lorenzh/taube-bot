@@ -1,0 +1,19 @@
+<div class="flex flex-wrap items-center gap-1 p-2 text-xs">
+  <span role="status" class="me-auto">{{label+state()|transloco}}</span>
+  @if(state()==='disconnected'){
+  <button hlmBtn variant="outline" class="h-11" (click)="reconnect()">
+    {{'chat.live.retry'|transloco}}
+  </button>
+  } @if(live.settings()?.takeover){
+  <button hlmBtn class="h-11" (click)="control.set(!control())">
+    {{(control()?'chat.live.release':'chat.live.take')|transloco}}
+  </button>
+  }
+  <button hlmBtn variant="outline" class="h-11" (click)="fullscreen()">
+    {{'chat.live.full'|transloco}}
+  </button>
+</div>
+@if(error()){
+<p role="alert">{{'chat.live.error'|transloco}}</p>
+}
+<div #screen class="min-h-0 flex-1 touch-none overflow-hidden bg-black"></div>

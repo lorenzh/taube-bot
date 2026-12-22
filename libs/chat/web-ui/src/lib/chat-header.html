@@ -30,6 +30,17 @@
   hlmBtn
   variant="ghost"
   class="size-11 shrink-0 px-0"
+  data-testid="live-open"
+  [attr.aria-label]="'chat.live.title'|transloco"
+  (click)="live.emit()"
+>
+  <ng-icon aria-hidden="true" name="lucideMonitor" class="text-xl" />
+</button>
+<button
+  type="button"
+  hlmBtn
+  variant="ghost"
+  class="size-11 shrink-0 px-0"
   data-testid="session-history"
   [attr.aria-haspopup]="popup"
   [attr.aria-label]="'chat.sessions.history' | transloco"

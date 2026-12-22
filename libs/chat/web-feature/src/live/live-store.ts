@@ -1,0 +1,114 @@
+import { inject, effect, computed } from '@angular/core';
+import { signalStore, withState, withMethods, patchState, withHooks } from '@ngrx/signals';
+import {
+  LiveApi,
+  ChatStore,
+  type LiveSettings,
+  type Activity,
+} from '@taube-bot/chat/web-data-access';
+
+const initial = {
+  open: false,
+  expanded: false,
+  phase: 'loading' as 'loading' | 'locked' | 'stopped' | 'ready' | 'failed',
+  busy: false,
+  error: false,
+  settings: null as LiveSettings | null,
+  activity: null as Activity | null,
+  activityError: false,
+  revision: 0,
+};
+type State = typeof initial;
+type Update = (state: Partial<State>) => void;
+
+async function refresh(api: LiveApi, id: string, signal: AbortSignal, set: Update) {
+  const { authorized, running } = await api.status(id, signal);
+  signal.throwIfAborted();
+  if (!authorized) {
+    set({ phase: 'locked', activity: null });
+    return;
+  }
+  if (!running) {
+    set({ phase: 'stopped', activity: null });
+    return;
+  }
+  const settings = await api.settings(id, signal);
+  signal.throwIfAborted();
+  set({ phase: 'ready', settings });
+  try {
+    const activity = await api.activity(id, signal);
+    if (!signal.aborted) set({ activity, activityError: false });
+  } catch {
+    if (!signal.aborted) set({ activity: null, activityError: true });
+  }
+}
+
+function poll(api: LiveApi, id: string, set: Update) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timer: ReturnType<typeof setTimeout>;
+  async function tick() {
+    try {
+      await refresh(api, id, signal, set);
+    } catch {
+      if (!signal.aborted) set({ phase: 'failed', activity: null });
+    }
+    if (!signal.aborted) timer = setTimeout(() => void tick(), 3000);
+  }
+  void tick();
+  return () => {
+    controller.abort();
+    clearTimeout(timer);
+  };
+}
+
+export const LiveStore = signalStore(
+  withState(initial),
+  withMethods((store, api = inject(LiveApi), chat = inject(ChatStore)) => {
+    let current: AbortController | undefined;
+    return {
+      toggle(open: boolean) {
+        current?.abort();
+        patchState(store, { open, expanded: false, busy: false, error: false, phase: 'loading' });
+      },
+      reset() {
+        current?.abort();
+        patchState(store, initial);
+      },
+      expand() {
+        patchState(store, { expanded: !store.expanded() });
+      },
+      async proceed() {
+        const id = chat.agent()?.id;
+        if (!id || store.busy()) return;
+        current = new AbortController();
+        const { signal } = current;
+        patchState(store, { busy: true, error: false });
+        try {
+          if (store.phase() === 'locked') await api.unlock(signal);
+          if (store.phase() === 'stopped') await api.start(id, signal);
+          if (!signal.aborted)
+            patchState(store, { phase: 'loading', revision: store.revision() + 1 });
+        } catch {
+          if (!signal.aborted) patchState(store, { error: true });
+        } finally {
+          if (!signal.aborted) patchState(store, { busy: false });
+        }
+      },
+    };
+  }),
+  withHooks((store, api = inject(LiveApi), chat = inject(ChatStore)) => ({
+    onInit() {
+      const cached = computed(() => !!store.activity()?.requestId);
+      effect((cleanup) => {
+        const id = chat.agent()?.id;
+        store.revision();
+        if (!id || store.busy() || !(store.open() || chat.runningRequestId() || cached())) return;
+        cleanup(poll(api, id, (state) => patchState(store, state)));
+      });
+    },
+    onDestroy() {
+      store.reset();
+    },
+  })),
+);

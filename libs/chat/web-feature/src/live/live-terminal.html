@@ -1,0 +1,61 @@
+<div class="flex flex-wrap items-center p-1">
+  @for(n of tabs();track n){
+  <button
+    hlmBtn
+    variant="ghost"
+    class="size-11 aria-pressed:bg-muted"
+    [disabled]="closing()"
+    [attr.aria-pressed]="tab()===n"
+    (click)="tab.set(n)"
+  >
+    {{n}}
+  </button>
+  }
+  <button
+    hlmBtn
+    variant="ghost"
+    class="size-11"
+    [disabled]="!next()||closing()"
+    (click)="add()"
+    [attr.aria-label]="'chat.live.new'|transloco"
+  >
+    +
+  </button>
+  @if(tab()){
+  <button hlmBtn variant="outline" class="ms-auto h-11" [disabled]="closing()" (click)="close()">
+    {{'chat.live.end'|transloco}}
+  </button>
+  }
+</div>
+<div [hidden]="!failed()">
+  <p role="alert">{{'chat.live.error'|transloco}}</p>
+</div>
+<div #screen class="min-h-0 flex-1 overflow-hidden bg-black p-1"></div>
+@if(tab()){
+<div class="flex items-center px-2 text-xs text-muted-foreground" role="status">
+  {{label+state()|transloco}} @if(state()==='disconnected'){<button
+    hlmBtn
+    variant="ghost"
+    class="h-11"
+    (click)="reconnect()"
+  >
+    {{'chat.live.retry'|transloco}}</button
+  >}
+</div>
+<div class="flex overflow-x-auto py-1">
+  <button
+    hlmBtn
+    variant="ghost"
+    class="h-11 min-w-11 flex-1 px-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+    [attr.aria-pressed]="ctrl()"
+    (click)="ctrl.set(!ctrl());input('')"
+  >
+    {{'chat.live.ctrl'|transloco}}
+  </button>
+  @for(key of shortcuts;track key[0]){
+  <button hlmBtn variant="ghost" class="h-11 min-w-11 flex-1 px-1" (click)="input(key[1])">
+    {{key[0]}}
+  </button>
+  }
+</div>
+}

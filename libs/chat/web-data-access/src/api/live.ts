@@ -1,0 +1,88 @@
+import { Injectable } from '@angular/core';
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
+
+export interface LiveSettings {
+  terminal: boolean;
+  desktop: boolean;
+  browser: boolean;
+  takeover: boolean;
+  resolution: string;
+  idleMinutes: number;
+}
+
+export interface Activity {
+  requestId: string | null;
+  tools: {
+    index: number;
+    title: string;
+    kind: string;
+    status: string;
+    startedAt: string;
+    finishedAt: string | null;
+  }[];
+}
+export interface Listing {
+  entries: { name: string; kind: 'file' | 'directory'; size: number }[];
+  truncated: boolean;
+}
+
+const base = (id: string) => '/api/live/' + encodeURIComponent(id) + '/';
+async function request(path: string, signal: AbortSignal, body?: unknown, method = 'POST') {
+  const init: RequestInit = { signal, cache: 'no-store', redirect: 'error' };
+  if (body !== undefined)
+    Object.assign(init, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const response = await fetch(path, init);
+  if (!response.ok) throw new Error(String(response.status));
+  return response;
+}
+@Injectable({ providedIn: 'root' })
+export class LiveApi {
+  async unlock(signal: AbortSignal) {
+    const { startAuthentication } = await import('@simplewebauthn/browser');
+    const optionsJSON: PublicKeyCredentialRequestOptionsJSON = await (
+      await request('/api/live-auth/options', signal, {})
+    ).json();
+    signal.throwIfAborted();
+    const assertion = await startAuthentication({ optionsJSON });
+    await request('/api/live-auth/verify', signal, assertion);
+  }
+  async status(
+    id: string,
+    signal: AbortSignal,
+  ): Promise<{ authorized: boolean; running: boolean }> {
+    return (await request(base(id) + 'status', signal)).json();
+  }
+  async settings(id: string, signal: AbortSignal, value?: LiveSettings): Promise<LiveSettings> {
+    return (await request(base(id) + 'settings', signal, value, 'PUT')).json();
+  }
+  async activity(id: string, signal: AbortSignal): Promise<Activity> {
+    return (await request(base(id) + 'activity', signal)).json();
+  }
+  async start(id: string, signal: AbortSignal) {
+    await request(base(id) + 'start', signal, {});
+  }
+  async close(id: string, tab: number, signal: AbortSignal) {
+    await request(base(id) + 'close', signal, { tab });
+  }
+  async files(id: string, path: string, signal: AbortSignal): Promise<Listing> {
+    return (await request(base(id) + 'files?path=' + encodeURIComponent(path), signal)).json();
+  }
+  download(id: string, path: string) {
+    return base(id) + 'download?path=' + encodeURIComponent(path);
+  }
+  async preview(id: string, path: string, signal: AbortSignal) {
+    const response = await request(this.download(id, path), signal);
+    const bytes = await response.blob();
+    const limit = 128 * 1024;
+    return { text: await bytes.slice(0, limit).text(), truncated: bytes.size > limit };
+  }
+  socket(id: string, path: string) {
+    const url = new URL(base(id) + path, location.origin);
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return url.href;
+  }
+}

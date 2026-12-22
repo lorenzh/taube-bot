@@ -18,3 +18,4 @@ export { AgentSettingsStore } from './stores/agent-settings.store';
 export { AgentCreateStore } from './stores/agent-create.store';
 export { AgentFileStore } from './stores/agent-file.store';
 export { MemoryApi } from './api/memory-api';
+export { LiveApi, type LiveSettings, type Listing, type Activity } from './api/live';
