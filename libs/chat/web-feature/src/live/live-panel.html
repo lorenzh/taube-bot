@@ -37,11 +37,7 @@
   </button>
   }
 </nav>
-<main class="flex min-h-0 flex-1 flex-col overflow-auto">
-  @if(active()==='terminal'){@defer(on immediate){<ta-live-terminal />}} @else
-  if(active()==='desktop'){@defer(on immediate){<ta-live-desktop />}} @else
-  if(active()==='files'){<ta-live-files />} @else{<ta-live-activity />}
-</main>
+<ta-live-content [active]="active()" />
 }@else{
 <ta-live-access class="m-auto" />
 }

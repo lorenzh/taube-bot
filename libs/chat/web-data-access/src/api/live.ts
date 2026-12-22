@@ -11,6 +11,7 @@ export interface LiveSettings {
 }
 
 export interface Activity {
+  liveOutput?: string;
   requestId: string | null;
   tools: {
     index: number;
@@ -59,8 +60,8 @@ export class LiveApi {
   async settings(id: string, signal: AbortSignal, value?: LiveSettings): Promise<LiveSettings> {
     return (await request(base(id) + 'settings', signal, value, 'PUT')).json();
   }
-  async activity(id: string, signal: AbortSignal): Promise<Activity> {
-    return (await request(base(id) + 'activity', signal)).json();
+  async activity(id: string, signal: AbortSignal, watch: boolean): Promise<Activity> {
+    return (await request(base(id) + (watch ? 'activity?watch=1' : 'activity'), signal)).json();
   }
   async start(id: string, signal: AbortSignal) {
     await request(base(id) + 'start', signal, {});

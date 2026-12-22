@@ -1,3 +1,4 @@
+import type { Page, WebSocketRoute } from '@playwright/test';
 import { createAgent } from './support/chat-data';
 import { expect, test } from './support/signed-in';
 
@@ -33,11 +34,51 @@ test('Live workspace mounts the selected client and reconnects view-only after c
 }) => {
   const agent = await createAgent(page, 'Live clients');
   const base = '**/api/live/' + agent.id;
+  await mockWorkspace(page, base);
+  const shells: WebSocketRoute[] = [];
+  const keys: string[] = [];
+  const modes: string[] = [];
+  await page.routeWebSocket(base + '/terminal?*', (socket) => {
+    shells.push(socket);
+    socket.onMessage((data) => {
+      if (typeof data === 'string') keys.push(data);
+    });
+  });
+  await page.routeWebSocket(base + '/desktop?*', (socket) => {
+    modes.push(new URL(socket.url()).searchParams.get('mode') ?? '');
+  });
+  await page.goto('/agents/' + agent.id);
+  await page.getByTestId('live-open').click();
+  await expect(page.getByTestId('live-output')).toHaveText('<i>demo</i>');
+  await page.getByTestId('live-terminal').click();
+  await expect(page.locator('.xterm-screen')).toBeVisible();
+  await expect(page.locator('ta-live-terminal [role=status]')).toContainText('Verbunden');
+  await page.getByRole('button', { name: 'Tab', exact: true }).click();
+  await expect.poll(() => keys).toContain('\t');
+  await page.getByRole('button', { name: 'Neues Terminal' }).click();
+  await expect.poll(() => shells.length).toBe(2);
+  shells[0]?.send('background');
+  await page.locator('ta-live-terminal').getByRole('button', { name: '1', exact: true }).click();
+  await expect(page.locator('.xterm-rows:visible')).toContainText('background');
+  expect(shells).toHaveLength(2);
+  await page.getByTestId('live-desktop').click();
+  await expect.poll(() => modes).toEqual(['view']);
+  await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
+  await expect.poll(() => modes).toEqual(['view', 'control']);
+  await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
+  await expect.poll(() => modes).toEqual(['view', 'control', 'view']);
+  await expect(page.locator('.xterm-screen')).toHaveCount(0);
+});
+
+async function mockWorkspace(page: Page, base: string) {
   await page.route(base + '/status', (route) =>
     route.fulfill({ json: { running: true, authorized: true } }),
   );
   await page.route(base + '/activity', (route) =>
     route.fulfill({ json: { requestId: null, tools: [] } }),
+  );
+  await page.route(base + '/activity?watch=1', (route) =>
+    route.fulfill({ json: { requestId: null, tools: [], liveOutput: '<i>demo</i>' } }),
   );
   await page.route(base + '/settings', (route) =>
     route.fulfill({
@@ -51,28 +92,4 @@ test('Live workspace mounts the selected client and reconnects view-only after c
       },
     }),
   );
-  const keys: string[] = [];
-  const modes: string[] = [];
-  await page.routeWebSocket(base + '/terminal?*', (socket) =>
-    socket.onMessage((data) => {
-      if (typeof data === 'string') keys.push(data);
-    }),
-  );
-  await page.routeWebSocket(base + '/desktop?*', (socket) => {
-    modes.push(new URL(socket.url()).searchParams.get('mode') ?? '');
-  });
-  await page.goto('/agents/' + agent.id);
-  await page.getByTestId('live-open').click();
-  await page.getByTestId('live-terminal').click();
-  await expect(page.locator('.xterm-screen')).toBeVisible();
-  await expect(page.locator('ta-live-terminal [role=status]')).toContainText('Verbunden');
-  await page.getByRole('button', { name: 'Tab', exact: true }).click();
-  await expect.poll(() => keys).toContain('\t');
-  await page.getByTestId('live-desktop').click();
-  await expect.poll(() => modes).toEqual(['view']);
-  await page.getByRole('button', { name: 'Übernehmen', exact: true }).click();
-  await expect.poll(() => modes).toEqual(['view', 'control']);
-  await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
-  await expect.poll(() => modes).toEqual(['view', 'control', 'view']);
-  await expect(page.locator('.xterm-screen')).toHaveCount(0);
-});
+}

@@ -9,6 +9,7 @@ import {
 
 const initial = {
   open: false,
+  watch: false,
   expanded: false,
   phase: 'loading' as 'loading' | 'locked' | 'stopped' | 'ready' | 'failed',
   busy: false,
@@ -21,7 +22,12 @@ const initial = {
 type State = typeof initial;
 type Update = (state: Partial<State>) => void;
 
-async function refresh(api: LiveApi, id: string, signal: AbortSignal, set: Update) {
+async function refresh(
+  api: LiveApi,
+  id: string,
+  signal: AbortSignal,
+  { set, watch }: { set: Update; watch: boolean },
+) {
   const { authorized, running } = await api.status(id, signal);
   signal.throwIfAborted();
   if (!authorized) {
@@ -36,20 +42,20 @@ async function refresh(api: LiveApi, id: string, signal: AbortSignal, set: Updat
   signal.throwIfAborted();
   set({ phase: 'ready', settings });
   try {
-    const activity = await api.activity(id, signal);
+    const activity = await api.activity(id, signal, watch);
     if (!signal.aborted) set({ activity, activityError: false });
   } catch {
     if (!signal.aborted) set({ activity: null, activityError: true });
   }
 }
 
-function poll(api: LiveApi, id: string, set: Update) {
+function poll(api: LiveApi, id: string, watch: boolean, set: Update) {
   const controller = new AbortController();
   const { signal } = controller;
   let timer: ReturnType<typeof setTimeout>;
   async function tick() {
     try {
-      await refresh(api, id, signal, set);
+      await refresh(api, id, signal, { set, watch });
     } catch {
       if (!signal.aborted) set({ phase: 'failed', activity: null });
     }
@@ -64,6 +70,17 @@ function poll(api: LiveApi, id: string, set: Update) {
 
 export const LiveStore = signalStore(
   withState(initial),
+  withMethods((store) => ({
+    watchActivity(watch: boolean) {
+      patchState(store, (state) => ({
+        watch,
+        activity:
+          watch || !state.activity
+            ? state.activity
+            : { requestId: state.activity.requestId, tools: state.activity.tools },
+      }));
+    },
+  })),
   withMethods((store, api = inject(LiveApi), chat = inject(ChatStore)) => {
     let current: AbortController | undefined;
     return {
@@ -104,7 +121,7 @@ export const LiveStore = signalStore(
         const id = chat.agent()?.id;
         store.revision();
         if (!id || store.busy() || !(store.open() || chat.runningRequestId() || cached())) return;
-        cleanup(poll(api, id, (state) => patchState(store, state)));
+        cleanup(poll(api, id, store.open() && store.watch(), (state) => patchState(store, state)));
       });
     },
     onDestroy() {

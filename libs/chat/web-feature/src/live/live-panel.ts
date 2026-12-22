@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import { input, Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideX,
@@ -18,6 +18,16 @@ import { LiveDesktop } from './live-desktop';
 import { LiveTerminal } from './live-terminal';
 import { LiveActivity } from './live-activity';
 
+@Component({
+  selector: 'ta-live-content',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [LiveFiles, LiveDesktop, LiveTerminal, LiveActivity],
+  templateUrl: './live-content.html',
+  host: { class: 'flex min-h-0 flex-1 flex-col overflow-auto' },
+})
+class LiveContent {
+  readonly active = input.required<string>();
+}
 const tabs = [
   { id: 'activity', icon: 'lucideActivity' },
   { id: 'terminal', icon: 'lucideTerminal' },
@@ -38,16 +48,7 @@ class LiveAccess {
 @Component({
   selector: 'ta-live-workspace',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    LiveAccess,
-    HlmButton,
-    TranslocoPipe,
-    NgIcon,
-    LiveFiles,
-    LiveDesktop,
-    LiveTerminal,
-    LiveActivity,
-  ],
+  imports: [LiveAccess, HlmButton, TranslocoPipe, NgIcon, LiveContent],
   providers: [
     provideIcons({
       lucideX,

@@ -1,4 +1,4 @@
-import { computed, Component, ChangeDetectionStrategy, inject, input } from '@angular/core';
+import { effect, computed, Component, ChangeDetectionStrategy, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChatStore } from '@taube-bot/chat/web-data-access';
 import { formatTime } from '@taube-bot/shared/util';
@@ -13,6 +13,18 @@ import { LiveStore } from './live-store';
   host: { class: 'block space-y-3 p-3 text-sm' },
 })
 export class LiveActivity {
+  constructor() {
+    effect((cleanup) => {
+      if (this.compact()) return;
+      const update = () => this.live.watchActivity(!document.hidden);
+      update();
+      document.addEventListener('visibilitychange', update);
+      cleanup(() => {
+        document.removeEventListener('visibilitychange', update);
+        this.live.watchActivity(false);
+      });
+    });
+  }
   readonly compact = input(false);
   protected readonly live = inject(LiveStore);
   protected readonly chat = inject(ChatStore);

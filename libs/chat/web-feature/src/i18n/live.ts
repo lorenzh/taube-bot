@@ -1,6 +1,7 @@
 export const liveEn = {
   title: 'Live workspace',
   activity: 'Activity',
+  note: 'Ask the agent to use ta live run -- … to show command output here.',
   terminal: 'Terminal',
   desktop: 'Desktop',
   files: 'Files',
@@ -40,6 +41,7 @@ export const liveEn = {
 export const liveDe = {
   title: 'Live-Arbeitsbereich',
   activity: 'Aktivität',
+  note: 'Bitte den Agenten, mit ta live run -- … die Befehlsausgabe hier zu zeigen.',
   terminal: 'Terminal',
   desktop: 'Desktop',
   files: 'Dateien',
