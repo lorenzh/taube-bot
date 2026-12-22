@@ -6,6 +6,8 @@ The agent API as Hono routes for `ta` (spec §4, §8.2). The server mounts them 
 
 ## Public API
 
+`POST /live` requires the container token and passes a validated verification event to `live(agent, event)`. The callback checks for a watcher and a running turn. Without it, the route returns `{ accepted: false }`.
+
 - `createAgentApiRoutes({ service, logger })`: every route needs `Authorization: Bearer <container token>`; a refused call is `401` and logged without the header. Answers are `Cache-Control: no-store`; a failure is `{"error", "code"}`.
 - `POST /notify` (8 KiB cap), `GET /vault`, `GET /vault/:name`, `POST /vault`, `PATCH /vault/:name` (256 KiB cap): no route sets or returns a secret value.
 - `POST /vault-run` (512 KiB cap): `ta vault run`; answers `application/x-ndjson` frames of masked output and an `exit` or `error` frame. When the client goes away, the run's abort signal kills the program.

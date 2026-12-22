@@ -7,6 +7,7 @@ import { readBody } from './route-helpers';
 import { SHARED_ERROR, type AgentId } from '@taube-bot/shared/contracts';
 import {
   AGENT_API_PATH,
+  LiveOutput,
   SubagentOffset,
   SubagentStatus,
   AGENT_API_BASE_PATH,
@@ -27,6 +28,7 @@ export { AGENT_API_BASE_PATH };
 
 export interface AgentApiRoutesOptions {
   readonly service: AgentApiService;
+  live?: ((agent: AgentId, event: LiveOutput) => boolean) | undefined;
   skills?: ((agent: AgentId, tool: SkillsTool) => Promise<SkillsResult>) | undefined;
   memory?: ((agent: AgentId, tool: MemoryTool) => MemoryResult) | undefined;
   routines?: ((agent: AgentId, cmd: RoutineCommand) => RoutineAnswer) | undefined;
@@ -43,6 +45,7 @@ export function createAgentApiRoutes({
   service,
   logger,
   subagents,
+  live,
   routines,
   memory,
   skills,
@@ -54,6 +57,7 @@ export function createAgentApiRoutes({
     c.res.headers.set('Cache-Control', 'no-store');
   });
   addDataRoutes(routes, { memory, routines, skills });
+  addLiveRoute(routes, live);
   routes.get(AGENT_API_PATH.subagents, (c) => {
     const status = SubagentStatus.safeParse(c.req.query('status') ?? 'all');
     const offset = SubagentOffset.safeParse(c.req.query('offset') ?? '0');
@@ -104,6 +108,18 @@ function addDataRoutes(
       const cmd = await readBody(c, MemoryTool);
       if (!cmd.ok || !memory) return errorResponse(c, SHARED_ERROR.invalidInput);
       return c.json(memory(c.get('agentId'), cmd.value));
+    },
+  );
+}
+
+function addLiveRoute(routes: Hono<AgentApiEnv>, live: AgentApiRoutesOptions['live']) {
+  routes.post(
+    AGENT_API_PATH.live,
+    bodyLimit({ maxSize: 32 * 1024, onError: tooLarge }),
+    async (c) => {
+      const event = await readBody(c, LiveOutput);
+      if (!event.ok) return errorResponse(c, SHARED_ERROR.invalidInput);
+      return c.json({ accepted: live?.(c.get('agentId'), event.value) ?? false });
     },
   );
 }
