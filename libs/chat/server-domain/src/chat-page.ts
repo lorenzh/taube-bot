@@ -1,7 +1,7 @@
 import type { ChatPage, ChatPageQuery } from '@taube-bot/chat/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import type { ChatDependencies } from './chat-dependencies';
-import { toChatMessage } from './to-chat-message';
+import { timelineMessages } from './to-chat-message';
 
 /** A page of the endless chat, oldest first; one row more tells whether older ones exist. */
 export function chatPage(
@@ -21,7 +21,7 @@ export function chatPage(
     chatSessionId = source.chatSessionId;
   }
   const rows = deps.messages.newestFirst({ agentId, before, chatSessionId, limit: limit + 1 });
-  const page = rows.slice(0, limit).reverse().map(toChatMessage);
+  const page = timelineMessages(deps, rows.slice(0, limit).reverse());
   const oldest = page[0];
   return {
     ...eligibility(deps, agentId, chatSessionId),

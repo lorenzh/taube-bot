@@ -22,6 +22,7 @@ export const de = {
     saving: 'Speichern …',
   },
   settings: {
+    memories: 'Erinnerungen',
     instructions: 'Anweisungen',
     setup: 'Setup',
     emptyInstructions: 'Keine Anweisungen hinterlegt',
@@ -163,6 +164,17 @@ export const de = {
     more: '+{{count}} weitere',
   },
   sessions: {
+    actions: 'Nachrichtenoptionen',
+    context: 'Kontext ansehen',
+    save: 'Als Erinnerung speichern',
+    resumed: 'Fortgesetzt',
+    blank: 'Ohne Erinnerungen starten',
+    resume: 'Fortsetzen',
+    continuing: 'Weiter in „{{title}}“',
+    private: 'Ohne Erinnerungen',
+    counts: 'Abschnitte · {{sections}} / Nachrichten · {{messages}}',
+    keep: 'Bestätigte Erinnerungen behalten ({{count}})',
+
     tooLong: 'Der Titel darf höchstens {{limit}} Zeichen lang sein.',
     history: 'Session-Verlauf',
     title: 'Sessions',

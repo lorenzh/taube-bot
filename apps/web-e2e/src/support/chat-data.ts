@@ -117,8 +117,3 @@ export function seedProposals(name: string): number[] {
     }),
   ) as number[];
 }
-
-export async function selectLatest(page: Page) {
-  await page.getByTestId('session-history').click();
-  await page.getByTestId('session-row').first().click();
-}

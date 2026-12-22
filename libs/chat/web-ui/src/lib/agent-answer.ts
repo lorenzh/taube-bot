@@ -22,7 +22,6 @@ export class AgentAnswer {
     input.required<
       Pick<ChatMessage, 'text' | 'status' | 'abortReason' | 'errorCode' | 'tools' | 'omittedTools'>
     >();
-  readonly time = input('');
   readonly canRetry = input(false);
   readonly retry = output();
 

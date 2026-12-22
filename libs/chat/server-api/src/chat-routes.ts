@@ -128,7 +128,11 @@ function sessionRoutes(routes: Hono, service: ChatService) {
   routes.delete('/:agentId/sessions/:id', (c) => {
     const id = parseInput(ChatSessionId, Number(c.req.param('id')));
     if (!id.ok) return errorResponse(c, id.code);
-    const result = service.deleteSession(agentOf(c), id.value);
+    const result = service.deleteSession(
+      agentOf(c),
+      id.value,
+      c.req.query('keepMemories') === 'true',
+    );
     return result.ok ? c.body(null, NO_CONTENT) : errorResponse(c, result.code);
   });
 }

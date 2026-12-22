@@ -1,3 +1,4 @@
+import { MemoryTool, type MemoryResult } from '@taube-bot/chat/contracts';
 import { RoutineCommand, type RoutineAnswer } from '@taube-bot/routines/contracts';
 import { bodyLimit } from 'hono/body-limit';
 import { tooLarge } from './error-status';
@@ -25,6 +26,7 @@ export { AGENT_API_BASE_PATH };
 
 export interface AgentApiRoutesOptions {
   readonly service: AgentApiService;
+  memory?: ((agent: AgentId, tool: MemoryTool) => MemoryResult) | undefined;
   routines?: ((agent: AgentId, cmd: RoutineCommand) => RoutineAnswer) | undefined;
   subagents?: ((agent: AgentId, status: string, offset: number) => unknown[]) | undefined;
   readonly logger: Logger;
@@ -40,6 +42,7 @@ export function createAgentApiRoutes({
   logger,
   subagents,
   routines,
+  memory,
 }: AgentApiRoutesOptions): Hono {
   const routes = new Hono<AgentApiEnv>();
   routes.use(requireToken(service, logger));
@@ -47,15 +50,7 @@ export function createAgentApiRoutes({
     await next();
     c.res.headers.set('Cache-Control', 'no-store');
   });
-  routes.post(
-    AGENT_API_PATH.routines,
-    bodyLimit({ maxSize: 128 * 1024, onError: tooLarge }),
-    async (c) => {
-      const cmd = await readBody(c, RoutineCommand);
-      if (!cmd.ok || !routines) return errorResponse(c, SHARED_ERROR.invalidInput);
-      return c.json(routines(c.get('agentId'), cmd.value));
-    },
-  );
+  addDataRoutes(routes, { memory, routines });
   routes.get(AGENT_API_PATH.subagents, (c) => {
     const status = SubagentStatus.safeParse(c.req.query('status') ?? 'all');
     const offset = SubagentOffset.safeParse(c.req.query('offset') ?? '0');
@@ -75,4 +70,28 @@ export function createAgentApiRoutes({
   });
   // The caller's environment type stays inside; the app that mounts the routes sees a plain Hono.
   return new Hono().route('/', routes);
+}
+function addDataRoutes(
+  routes: Hono<AgentApiEnv>,
+  { memory, routines }: Pick<AgentApiRoutesOptions, 'memory' | 'routines'>,
+) {
+  routes.post(
+    AGENT_API_PATH.routines,
+    bodyLimit({ maxSize: 128 * 1024, onError: tooLarge }),
+    async (c) => {
+      const cmd = await readBody(c, RoutineCommand);
+      if (!cmd.ok || !routines) return errorResponse(c, SHARED_ERROR.invalidInput);
+      return c.json(routines(c.get('agentId'), cmd.value));
+    },
+  );
+
+  routes.post(
+    AGENT_API_PATH.memory,
+    bodyLimit({ maxSize: 16 * 1024, onError: tooLarge }),
+    async (c) => {
+      const cmd = await readBody(c, MemoryTool);
+      if (!cmd.ok || !memory) return errorResponse(c, SHARED_ERROR.invalidInput);
+      return c.json(memory(c.get('agentId'), cmd.value));
+    },
+  );
 }

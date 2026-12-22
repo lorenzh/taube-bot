@@ -45,7 +45,9 @@ export type ChatPublish = <Type extends ChatEventType>(
   payload: ChatEventPayload<Type>,
 ) => Result<number, string>;
 
+import type { ContextService } from './context/service';
 export interface ChatPorts {
+  readonly context?: ContextService;
   proposalReport?(agent: AgentId): { text: string; delivered(): void } | undefined;
 
   modeMissing?(backend: ChatAgent['backend']): boolean;

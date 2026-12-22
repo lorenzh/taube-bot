@@ -17,7 +17,7 @@
         "@date-fns/tz": "^1.5.0",
         "@hono/bun": "1.0.2",
         "@jsverse/transloco": "8.4.1",
-        "@losoft/taube": "0.8.1-next.270",
+        "@losoft/taube": "0.9.0",
         "@ng-icons/core": "^33.4.0",
         "@ng-icons/lucide": "^33.4.0",
         "@ngrx/signals": "22.0.1",
@@ -413,7 +413,7 @@
 
     "@lmdb/lmdb-win32-x64": ["@lmdb/lmdb-win32-x64@3.5.6", "", { "os": "win32", "cpu": "x64" }, "sha512-1g7G0knRX2iV/voDu54yxrGqw5Dk0w2oIYb7dgJq8IkOi+m7wbD8Q3QpPFjh0C01G58S88dqGn03len6UPCXsg=="],
 
-    "@losoft/taube": ["@losoft/taube@0.8.1-next.270", "", { "dependencies": { "@agentclientprotocol/sdk": "1.9.0", "jsonata": "2.3.2" }, "bin": { "taube": "dist/cli.js", "taube-test-acp": "dist/taube-test-acp.js" } }, "sha512-tiR7lhVx9SpaB27m72h209aC6RJPIMNCcqVwhB8l4BW3yXouhodHGThrliETY4Ip1I3dg8FAR031P/5GA3IOXQ=="],
+    "@losoft/taube": ["@losoft/taube@0.9.0", "", { "dependencies": { "@agentclientprotocol/sdk": "1.9.0", "jsonata": "2.3.2" }, "bin": { "taube": "dist/cli.js", "taube-test-acp": "dist/taube-test-acp.js" } }, "sha512-CvevxyetD/xlP6fzPPR+KZKGUPgO0In9nkAb4Ah2lrmMiBCCkC8nQKFPLAjTj0VYaJ544wczcSRSFN2z1ITwGA=="],
 
     "@modelcontextprotocol/core": ["@modelcontextprotocol/core@2.3.1", "", { "dependencies": { "zod": "^4.2.0" } }, "sha512-laVmIhPGpWi7rG9q+0UigblRN0Hws/Yjlb6qLFtVqryXVLkc4h+yN8z731POD2LnAGQlFe7/tXhUm7Bi0YB91g=="],
 

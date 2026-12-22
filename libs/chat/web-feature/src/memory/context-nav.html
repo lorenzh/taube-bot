@@ -1,0 +1,13 @@
+<ta-memory-header [titleKey]="titleKey()" [agent]="agent()" [back]="back()" />
+<nav class="flex flex-wrap gap-2">
+  <a hlmBtn class="h-11" variant="outline" [routerLink]="['/agents',agent(),'memory']"
+    >{{'memory.memories'|transloco}}</a
+  >
+  @if(!archive()){
+  <a hlmBtn class="h-11" variant="outline" [routerLink]="['/agents',agent(),'summaries']"
+    >{{'memory.archiveList'|transloco}}</a
+  >} @if(archive()||historical()){
+  <a hlmBtn class="h-11" variant="outline" [routerLink]="['/agents',agent(),'context']"
+    >{{'memory.preview'|transloco}}</a
+  >}
+</nav>

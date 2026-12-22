@@ -106,3 +106,33 @@ it('§9.5: maps a parent run to its original chain and only for its owner', () =
   expect(sessions.chainOf(AGENT, id)).toBe(first.id);
   expect(sessions.chainOf(AgentId.parse('mail'), id)).toBeUndefined();
 });
+
+it('backfills historical boundaries with the same agent isolation as new inserts', async () => {
+  const other = AgentId.parse('analysis');
+  const session = (agentId: AgentId) =>
+    sessions.insertSession({ agentId, backend: 'codex', startedAt: NOW });
+  const a = session(AGENT);
+  const b = session(AGENT);
+  const c = session(other);
+  for (const [index, row] of [a, c, a, b, a].entries()) {
+    messages.insert({ ...answer(row.id, 'req-' + index, index + 1), agentId: row.agentId });
+  }
+  const ids = [1, 2, 3, 4, 5];
+  const before = sessions.sections(AGENT, ids);
+  expect(before).toEqual([
+    { id: 1, title: 'Done.', previousMessageId: null },
+    { id: 4, title: 'Done.', previousMessageId: null },
+    { id: 5, title: 'Done.', previousMessageId: 3 },
+  ]);
+  // Restore the pre-migration state on this isolated test database.
+  db.$client.exec('DROP TRIGGER chat_section_start; DROP TABLE chat_sections;');
+  db.$client.exec(await Bun.file(join(MIGRATIONS, '0020_square_clea.sql')).text());
+  expect(sessions.sections(AGENT, ids)).toEqual(before);
+  expect(sessions.sections(other, ids)).toEqual([
+    { id: 2, title: 'Done.', previousMessageId: null },
+  ]);
+  sessions.deleteSession(AGENT, a.id);
+  expect(sessions.sections(AGENT, ids)).toEqual([
+    { id: 4, title: 'Done.', previousMessageId: null },
+  ]);
+});

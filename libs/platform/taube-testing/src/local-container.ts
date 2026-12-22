@@ -6,6 +6,8 @@ import { BUN, TAUBE_CLI, TEST_ADAPTER } from './taube-package';
 
 /** A `taube-test-acp` scenario (Taube's test adapter guide): steps the adapter plays in order. */
 export interface Scenario {
+  readonly sessionEntryPoint?: 'load' | 'resume';
+  readonly rejectMcp?: boolean;
   readonly steps: readonly Readonly<Record<string, unknown>>[];
 }
 

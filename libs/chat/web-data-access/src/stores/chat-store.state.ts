@@ -26,6 +26,7 @@ export interface ChatStoreState {
   readonly selectedSessionId: ChatSessionId | null;
   readonly nextOffset: number | null;
   readonly sessionsLoading: boolean;
+  readonly withoutMemory: boolean;
   readonly explicitResume: boolean;
   readonly followRequest: RequestId | null;
 
@@ -54,6 +55,7 @@ export const INITIAL_CHAT_STATE: ChatStoreState = {
   selectedSessionId: null,
   nextOffset: null,
   sessionsLoading: false,
+  withoutMemory: false,
   explicitResume: false,
   followRequest: null,
 

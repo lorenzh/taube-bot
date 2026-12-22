@@ -8,7 +8,7 @@ import { eventually } from '../testing/real-chat-setup';
 import { SLOW_SCENARIOS } from './real-helpers';
 
 // Spec §13: the fake Taube of the chat's unit tests answers like the real Taube CLI
-// (0.8.1-next.270 with `taube-test-acp`) in every case the chat relies on. Each case runs on
+// (0.9.0 with `taube-test-acp`) in every case the chat relies on. Each case runs on
 // both and compares what the chat reads, with IDs replaced by names.
 
 let local: LocalTaube;

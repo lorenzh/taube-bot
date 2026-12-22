@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import { patchState, type WritableStateSource } from '@ngrx/signals';
-import { removeAllEntities, type EntityState } from '@ngrx/signals/entities';
+import { type EntityState } from '@ngrx/signals/entities';
 import { CHAT_ERROR, type ChatMessage, type ChatSessionId } from '@taube-bot/chat/contracts';
 import { QUEUE_ERROR } from '@taube-bot/queue/contracts';
 import type { AgentId, RequestId } from '@taube-bot/shared/contracts';
@@ -13,6 +13,7 @@ export interface ActionStore extends WritableStateSource<
   ChatStoreState & EntityState<ChatMessage>
 > {
   readonly agentId: Signal<AgentId | null>;
+  readonly withoutMemory: Signal<boolean>;
   readonly selectedSessionId: Signal<ChatSessionId | null>;
   readonly explicitResume: Signal<boolean>;
   readonly sessionsLoading: Signal<boolean>;
@@ -60,21 +61,23 @@ export async function sendMessage(
     return false;
   const fresh = id === null || replyTo !== undefined;
   const options = fresh
-    ? { replyTo }
+    ? { replyTo, withoutMemory: store.withoutMemory() || undefined }
     : { chatSessionId: id, explicitResume: store.explicitResume() };
   patchState(store, { sending: true });
   const sent = await runAction(store, async (agentId) => {
     const entry = await api.send(agentId, content, fresh ? 'new' : 'continue', options);
     if (entry.ok && store.agentId() === agentId) {
       if (entry.value.chatSessionId === null)
-        patchState(store, removeAllEntities(), {
+        patchState(store, {
           selectedSessionId: null,
           answer: null,
-          nextBefore: null,
-          loadingOlder: false,
           retriedRequestId: null,
         });
-      patchState(store, { followRequest: entry.value.requestId, explicitResume: false });
+      patchState(store, {
+        followRequest: entry.value.requestId,
+        explicitResume: false,
+        withoutMemory: false,
+      });
       void store.refreshState();
       if (entry.value.chatSessionId === null || fresh) void store.followSent();
     }

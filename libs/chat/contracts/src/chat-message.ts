@@ -48,6 +48,7 @@ export type ChatTool = z.infer<typeof ChatTool>;
 
 /** A message in one conversation (spec §9.4). Times are UTC ISO strings. */
 export const ChatMessage = z.object({
+  section: z.object({ title: z.string(), previousMessageId: ChatMessageId.nullable() }).optional(),
   id: ChatMessageId,
   agentId: AgentId,
   /** A change of it between two messages is the divider of a new session. */
@@ -82,10 +83,12 @@ export const SendMessageInput = z
   .strictObject({
     chatSessionId: ChatSessionId.optional(),
     explicitResume: z.boolean().optional(),
+    withoutMemory: z.boolean().optional(),
     replyTo: RequestId.optional(),
     content: z.string().refine((text) => text.trim() !== '', 'must not be blank'),
     mode: SendMode.default('continue'),
   })
+  .refine((v) => !v.withoutMemory || v.mode === 'new')
   .refine((v) => v.chatSessionId === undefined || v.mode === 'continue');
 export type SendMessageInput = z.infer<typeof SendMessageInput>;
 
@@ -165,6 +168,8 @@ export const ChatSessionSummary = z.object({
   chatSessionId: ChatSessionId,
   title: z.string(),
   updatedAt: UtcTime,
+  sectionCount: z.int().optional(),
+  memoryCount: z.int().optional(),
   messageCount: z.int().nonnegative(),
   canResume: z.boolean(),
 });

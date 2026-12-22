@@ -1,0 +1,36 @@
+<time [attr.datetime]="message().createdAt">{{time()}}</time>
+<button
+  type="button"
+  class="size-11"
+  hlmBtn
+  variant="ghost"
+  [attr.aria-label]="'chat.sessions.actions'|transloco"
+  [cdkMenuTriggerFor]="menu"
+>
+  <ng-icon name="lucideEllipsis" aria-hidden="true" />
+</button>
+<ng-template #menu>
+  <div
+    cdkMenu
+    class="bg-popover text-popover-foreground flex flex-col rounded-xl border p-1 shadow-md"
+  >
+    <a
+      cdkMenuItem
+      hlmBtn
+      variant="ghost"
+      class="h-11 justify-start"
+      routerLink="context"
+      [queryParams]="{request:message().requestId}"
+      >{{'chat.sessions.context'|transloco}}</a
+    >
+    <a
+      cdkMenuItem
+      hlmBtn
+      variant="ghost"
+      class="h-11 justify-start"
+      routerLink="memory"
+      [queryParams]="{messageId:message().id}"
+      >{{'chat.sessions.save'|transloco}}</a
+    >
+  </div>
+</ng-template>

@@ -19,6 +19,10 @@ Shared schemas, limits and error codes of the chat of an agent (spec §9.4), use
 
 `ChatState.runningSessionId` identifies the turn receiving deltas, independently of the default conversation. Waiting feedback carries its target session ID. Unassigned routines have no selected session.
 
+`MemoryCommand` describes owner operations. `MemoryTool` accepts only scoped reads and proposals. Both use `MemoryResult` for pages and typed conflicts.
+
+`ContextCommand` and `ContextResult` validate settings, summary revisions and inspection data. `withoutMemory` is valid only on fresh sends.
+
 ## Tests
 
 `bun nx test chat-contracts`: schema defaults and limits.

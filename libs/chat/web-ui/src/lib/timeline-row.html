@@ -7,13 +7,28 @@
 </div>
 } @case ('session') {
 <div
-  class="text-muted-foreground flex items-center gap-2.5 text-xs"
-  role="separator"
+  class="text-muted-foreground flex items-center justify-center gap-2 text-xs"
   data-testid="session-divider"
 >
-  <span class="bg-border h-px flex-1"></span>{{ 'chat.history.newSession' | transloco }}<span
-    class="bg-border h-px flex-1"
-  ></span>
+  <span class="bg-border h-px flex-1"></span>
+  @if(row.previous){
+  <a
+    class="min-w-0 max-w-[55%] truncate py-3 hover:underline"
+    [routerLink]="[]"
+    [queryParams]="{messageId:row.previous}"
+    >{{'chat.sessions.resumed'|transloco}} · {{row.message.section?.title ?? row.time}}</a
+  >
+  }@else{
+  <span>{{'chat.history.newSession'|transloco}} · {{row.time}}</span>
+  }
+  <span aria-hidden="true">·</span>
+  <a
+    class="py-3 underline underline-offset-4"
+    routerLink="context"
+    [queryParams]="{request:row.message.requestId}"
+    >{{'chat.sessions.context'|transloco}}</a
+  >
+  <span class="bg-border h-px flex-1"></span>
 </div>
 } @case ('message') { @if(row.message.role==='agent'&&row.message.kind==='routine'){
 <div class="flex items-center justify-between text-sm font-medium">
@@ -25,6 +40,8 @@
 }
 <ta-chat-message
   [message]="row.message"
+  [attr.data-session]="row.message.chatSessionId"
+  [attr.data-message-id]="row.message.id"
   [attr.data-turn]="row.message.requestId"
   [time]="row.time"
   [canRetry]="canRetry()"

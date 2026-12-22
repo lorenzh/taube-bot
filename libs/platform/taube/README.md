@@ -14,6 +14,8 @@ Builds and runs the Taube CLI calls of spec §10.2 through the launcher's `exec`
 - `parseDeltaLine`, `parseSessionEventLine`: lines of `sessions turns --deltas` and `sessions watch` as the types of `@losoft/taube/contract` (same version as the agent image).
 - `checkTaubeVersion`, `TESTED_TAUBE_VERSIONS`, `TAUBE_ERROR`.
 
+`memoryTools` on new sessions registers a fixed stdio memory server in the agent container. The command carries no credentials. Native follow-ups inherit the original registration.
+
 ## Tests
 
 `bun nx test platform-taube`: specs for the argv per backend, the parsers (synthetic fixtures), the version check and the client against the fake launcher of `@taube-bot/platform/launcher-client/testing`.

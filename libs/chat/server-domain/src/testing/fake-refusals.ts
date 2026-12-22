@@ -3,7 +3,7 @@ import type { CommandFailure } from '@taube-bot/platform/taube';
 import { TAUBE_ERROR } from '@taube-bot/platform/taube';
 
 /**
- * Taube's refusals as the real CLI (0.8.1-next.270) gives them: exit 1, the message on stderr,
+ * Taube's refusals as the real CLI (0.9.0) gives them: exit 1, the message on stderr,
  * and for a dispatch the failure code from the JSON on stdout. The integration tests of
  * `fake-parity.integration.spec.ts` hold the fake to them.
  */

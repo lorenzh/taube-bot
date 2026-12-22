@@ -18,3 +18,12 @@ export {
 } from './chat-sessions.schema';
 export { createNewSessionRequests, type NewSessionRequests } from './new-session-requests';
 export { chatNewSessionRequests } from './new-session-requests.schema';
+export { memoryRepository, type MemoryRepository } from './memory';
+export {
+  contextRepository,
+  type ContextRepository,
+  type Line,
+  type Job,
+  type Reference,
+} from './context';
+export { callSummaryProvider } from './ollama';

@@ -11,6 +11,8 @@ export interface NewSessionRequests {
     createdAt: string,
     chatSessionId?: number | null,
   ): void;
+  markPrivate(requestId: RequestId): void;
+  isPrivate(requestId: RequestId): boolean;
   transaction<T>(fn: () => T): T;
   target(requestId: RequestId): number | null | undefined;
   remove(requestId: RequestId): void;
@@ -20,6 +22,11 @@ export interface NewSessionRequests {
 export function createNewSessionRequests(db: Database): NewSessionRequests {
   const table = chatNewSessionRequests;
   return {
+    markPrivate(requestId) {
+      db.update(table).set({ withoutMemory: true }).where(eq(table.requestId, requestId)).run();
+    },
+    isPrivate: (requestId) =>
+      db.select().from(table).where(eq(table.requestId, requestId)).get()?.withoutMemory ?? false,
     transaction: (fn) => db.transaction(fn),
     target: (requestId) =>
       db.select().from(table).where(eq(table.requestId, requestId)).get()?.chatSessionId,

@@ -1,0 +1,21 @@
+@for(item of entries();track item.id){
+<ta-memory-item
+  class="block"
+  [scope]="scope()"
+  [entry]="item"
+  [busy]="api.busy()"
+  (edited)="edited.emit($event)"
+  (changed)="changed.emit($event)"
+/>
+}@empty{ @if(!api.busy()&&!api.error()){
+<p class="py-4 text-center text-sm text-muted-foreground">{{'memory.empty'|transloco}}</p>
+}} @if(next();as offset){<button
+  hlmBtn
+  type="button"
+  variant="outline"
+  class="h-11"
+  [disabled]="api.busy()"
+  (click)="more.emit(offset)"
+>
+  {{'memory.more'|transloco}}</button
+>}

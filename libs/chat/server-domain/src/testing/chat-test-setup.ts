@@ -28,6 +28,7 @@ function migratedDatabase(dataDir: string): Database {
 }
 
 export interface ChatTestOptions {
+  readonly context?: import('../context/service').ContextService;
   readonly modeMissing?: boolean;
   readonly onAnswer?: (
     id: typeof AGENT,
@@ -68,6 +69,7 @@ export function openChatOn({ dataDir, db, clock, taube }: ChatParts, options: Ch
   ]);
   const published: { type: string; payload: unknown }[] = [];
   const chat = openChat({
+    ...(options.context ? { context: options.context } : {}),
     ...{ db, queue, clock, logger, runtime: runtime.runtime, taube },
     findAgent: (agentId) => agents.get(agentId),
     idleMinutesOf: (agent) => agent.idleMinutes ?? 20,

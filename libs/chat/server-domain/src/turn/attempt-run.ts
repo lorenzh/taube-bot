@@ -1,3 +1,4 @@
+import { sessionFailure } from './session-failure';
 import { CHAT_ERROR } from '@taube-bot/chat/contracts';
 import type { RequestId, TaubeSessionId } from '@taube-bot/shared/contracts';
 import type { ChatAgent, ChatDependencies } from '../chat-dependencies';
@@ -53,10 +54,30 @@ async function previousRunEnded(deps: ChatDependencies, turn: ActiveTurn, plan: 
  */
 const continuationFailed = ({ record }: RunEnd) =>
   record?.status === 'failed' &&
+  !sessionFailure(record.failure?.code) &&
   (record.failure?.code === LOAD_UNSUPPORTED || (record.turnNumber ?? null) === null);
 
+function composeContext(
+  deps: ChatDependencies,
+  { turn, agent, plan }: Omit<AttemptInput, 'taubeRequestId'>,
+  header: string,
+  fallback: string | undefined,
+) {
+  const message = turn.entry.content;
+  return turn.entry.kind === 'message'
+    ? deps.context?.dispatch({
+        agent: agent.id,
+        session: plan.chatSessionId,
+        request: turn.entry.requestId,
+        message,
+        header,
+        fallback,
+        mode: plan.kind === 'continue' ? 'resume' : plan.fresh ? 'fresh' : 'fallback',
+      })
+    : undefined;
+}
 function preparePrompt(deps: ChatDependencies, { turn, agent, plan }: AttemptInput) {
-  const handover = plan.kind === 'new' ? plan.handover : undefined;
+  const fallback = plan.kind === 'new' ? plan.handover : undefined;
   const message = turn.entry.content;
   const since =
     deps.messages
@@ -64,21 +85,30 @@ function preparePrompt(deps: ChatDependencies, { turn, agent, plan }: AttemptInp
       .find((m) => m.role === 'agent')?.createdAt ?? '';
   const subagents = deps.subagentHeader?.(agent.id, since, plan.chatSessionId);
   const report = deps.proposalReport?.(agent.id);
+  const decisions = report?.text;
+  const header = composePrompt({
+    workingMode: agent.workingMode,
+    subagents,
+    decisions,
+    message: '',
+  }).trimEnd();
+  const context = composeContext(deps, { turn, agent, plan }, header, fallback);
+  const handover = context?.handover ?? fallback;
   const prompt = composePrompt({
-    decisions: report?.text,
+    decisions,
     subagents,
     workingMode: agent.workingMode,
     handover,
     message,
   });
-  return { prompt, report };
+  return { prompt, report, valid: context?.valid };
 }
 /** Dispatches the run and follows it to its end; `undefined` when the dispatch failed. */
 async function dispatchAndFollow(deps: ChatDependencies, input: AttemptInput) {
   const { turn, agent, plan, taubeRequestId } = input;
-  const { prompt, report } = preparePrompt(deps, input);
+  const { prompt, report, valid } = preparePrompt(deps, input);
   const from = plan.kind === 'continue' ? (plan.from.taubeSessionId ?? undefined) : undefined;
-  const request = { chatSessionId: plan.chatSessionId, from, prompt, taubeRequestId };
+  const request = { chatSessionId: plan.chatSessionId, from, prompt, taubeRequestId, valid };
   const dispatched = await dispatchRun(deps, { turn, agent, request });
   if (!dispatched.ok) return dispatched;
   report?.delivered();
@@ -89,12 +119,17 @@ async function dispatchAndFollow(deps: ChatDependencies, input: AttemptInput) {
   return { ok: true as const, sessionId: dispatched.value, end };
 }
 
+function shouldWait({ turn, plan }: AttemptInput) {
+  return plan.kind === 'new' && plan.fresh && turn.entry.kind === 'message';
+}
 /** One run of the turn: dispatch, live answer, end (spec §9.4 steps 2 to 4). */
 export async function attemptRun(deps: ChatDependencies, input: AttemptInput): Promise<Attempt> {
   const { turn, plan } = input;
   const continuing = plan.kind === 'continue';
   const { chatSessionId } = plan;
   if (!(await previousRunEnded(deps, turn, plan))) return { continueFailed: true };
+  if (shouldWait(input))
+    await deps.context?.wait(input.agent.id, chatSessionId, () => turn.abortReason !== undefined);
   // Aborted before anything was sent: no run to start.
   if (turn.abortReason !== undefined) return { outcome: { chatSessionId } };
   const run = await dispatchAndFollow(deps, input);

@@ -15,6 +15,8 @@ Routes, limits, error codes and schemas of the agent API (spec §4, §8.2), whic
 - `ERROR_MESSAGES`, `errorBodyOf(code)`, `AgentApiErrorBody`: the `{"error", "code"}` shape of every failure (spec §4.1).
 - `NotifyInput`, `ChatHistoryQuery`: requests. `NotifyResult`, `VaultListResult`, `AgentListResult`, `AgentSummary`, `ChatHistoryResult`, `ChatHistoryMessage`: answers. Vault requests and entries come from `@taube-bot/vault/contracts`, also `VaultRunInput` and `VaultRunFrame`. `AGENT_API_STREAM_CONTENT_TYPE` is the NDJSON type of the `vault run` answer.
 
+`AGENT_API_PATH.memory` accepts the shared `MemoryTool` contract and returns a `MemoryResult` page.
+
 ## Tests
 
 `bun nx test agent-api-contracts`: the schema boundaries and the error body.

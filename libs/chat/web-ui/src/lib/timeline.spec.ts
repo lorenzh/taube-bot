@@ -31,3 +31,8 @@ describe('timelineOf', () => {
     expect(item).toMatchObject({ kind: 'message', time: '11:00' });
   });
 });
+
+it('links a resumed conversation to the previous section in A-B-A order', () => {
+  const rows = timelineOf([message(1), message(2, { chatSessionId: 2 }), message(3)], FORMAT);
+  expect(rows.at(-2)).toMatchObject({ kind: 'session', previous: 1 });
+});

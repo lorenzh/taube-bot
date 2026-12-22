@@ -28,6 +28,7 @@ export type { FakeRun } from './fake-runs';
 
 export interface FakeTaubeOptions {
   authRequired?: boolean;
+  mcpRefused?: boolean;
   /** The adapter cannot load native sessions: follow-ups fail like `load_unsupported`. */
   loadFails?: boolean;
   /** Dispatches answer with this launcher failure. */
@@ -85,6 +86,7 @@ function dispatchCalls(fake: Fake) {
     async dispatchNew({ requestId, prompt, target }) {
       calls.push({ op: 'dispatchNew', requestId, prompt });
       if (options.authRequired) return refusal('Authentication required.', 'auth_required');
+      if (options.mcpRefused) return refusal('Registration refused.', 'mcp_registration_failed');
       if (options.dispatchFailure !== undefined) return failure(options.dispatchFailure);
       if (options.dispatchRefusal !== undefined)
         return UNCERTAIN_FAILURES[options.dispatchRefusal]();
@@ -219,6 +221,11 @@ function runControls(store: FakeRuns) {
       const turn = run.turnNumber ?? 1;
       const line = { type: 'text' as const, seq: 1, turn, index: 0, responseAppend: text };
       run.watchers.forEach((watcher) => watcher.push(line));
+    },
+    rejectMemoryTools(sessionId: string) {
+      const run = store.get(sessionId);
+      run.turnNumber = undefined;
+      store.end(run, 'failed', { failureCode: 'mcp_registration_failed' });
     },
     finish(sessionId: string, status: SessionStatus = 'completed') {
       store.end(store.get(sessionId), status);

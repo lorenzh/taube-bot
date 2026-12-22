@@ -1,4 +1,4 @@
-import { createAgent, seedChat, selectLatest } from './support/chat-data';
+import { createAgent, seedChat } from './support/chat-data';
 import { expect, test } from './support/signed-in';
 
 test.use({ serviceWorkers: 'block' });
@@ -39,7 +39,7 @@ test('§11.1: long sub-agent identifiers wrap and card actions remain together',
     }),
   );
   await page.goto('/agents/' + agent.id);
-  await selectLatest(page);
+
   const card = page.getByTestId('subagent-card');
   const toggle = card.getByRole('button', { expanded: false });
   await toggle.press('Enter');

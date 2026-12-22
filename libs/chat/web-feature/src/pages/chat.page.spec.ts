@@ -188,7 +188,7 @@ describe('ChatPage', () => {
     });
 
     expect(byTestId(root, 'pause-choice')).toHaveLength(0);
-    expect(texts(root)).toEqual([]);
+    expect(texts(root)).toEqual(['Synthetic text 1']);
     await type('Synthetic question');
     byTestId(root, 'send')[0]?.click();
     await fixture.whenStable();

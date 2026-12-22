@@ -1,12 +1,23 @@
-import type { Proposals } from '@taube-bot/agents/server-domain';
+import { readGlobalFiles, type Proposals } from '@taube-bot/agents/server-domain';
 import type { StartedLogins } from './logins';
 import { observers } from './subagents';
 import type { PushNotify } from '@taube-bot/push/server-domain';
 import { agentNotifications } from './push';
 import type { Subagents } from '@taube-bot/subagents/server-domain';
 import type { AgentsService } from '@taube-bot/agents/server-domain';
-import { CHAT_API_PATH, createChatRoutes } from '@taube-bot/chat/server-api';
-import { openChat, type ChatPublish, type ChatService } from '@taube-bot/chat/server-domain';
+import {
+  CHAT_API_PATH,
+  createContextRoutes,
+  createMemoryRoutes,
+  createChatRoutes,
+} from '@taube-bot/chat/server-api';
+import {
+  openContext,
+  type ContextService,
+  openChat,
+  type ChatPublish,
+  type ChatService,
+} from '@taube-bot/chat/server-domain';
 import type { Database } from '@taube-bot/platform/db';
 import type { LauncherClient } from '@taube-bot/platform/launcher-client';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
@@ -38,6 +49,8 @@ export interface ChatStart {
 }
 
 export interface StartedChat {
+  readonly context: ContextService;
+  readonly extraRoutes: Record<string, Hono>;
   readonly ready: Promise<void>;
   readonly service: ChatService;
   readonly subagents: Subagents;
@@ -62,7 +75,13 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
   // Set right after the chat exists; the chat calls it only once a message comes.
   const late: { runtime?: ServerRuntime; subs?: Subagents } = {};
   const taube = createTaubeClient(launcher ?? noLauncher);
-  const service = chatService({ ...rest, launcher, agents, publish, guard }, late, taube);
+  const context = setupContext({ db, clock, agents }, () => service);
+  const service: ChatService = chatService(
+    { ...rest, launcher, agents, publish, guard },
+    late,
+    taube,
+    context,
+  );
   const monitor = observers({
     db,
     clock,
@@ -88,18 +107,49 @@ export function startChat({ launcher, agents, guard, publish, ...rest }: ChatSta
     ready,
     subagents: monitor.service,
     runtime,
+    context,
+    extraRoutes: memoryRoutes(context, guard),
     routes: createChatRoutes({ service, guard }),
   };
 }
 
+function setupContext(
+  { db, clock, agents }: Pick<ChatStart, 'db' | 'clock' | 'agents'>,
+  service: () => ChatService,
+) {
+  const context = openContext({
+    db,
+    now: () => clock.now(),
+    instructions: (id) => {
+      const agent = agents.get(id);
+      if (!agent.ok) return;
+      return {
+        agent: agent.value.instruction,
+        global: readGlobalFiles(db).instruction,
+        backend: agent.value.backend,
+      };
+    },
+    running: (id) => {
+      const state = service().state(id);
+      return state.ok ? state.value : undefined;
+    },
+  });
+  const timer = setInterval(() => {
+    void context.process().catch(() => clearInterval(timer));
+  }, 1000);
+  timer.unref();
+  return context;
+}
 function chatService(
   start: ChatStart,
   late: { runtime?: ServerRuntime; subs?: Subagents },
   taube: ReturnType<typeof createTaubeClient>,
+  context: ContextService,
 ) {
   const { db, queue, clock, logger, publish, settings } = start;
   const { agents, launcher, proposalReport, logins, notify } = start;
   return openChat({
+    context,
     db,
     queue,
     clock,
@@ -156,4 +206,11 @@ function control(
       }
     },
   });
+}
+
+function memoryRoutes(store: ContextService, guard: MiddlewareHandler) {
+  return {
+    '/api/context': createContextRoutes({ store, guard }),
+    '/api/memories': createMemoryRoutes({ store: store.store, guard }),
+  };
 }

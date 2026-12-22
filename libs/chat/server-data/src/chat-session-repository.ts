@@ -11,6 +11,7 @@ import {
 } from './chat-sessions.schema';
 
 export interface NewChatSession {
+  readonly withoutMemory?: boolean;
   readonly routineRequestId?: RequestId;
   readonly agentId: AgentId;
   readonly backend: Backend;

@@ -17,3 +17,4 @@ export { SubagentApi } from './api/subagents';
 export { AgentSettingsStore } from './stores/agent-settings.store';
 export { AgentCreateStore } from './stores/agent-create.store';
 export { AgentFileStore } from './stores/agent-file.store';
+export { MemoryApi } from './api/memory-api';

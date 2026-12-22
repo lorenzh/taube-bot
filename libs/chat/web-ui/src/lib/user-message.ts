@@ -15,7 +15,6 @@ import type { ChatMessage } from '@taube-bot/chat/contracts';
 })
 export class UserMessage {
   readonly message = input.required<Pick<ChatMessage, 'text' | 'kind'>>();
-  readonly time = input('');
 
   /** The key of the label; `null` for a message the user typed. */
   protected readonly kindKey = computed(() => {

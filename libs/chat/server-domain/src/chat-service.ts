@@ -27,7 +27,7 @@ import { reconcileSent } from './chat-reconcile';
 import { chatState } from './chat-state';
 import { toChatContainer } from './container-view';
 import { discardEntry, sendMessage, type DiscardError, type SendError } from './send-message';
-import { toChatMessage } from './to-chat-message';
+import { timelineMessage } from './to-chat-message';
 import { createTurnRegistry } from './turn/active-turns';
 import { nextEntryOf } from './turn/finish-turn';
 import { runNext, type TurnControl } from './turn/run-next';
@@ -107,6 +107,7 @@ function onEffect(control: TurnControl, agentId: AgentId, effect: ChatEffect) {
 
 function onAgentDeleted({ deps, turns, deleting }: TurnControl, agentId: AgentId) {
   deleting.add(agentId);
+  deps.context?.cancel(agentId);
   const turn = turns.active(agentId);
   if (turn !== undefined) {
     turn.deleted = true;
@@ -127,7 +128,7 @@ function withAgent<Value>(
 
 function chatMessage(deps: ChatDependencies, agentId: AgentId, id: ChatMessageId) {
   const row = deps.messages.find(agentId, id);
-  return row === undefined ? err(CHAT_ERROR.messageNotFound) : ok(toChatMessage(row));
+  return row === undefined ? err(CHAT_ERROR.messageNotFound) : ok(timelineMessage(deps, row));
 }
 
 /** Runs an action for an agent that exists; the action has no result. */
@@ -140,6 +141,7 @@ function agentAction(deps: ChatDependencies, agentId: AgentId, act: () => void) 
 /** "Neue Session": the agent's open sessions close; the next turn starts a new one. */
 function closeSessions(deps: ChatDependencies, agentId: AgentId): undefined {
   deps.sessions.closeSessions(agentId, deps.clock.now().toISOString());
+  deps.context?.expedite(agentId);
   return undefined;
 }
 
@@ -193,8 +195,10 @@ export function createChatService(ports: ChatDependencies): ChatService {
         : agentAction(deps, agentId, () =>
             deps.runtime.dispatch(agentId, { type: 'retryRequested' }),
           ),
-    onContainerStatus: (agentId, status) =>
-      void deps.publish('chat.container', { agentId, container: toChatContainer(status) }),
+    onContainerStatus: (agentId, status) => {
+      if (status.state === 'stopped') deps.context?.expedite(agentId);
+      deps.publish('chat.container', { agentId, container: toChatContainer(status) });
+    },
     page: (agentId, query) => chatPage(deps, agentId, query),
     message: (agentId, id) => chatMessage(deps, agentId, id),
     state: (agentId) => withAgent(deps, agentId, (agent) => chatState(deps, turns, agent)),

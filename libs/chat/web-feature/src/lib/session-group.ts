@@ -19,7 +19,8 @@ export class SessionGroup {
   readonly selected = input.required<ChatSessionId | null>();
   readonly blocked = input(false);
   readonly options = model<ChatSessionSummary | null>(null);
+  readonly jumped = output<ChatSessionId>();
   readonly picked = output<ChatSessionSummary>();
-  readonly edit = output<{ row: ChatSessionSummary; title: string | null }>();
+  readonly edit = output<{ row: ChatSessionSummary; title: string | null; keep: boolean }>();
   protected readonly label = computed(() => 'chat.sessions.' + this.group().relative);
 }

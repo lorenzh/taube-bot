@@ -19,7 +19,7 @@
     [retryId]="retryTarget()?.failed?.id ?? null"
     [hasOlder]="store.nextBefore() !== null"
     [loadingOlder]="store.loadingOlder()"
-    (loadOlder)="store.loadOlder()"
+    (loadOlder)="older()"
     (reply)="quote.set($event)"
     (retry)="retryFailed()"
   />
@@ -46,6 +46,11 @@
 <footer
   class="bg-background sticky bottom-0 space-y-2 border-t pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
 >
+  <ta-chat-destination
+    [title]="resumeTitle()"
+    [withoutMemory]="store.withoutMemory()"
+    (cancelled)="fresh.emit()"
+  />
   @if (store.actionFailure(); as code) {
   <ta-chat-alert [code]="code" (dismissed)="store.dismissFailure()" />
   } @if(quote();as source){

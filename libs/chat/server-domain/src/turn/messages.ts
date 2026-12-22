@@ -1,8 +1,9 @@
+import { recordOutcome } from '../context/outcomes';
 import { CHAT_EVENT_TEXT_MAX_CHARS, type ChatRole } from '@taube-bot/chat/contracts';
 import type { ChatMessageRow, NewChatMessageRow } from '@taube-bot/chat/server-data';
 import { MAX_EVENT_MESSAGE_BYTES } from '@taube-bot/platform/realtime/contracts';
 import type { ChatDependencies } from '../chat-dependencies';
-import { toChatMessage } from '../to-chat-message';
+import { timelineMessage, type SectionLookup } from '../to-chat-message';
 import type { ActiveTurn } from './active-turns';
 
 /** Fields of a message that differ by role and outcome. */
@@ -23,8 +24,11 @@ const fitsOneEvent = (payload: unknown) =>
  * when the event would still pass the hub's 64 KiB (escaped titles); the app loads the
  * message through the API then (§11.5).
  */
-export function publishMessage(deps: ChatDependencies, row: ChatMessageRow): void {
-  const message = toChatMessage(row);
+export function publishMessage(
+  deps: Pick<ChatDependencies, 'publish'> & SectionLookup,
+  row: ChatMessageRow,
+): void {
+  const message = timelineMessage(deps, row);
   const textOmitted = message.text.length > CHAT_EVENT_TEXT_MAX_CHARS;
   const payload = {
     message: textOmitted ? { ...message, text: '' } : message,
@@ -59,6 +63,12 @@ export function recordMessage(
     createdAt: deps.clock.now().toISOString(),
   });
   if (inserted === undefined) return deps.messages.findOfRequest(requestId, role);
+  if (role === 'agent' && fields.kind === 'message')
+    recordOutcome(deps.logger, () => deps.context?.outcome.finish(inserted));
+  if (role === 'agent' && fields.kind === 'message' && fields.status === 'complete') {
+    const agent = deps.findAgent(agentId);
+    if (agent) deps.context?.schedule(agentId, fields.chatSessionId, deps.idleMinutesOf(agent));
+  }
   publishMessage(deps, inserted);
   return inserted;
 }

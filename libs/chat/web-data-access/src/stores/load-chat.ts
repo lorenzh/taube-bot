@@ -15,30 +15,22 @@ export interface LoadedChat {
 export async function loadChat(
   api: ChatApi,
   agentId: AgentId,
-  request?: string,
 ): Promise<Result<LoadedChat, string>> {
   const [agent, chat] = await Promise.all([api.agent(agentId), api.state(agentId)]);
   if (!agent.ok) return err(agent.code);
   if (!chat.ok) return err(chat.code);
-  const { id, followRequest } = destination(chat.value, request);
-  const page = request
-    ? await api.page(agentId, { requestId: request })
-    : id === null
-      ? ok({ messages: [], nextBefore: null })
-      : await api.page(agentId, { chatSessionId: id });
+  const { id, followRequest } = destination(chat.value);
+  const page = await api.page(agentId);
   if (!page.ok) return err(page.code);
   return ok({
     agent: agent.value,
     followRequest,
     chat: chat.value,
     page: page.value,
-    selectedSessionId: request ? linkedSession(page.value) : id,
+    selectedSessionId: id,
   });
 }
 
-function linkedSession(page: ChatPage) {
-  return page.messages[0]?.chatSessionId ?? null;
-}
 function pendingMessage(chat: ChatState) {
   if (chat.runningRequestId !== null) return undefined;
   return chat.waiting.find(
@@ -46,8 +38,8 @@ function pendingMessage(chat: ChatState) {
   );
 }
 
-function destination(chat: ChatState, request?: string) {
-  const pending = request ? undefined : pendingMessage(chat);
+function destination(chat: ChatState) {
+  const pending = pendingMessage(chat);
   const followRequest = pending?.chatSessionId === null ? pending.requestId : null;
   const id = chat.paused || followRequest ? null : (pending?.chatSessionId ?? chat.chatSessionId);
   return { id, followRequest };

@@ -18,6 +18,7 @@ export interface SessionHistory {
   deleteSession(
     agent: AgentId,
     id: number,
+    keepMemories?: boolean,
   ): Result<undefined, typeof CHAT_ERROR.sessionNotFound | typeof CHAT_ERROR.sessionBusy>;
 }
 
@@ -31,6 +32,7 @@ export function sessionHistory(deps: ChatDependencies): SessionHistory {
         .slice(0, CHAT_PAGE_SIZE)
         .map(({ backend: original, routineRequestId, title, ...row }) => ({
           ...row,
+          memoryCount: deps.context?.store.countForSession(agent, row.chatSessionId) ?? 0,
           title:
             cutAtCodePoint(title.replace(/\s+/gu, ' ').trim(), SESSION_TITLE_MAX) ||
             '#' + row.chatSessionId,
@@ -43,7 +45,7 @@ export function sessionHistory(deps: ChatDependencies): SessionHistory {
     },
     renameSession: (agent, id, title) =>
       repo.rename(agent, id, title) ? ok(undefined) : err(CHAT_ERROR.sessionNotFound),
-    deleteSession: (agent, id) =>
+    deleteSession: (agent, id, keep = false) =>
       deps.newSessionRequests.transaction(() => {
         if (!repo.session(agent, id)) return err(CHAT_ERROR.sessionNotFound);
         if (
@@ -52,6 +54,7 @@ export function sessionHistory(deps: ChatDependencies): SessionHistory {
         )
           return err(CHAT_ERROR.sessionBusy);
         if (deps.onSessionDelete?.(agent, id) === false) return err(CHAT_ERROR.sessionBusy);
+        deps.context?.store.removeSession(agent, id, keep);
         repo.deleteSession(agent, id);
         return ok(undefined);
       }),

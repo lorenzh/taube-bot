@@ -1,0 +1,15 @@
+@if(title()||withoutMemory()){
+<div class="flex items-center gap-2 px-3 text-sm">
+  <span class="flex-1 truncate">{{destinationLabel()|transloco:{title:title()} }}</span>
+  <button
+    type="button"
+    hlmBtn
+    variant="ghost"
+    class="size-11"
+    [attr.aria-label]="'chat.settings.cancel'|transloco"
+    (click)="cancelled.emit()"
+  >
+    ×
+  </button>
+</div>
+}

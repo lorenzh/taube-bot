@@ -1,0 +1,47 @@
+@let value=entry();
+<fieldset class="flex flex-wrap gap-2" [disabled]="busy()">
+  @if(deleting()){
+  <p class="w-full font-medium">{{'memory.deleteHint'|transloco}}</p>
+  <button hlmBtn class="h-11" variant="destructive" type="button" (click)="change('delete')">
+    {{'memory.confirm'|transloco}}
+  </button>
+  <button hlmBtn class="h-11" variant="outline" type="button" (click)="deleting.set(false)">
+    {{'memory.cancel'|transloco}}
+  </button>
+  }@else{ @if(value.status==='pending'){
+  <button hlmBtn class="h-11" type="button" (click)="change('accept')">
+    {{'memory.accept'|transloco}}
+  </button>
+  <button hlmBtn class="h-11" variant="outline" type="button" (click)="change('reject')">
+    {{'memory.reject'|transloco}}
+  </button>
+  }@else{ @if(value.status==='active'){
+  <button hlmBtn class="h-11" type="button" (click)="edited.emit(value)">
+    {{'memory.edit'|transloco}}
+  </button>
+  <button hlmBtn class="h-11" variant="outline" type="button" (click)="change('archive')">
+    {{'memory.archive'|transloco}}
+  </button>
+  }
+  <button
+    hlmBtn
+    class="h-11 text-destructive"
+    variant="ghost"
+    type="button"
+    (click)="deleting.set(true)"
+  >
+    {{'memory.delete'|transloco}}
+  </button>
+  } @if(value.status!=='pending'||value.targetId){
+  <button
+    hlmBtn
+    class="h-11"
+    variant="outline"
+    type="button"
+    [disabled]="api.busy()"
+    (click)="history.emit()"
+  >
+    {{'memory.versions'|transloco}}
+  </button>
+  } }
+</fieldset>

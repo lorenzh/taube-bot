@@ -1,0 +1,13 @@
+@if(sample();as result){
+<section class="space-y-2 rounded-xl border p-4 text-sm" role="status">
+  <h2 class="font-semibold">
+    {{'memory.sample'|transloco}} · {{display.num(result.durationMs??0)}} {{'memory.ms'|transloco}}
+    · {{display.num(bytes(result.sample))}} {{'memory.bytes'|transloco}}
+  </h2>
+  <p>{{result.sample?.topic}}</p>
+  <p>{{result.sample?.short}}</p>
+  <p class="whitespace-pre-wrap">{{result.sample?.full}}</p>
+</section>
+}@else if(api.error()&&!configured()){<button hlmBtn type="button" (click)="retry.emit()">
+  {{'memory.retry'|transloco}}</button
+>}

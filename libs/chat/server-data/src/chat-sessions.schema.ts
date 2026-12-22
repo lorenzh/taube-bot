@@ -11,6 +11,7 @@ export const chatSessions = sqliteTable(
   'chat_sessions',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
+    withoutMemory: integer('without_memory', { mode: 'boolean' }).notNull().default(false),
     agentId: text('agent_id').$type<AgentId>().notNull(),
     /** The backend the session started with; another one forces a new session (spec §9.4). */
     backend: text('backend').$type<Backend>().notNull(),

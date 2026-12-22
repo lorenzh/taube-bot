@@ -158,3 +158,15 @@ describe('followUpArgv', () => {
     expect(argv).not.toContain('--allow');
   });
 });
+it('registers only the internal stdio command for enabled memory tools', () => {
+  for (const [target] of TARGETS) {
+    const args = newSessionArgv({ target, agentId: AGENT, requestId: REQUEST, memoryTools: true });
+    expect(args).toContain('--mcp-server');
+    expect(JSON.parse(args[args.indexOf('--mcp-server') + 1] ?? '')).toEqual({
+      name: 'memory',
+      command: '/usr/local/bin/ta',
+      args: ['memory', 'mcp'],
+      env: [],
+    });
+  }
+});

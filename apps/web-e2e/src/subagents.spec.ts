@@ -1,4 +1,4 @@
-import { createAgent, seedChat, selectLatest } from './support/chat-data';
+import { createAgent, seedChat } from './support/chat-data';
 import { expect, test } from './support/signed-in';
 
 test.describe('intercepted requests', () => {
@@ -76,7 +76,7 @@ test.describe('intercepted requests', () => {
       return route.fulfill({ json: [row, nested, orphan] });
     });
     await page.goto('/agents/' + agent.id);
-    await selectLatest(page);
+
     const cards = page.getByTestId('subagent-card');
     await expect(cards).toHaveCount(2);
     expect(reads).toBe(0);

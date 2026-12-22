@@ -83,6 +83,8 @@ export function sendMessage(
         queued.value.createdAt,
         target.value,
       );
+    if (queued.ok && input.withoutMemory)
+      deps.newSessionRequests.markPrivate(queued.value.requestId);
     return queued;
   });
   if (!entry.ok) return entry;

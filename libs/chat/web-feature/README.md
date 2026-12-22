@@ -10,7 +10,7 @@ The agent list and the chat as pages (spec §11.1): they join `chat-web-data-acc
 - `ChatPage` opens the chat of the agent in `:id`: history in pages of 50, status line, streamed
   answer, waiting messages, "Stopp", the session history drawer, "Erneut versuchen" and the
   reason of a failed action. All pages load on demand.
-  The drawer groups sessions by day, allows rename and confirmed deletion, and opens an individual conversation. After idle, the next message starts fresh unless a session was explicitly selected.
+  The drawer groups sessions by day, allows rename and confirmed deletion, and jumps to the latest section without changing the send destination. Only Resume switches the composer to a previous session. Message links use `?messageId=`, request links use `?request=` and the session drawer uses `?session=`. Each jump loads older pages as needed. After idle, the next message starts fresh unless a session was explicitly selected.
   Switching sessions keeps up to 20 inactive drafts in memory for the current agent page only. Deleting a session drops its draft.
 - The app joins the routes with the auth session (`CHAT_SESSION`) in `apps/web/src/app/chat.routes.ts`.
 
@@ -28,3 +28,9 @@ The app can provide `VAULT_REQUESTS` to show another feature's request cards in 
 
 `bun nx test chat-web-feature` runs Vitest specs of the pages against a fake API and a
 realtime stream the spec drives. The flows in a browser are covered in `apps/web-e2e`.
+
+## Memory and context
+
+The lazy `memory` pages have a separate translation scope. Global records and server configuration are under `/memory` and `/memory/settings`. Each agent has its own `memory`, `summaries` and `context` routes. Inherited global records link to the global editor. Updates and restores carry the visible version to prevent stale writes.
+
+The inspector previews a fresh start by default. A request or session reference loads a historical snapshot instead. Only identifiers belong in links. The editor retrieves source text from the chat API, and searches, drafts and snapshots stay out of browser storage. The UI renders remembered text as plain text.

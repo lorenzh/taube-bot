@@ -38,8 +38,9 @@
         [selected]="store.selectedSessionId()"
         [blocked]="blocked()"
         [(options)]="options"
+        (jumped)="close(); jumped.emit($event)"
         (picked)="select($event)"
-        (edit)="edit($event.row,$event.title)"
+        (edit)="edit($event.row,$event.title,$event.keep)"
       />} @if(empty()){
       <p class="text-muted-foreground p-4 text-center">{{'chat.sessions.empty'|transloco}}</p>
       } @if(store.sessionsLoading()){

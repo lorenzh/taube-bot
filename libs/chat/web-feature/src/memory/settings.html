@@ -1,0 +1,86 @@
+<ta-memory-header [titleKey]="heading" [back]="back" />
+@if(draft();as value){
+<fieldset class="space-y-4" [disabled]="api.busy()">
+  <label class="flex min-h-11 items-center gap-3 font-medium"
+    ><input
+      type="checkbox"
+      class="size-5"
+      [checked]="value.enabled"
+      (change)="patch({enabled:!value.enabled})"
+    />{{'memory.enabled'|transloco}}</label
+  >
+  <div class="divide-y rounded-xl border">
+    <ta-select-row
+      class="block"
+      [label]="'memory.backend'|transloco"
+      [value]="value.backend"
+      [options]="backends()"
+      [disabled]="api.busy()"
+      (valueChange)="backend(value,$event)"
+    />
+    @if(value.backend==='ollama'){
+    <ta-select-row
+      class="block"
+      [label]="'memory.model'|transloco"
+      [value]="value.model"
+      [options]="models()"
+      [disabled]="!models().length || api.busy()"
+      (valueChange)="patch({model:$event})"
+    />
+    <ta-select-row
+      class="block"
+      [label]="'memory.effort'|transloco"
+      [value]="value.effort"
+      [options]="efforts()"
+      [disabled]="api.busy()"
+      (valueChange)="patch({effort:$event})"
+    />
+    }
+  </div>
+  @if(value.backend==='ollama'){
+  <p class="text-sm">{{'memory.disclosure'|transloco}}</p>
+  @if(!models().length){
+  <p role="alert">{{'memory.noModels'|transloco}}</p>
+  } }@else{
+  <p class="text-sm text-muted-foreground">{{'memory.extractive'|transloco}}</p>
+  } @for(range of ranges;track range.key){
+  <div class="space-y-1">
+    <label class="flex items-center justify-between gap-2 text-sm font-medium"
+      >{{messageKey(range.key)|transloco}}
+      <input
+        hlmInput
+        class="h-11 w-24"
+        #field
+        type="number"
+        [min]="range.min"
+        [max]="range.max"
+        [value]="value[range.key]"
+        (input)="number(range.key,field.valueAsNumber)"
+    /></label>
+    <p class="text-sm text-muted-foreground">{{hint(range.key)|transloco}}</p>
+  </div>
+  }
+  <div class="flex flex-wrap gap-2">
+    <button
+      hlmBtn
+      class="h-11"
+      type="button"
+      [disabled]="invalid()"
+      (click)="submit('saveSettings')"
+    >
+      {{'memory.save'|transloco}}
+    </button>
+    <button
+      hlmBtn
+      class="h-11"
+      variant="outline"
+      type="button"
+      [disabled]="invalid()"
+      (click)="submit('test')"
+    >
+      {{'memory.test'|transloco}}
+    </button>
+  </div>
+</fieldset>
+}<ta-settings-feedback [configured]="!!draft()" [sample]="sample()" (retry)="load()" />
+<ta-memory-status [saved]="saved()" />

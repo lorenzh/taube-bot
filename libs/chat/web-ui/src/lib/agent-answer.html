@@ -9,4 +9,4 @@
 } @if (failed()) {
 <ta-turn-error [code]="message().errorCode" [canRetry]="canRetry()" (retry)="retry.emit()" />
 }
-<span class="text-muted-foreground text-xs">{{ time() }}</span>
+<ng-content />
