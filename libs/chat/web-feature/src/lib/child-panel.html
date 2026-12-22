@@ -1,18 +1,28 @@
+<nav
+  class="bg-background sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b px-2 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5"
+>
+  <a
+    [routerLink]="['/agents',id()]"
+    hlmBtn
+    variant="ghost"
+    class="h-11 min-w-0 max-w-full px-2"
+    [attr.aria-label]="'chat.settings.back' | transloco"
+  >
+    <ng-icon aria-hidden="true" name="lucideChevronLeft" class="text-xl" />
+    <span class="truncate">{{ name() }}</span>
+  </a>
+  @if(child()){<a
+    [routerLink]="[]"
+    [queryParams]="{subagents:1}"
+    data-testid="children"
+    hlmBtn
+    variant="outline"
+    class="h-11"
+    >{{'chat.children.title'|transloco}}</a
+  >}
+</nav>
+@if (ready()) {
 <div class="space-y-4 p-4 wrap-anywhere">
-  <nav class="flex flex-wrap gap-2 border-b pb-2">
-    <a [routerLink]="[]" hlmBtn variant="ghost" class="h-11 min-w-0 max-w-full"
-      >‹ <span class="truncate">{{name()}}</span></a
-    >
-    @if(child()){<a
-      [routerLink]="[]"
-      [queryParams]="{subagents:1}"
-      data-testid="children"
-      hlmBtn
-      variant="outline"
-      class="h-11"
-      >{{'chat.children.title'|transloco}}</a
-    >}
-  </nav>
   @if(child();as selected){
   <ta-child-view [agent]="id()" [name]="name()" [id]="selected" />
   <p class="text-muted-foreground text-center text-sm">
@@ -22,3 +32,4 @@
   <ta-child-list [agent]="id()" />
   }
 </div>
+}

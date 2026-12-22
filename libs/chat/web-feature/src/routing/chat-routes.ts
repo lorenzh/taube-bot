@@ -11,8 +11,14 @@ export const chatRoutes: Route[] = [
   },
   {
     path: 'agents/:id/settings',
+    data: { ownHeader: true },
     providers: [provideSpartanHlm()],
     loadComponent: () => import('../pages/agent-settings.page'),
   },
-  { path: 'agents/:id', loadComponent: () => import('../pages/chat.page') },
+  {
+    path: 'agents/:id',
+    providers: [provideSpartanHlm()],
+    data: { ownHeader: true },
+    loadComponent: () => import('../pages/chat.page'),
+  },
 ];

@@ -164,6 +164,8 @@ export const en: Messages<typeof de> = {
   },
   page: {
     back: 'Back to the agent list',
+    search: 'Search',
+    appSettings: 'App settings',
     menu: 'Chat menu',
     newSession: 'Start a new session',
     loading: 'Loading the chat …',

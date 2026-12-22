@@ -1,6 +1,15 @@
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideSettings, lucideEllipsisVertical } from '@ng-icons/lucide';
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  lucideChevronLeft,
+  lucideSettings,
+  lucideEllipsisVertical,
+  lucideSearch,
+  lucideSlidersHorizontal,
+  lucideNetwork,
+  lucideSquarePen,
+} from '@ng-icons/lucide';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { ChatContainer } from '@taube-bot/chat/contracts';
@@ -9,14 +18,36 @@ import { ContainerStatus } from './container-status';
 
 /**
  * The bar of a chat (spec §11.1): back to the list, the agent's name, its status line and a
- * small menu with "Neue Session". Texts: `chat.page.*`.
+ * menu for chat actions, search and app settings. Texts: `chat.page.*`.
  */
 @Component({
   selector: 'ta-chat-header',
-  providers: [provideIcons({ lucideChevronLeft, lucideSettings, lucideEllipsisVertical })],
-  imports: [NgIcon, HlmButton, RouterLink, TranslocoPipe, ContainerStatus],
+  providers: [
+    provideIcons({
+      lucideChevronLeft,
+      lucideSettings,
+      lucideEllipsisVertical,
+      lucideSearch,
+      lucideSlidersHorizontal,
+      lucideNetwork,
+      lucideSquarePen,
+    }),
+  ],
+  imports: [
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+    NgIcon,
+    HlmButton,
+    RouterLink,
+    TranslocoPipe,
+    ContainerStatus,
+  ],
   templateUrl: './chat-header.html',
-  host: { class: 'flex flex-wrap items-center gap-2 border-b px-2 py-2' },
+  host: {
+    class:
+      'bg-background sticky top-0 z-10 flex items-center gap-1 border-b px-2 pt-[calc(env(safe-area-inset-top)+0.375rem)] pb-1.5',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatHeader {
@@ -25,11 +56,5 @@ export class ChatHeader {
   readonly container = input<ChatContainer | null>(null);
   readonly newSession = output();
 
-  protected readonly menuOpen = signal(false);
   protected readonly initial = computed(() => [...this.name()][0]?.toUpperCase() ?? '?');
-
-  protected startNewSession(): void {
-    this.menuOpen.set(false);
-    this.newSession.emit();
-  }
 }

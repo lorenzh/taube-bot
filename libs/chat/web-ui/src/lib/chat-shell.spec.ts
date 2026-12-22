@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { ChatContainer, SendMode } from '@taube-bot/chat/contracts';
+import { provideSpartanHlm } from '@taube-bot/shared/helm/utils/overlay';
 import { provideI18n } from '@taube-bot/shared/i18n';
 import { byTestId, STOPPED } from '../testing';
 import { ChatHeader } from './chat-header';
@@ -31,7 +32,9 @@ class Host {
 }
 
 async function render(host: Partial<Host> = {}) {
-  TestBed.configureTestingModule({ providers: [provideI18n(), provideRouter([])] });
+  TestBed.configureTestingModule({
+    providers: [provideI18n(), provideRouter([]), provideSpartanHlm()],
+  });
   const fixture = TestBed.createComponent(Host);
   Object.assign(fixture.componentInstance, host);
   await fixture.whenStable();
@@ -50,17 +53,33 @@ describe('ChatHeader', () => {
     expect(byTestId(root, 'container-status')).toHaveLength(1);
   });
 
+  it('returns focus to the trigger on Escape from the menu', async () => {
+    const { fixture, root } = await render();
+    const trigger = byTestId(root, 'chat-menu')[0];
+    trigger?.click();
+    await fixture.whenStable();
+    const search = document.querySelector<HTMLElement>('[role="menuitem"][href="/search"]');
+    search?.focus();
+    expect(document.activeElement).toBe(search);
+    search?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+    );
+    await fixture.whenStable();
+    expect(byTestId(document.body, 'menu')).toHaveLength(0);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('§9.4: starts a new session from the menu and closes the menu', async () => {
     const { fixture, root, host } = await render();
-    expect(byTestId(root, 'menu')).toHaveLength(0);
+    expect(byTestId(document.body, 'menu')).toHaveLength(0);
 
     byTestId(root, 'chat-menu')[0]?.click();
     await fixture.whenStable();
-    byTestId(root, 'new-session')[0]?.click();
+    byTestId(document.body, 'new-session')[0]?.click();
     await fixture.whenStable();
 
     expect(host.sessions).toBe(1);
-    expect(byTestId(root, 'menu')).toHaveLength(0);
+    expect(byTestId(document.body, 'menu')).toHaveLength(0);
   });
 });
 

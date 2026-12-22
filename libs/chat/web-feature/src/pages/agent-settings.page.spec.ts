@@ -50,6 +50,14 @@ async function render(targets = ready) {
 }
 
 describe('agent settings', () => {
+  it('names the agent in the header and links directly back to its chat', async () => {
+    const { root } = await render();
+    const header = root.querySelector('header');
+    expect(header?.textContent).toContain('Writer');
+    expect(header?.querySelector('h1')?.textContent).toContain('Agent-Einstellungen');
+    expect(header?.querySelector('a')?.getAttribute('href')).toBe('/agents/writer');
+  });
+
   it('shows localized defaults and ignores a late save after changing agents', async () => {
     const { fixture, http, root, choose, button } = await render();
     choose(2, '');
