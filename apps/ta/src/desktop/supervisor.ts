@@ -20,7 +20,7 @@ import {
   XVNC_SOCKET,
 } from './desktop.constants';
 import { createIdleTimer } from './idle';
-import { desktopEnv, xfceCommands, xvncArgv } from './processes';
+import { desktopEnv, xfceCommands, xfceReady, xvncArgv } from './processes';
 import { startVncHub, type VncHub } from './vnc-hub';
 import { xauthorityFile } from './xauth';
 
@@ -121,6 +121,7 @@ async function startXfce(state: State) {
   ]);
   if (!(await waitForPath(PRIVATE_DIR + '/bus', 3000))) return false;
   for (const command of xfceCommands()) component(state, command);
+  let positioned = false;
   for (let tries = 0; tries < 70 && !state.stopping; tries++) {
     const check = Bun.spawn(['xwininfo', '-root', '-tree'], {
       env: state.env,
@@ -129,8 +130,9 @@ async function startXfce(state: State) {
       timeout: 1000,
     });
     const tree = await new Response(check.stdout).text();
-    if ((await check.exited) === 0 && /xfce4-panel/i.test(tree) && /xfdesktop/i.test(tree))
-      return true;
+    const ready = (await check.exited) === 0 && xfceReady(tree, state.settings.geometry);
+    if (ready && positioned) return true;
+    positioned = ready;
     await Bun.sleep(100);
   }
   return false;
