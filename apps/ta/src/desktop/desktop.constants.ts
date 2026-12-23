@@ -10,6 +10,7 @@ export const RUN_DIR = '/run/taube-live';
 /** Supervisor sockets, mode 0660: VNC for the bridge, CDP for `ta browser mcp`. */
 export const VNC_SOCKET = `${RUN_DIR}/vnc.sock`;
 export const CDP_SOCKET = `${RUN_DIR}/cdp.sock`;
+export const COMPUTER_SOCKET = `${RUN_DIR}/computer.sock`;
 /** Held by the supervisor (flock): one desktop per container. */
 export const SUPERVISOR_LOCK = `${RUN_DIR}/supervisor.lock`;
 export const SUPERVISOR_LOG = `${RUN_DIR}/supervisor.log`;

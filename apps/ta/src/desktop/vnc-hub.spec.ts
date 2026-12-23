@@ -10,6 +10,7 @@ let xvnc: Server;
 let upstream: Buffer[];
 let hub: VncHub;
 let control: boolean[];
+let drain: Promise<void> | undefined;
 
 const until = async (check: () => boolean) => {
   for (let tries = 0; tries < 200 && !check(); tries++) await Bun.sleep(10);
@@ -29,6 +30,7 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'vnc-hub-'));
   upstream = [];
   control = [];
+  drain = undefined;
   xvnc = createServer((socket) => {
     socket.write('RFB 003.008\n');
     socket.on('data', (data) => upstream.push(data));
@@ -37,6 +39,7 @@ beforeEach(async () => {
   hub = await startVncHub({
     path: join(dir, 'vnc.sock'),
     upstream: join(dir, 'xvnc.sock'),
+    beforeControl: () => drain,
     onControl: (held) => control.push(held),
   });
 });
@@ -48,6 +51,18 @@ afterEach(() => {
 });
 
 describe('startVncHub', () => {
+  it('reserves control immediately but waits for pending input before connecting', async () => {
+    const ready = Promise.withResolvers<void>();
+    drain = ready.promise;
+    const controller = await connect('control\nRFB 003.008\n');
+    await until(() => control.length === 1);
+    expect(upstream).toHaveLength(0);
+    ready.resolve();
+    await until(() => upstream.length > 0);
+    controller.destroy();
+    await until(() => control.length === 2);
+    expect(control).toEqual([true, false]);
+  });
   it('pipes a viewer to Xvnc after its hello line and counts it', async () => {
     const viewer = await connect('view\nRFB 003.008\n');
     const seen: Buffer[] = [];

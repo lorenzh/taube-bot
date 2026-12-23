@@ -7,12 +7,16 @@
       type="checkbox"
       class="size-5"
       [checked]="value[field]"
+      [attr.aria-describedby]="field==='computer'?'computer-hint':null"
       [disabled]="requiresDesktop(field)&&!value.desktop"
       (change)="toggle(field,!value[field])"
     />
     {{label+field|transloco}}
   </label>
   }
+  <p id="computer-hint" class="text-muted-foreground py-2 text-xs leading-relaxed">
+    {{'chat.live.computerHint'|transloco}}
+  </p>
   <ta-select-row
     class="block"
     [label]="'chat.live.resolution'|transloco"

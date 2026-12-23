@@ -37,7 +37,7 @@ export class LiveSettingsForm {
   );
   protected readonly state = signal('idle');
   protected readonly disabled = computed(() => this.locked() || this.state() === 'saving');
-  protected readonly fields = ['terminal', 'desktop', 'browser', 'takeover'] as const;
+  protected readonly fields = ['terminal', 'desktop', 'browser', 'takeover', 'computer'] as const;
   protected readonly resolutions = ['1280x800', '1600x900', '1920x1080'].map((value) => ({
     value,
     label: value,
@@ -56,7 +56,7 @@ export class LiveSettingsForm {
     });
   }
   protected requiresDesktop(field: string) {
-    return field === 'browser' || field === 'takeover';
+    return field === 'browser' || field === 'takeover' || field === 'computer';
   }
   protected toggle(field: (typeof this.fields)[number], value: boolean) {
     this.edit({ [field]: value });
@@ -67,6 +67,7 @@ export class LiveSettingsForm {
     const next = { ...draft, ...change };
     if (!next.desktop) {
       next.browser = false;
+      next.computer = false;
       next.takeover = false;
     }
     this.draft.set(next);

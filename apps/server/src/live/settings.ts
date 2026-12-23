@@ -4,19 +4,23 @@ import { join } from 'node:path';
 import { chmodSync, renameSync, writeFileSync, lstatSync, rmSync } from 'node:fs';
 import * as z from 'zod';
 
-export const LiveSettings = z.strictObject({
-  terminal: z.boolean(),
-  desktop: z.boolean(),
-  browser: z.boolean(),
-  takeover: z.boolean(),
-  resolution: z.enum(['1280x800', '1600x900', '1920x1080']),
-  idleMinutes: z.int().min(1).max(60),
-});
+export const LiveSettings = z
+  .strictObject({
+    terminal: z.boolean(),
+    desktop: z.boolean(),
+    browser: z.boolean(),
+    computer: z.boolean().default(false),
+    takeover: z.boolean(),
+    resolution: z.enum(['1280x800', '1600x900', '1920x1080']),
+    idleMinutes: z.int().min(1).max(60),
+  })
+  .refine((value) => !value.computer || value.desktop);
 export type LiveSettings = z.infer<typeof LiveSettings>;
 const defaults: LiveSettings = {
   terminal: true,
   desktop: true,
   browser: false,
+  computer: false,
   takeover: true,
   resolution: '1280x800',
   idleMinutes: 10,

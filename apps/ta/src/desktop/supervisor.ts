@@ -1,3 +1,4 @@
+import { computerDriver, startComputerServer } from './computer-server';
 import { readPolicy } from './policy';
 import type { ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -9,6 +10,7 @@ import { startCdpServer, type CdpServer } from './cdp-server';
 import { spawnChild, stopChild, waitForPath } from './children';
 import {
   CDP_SOCKET,
+  COMPUTER_SOCKET,
   DISPLAY_NUMBER,
   DESKTOP_HOME,
   PRIVATE_DIR,
@@ -18,7 +20,7 @@ import {
   XVNC_SOCKET,
 } from './desktop.constants';
 import { createIdleTimer } from './idle';
-import { desktopEnv, xfceCommands, xvncArgv } from './processes';
+import { desktopEnv, xfceCommands, xfceReady, xvncArgv } from './processes';
 import { startVncHub, type VncHub } from './vnc-hub';
 import { xauthorityFile } from './xauth';
 
@@ -40,6 +42,7 @@ interface State {
   relay: CdpRelay;
   browser?: BrowserProcess;
   cdp?: CdpServer;
+  computer?: Awaited<ReturnType<typeof startComputerServer>>;
   vnc?: VncHub;
   control: boolean;
   stopping: boolean;
@@ -50,7 +53,8 @@ const note = (log: number, text: string) =>
   void writeSync(log, `${new Date().toISOString()} ${text}\n`);
 
 function prepare(): void {
-  for (const path of [VNC_SOCKET, CDP_SOCKET, XVNC_SOCKET]) rmSync(path, { force: true });
+  for (const path of [VNC_SOCKET, CDP_SOCKET, COMPUTER_SOCKET, XVNC_SOCKET])
+    rmSync(path, { force: true });
   rmSync(`/tmp/.X${DISPLAY_NUMBER}-lock`, { force: true });
   rmSync(`/tmp/.X11-unix/X${DISPLAY_NUMBER}`, { force: true });
   rmSync(PRIVATE_DIR + '/bus', { force: true });
@@ -117,6 +121,7 @@ async function startXfce(state: State) {
   ]);
   if (!(await waitForPath(PRIVATE_DIR + '/bus', 3000))) return false;
   for (const command of xfceCommands()) component(state, command);
+  let positioned = false;
   for (let tries = 0; tries < 70 && !state.stopping; tries++) {
     const check = Bun.spawn(['xwininfo', '-root', '-tree'], {
       env: state.env,
@@ -125,8 +130,9 @@ async function startXfce(state: State) {
       timeout: 1000,
     });
     const tree = await new Response(check.stdout).text();
-    if ((await check.exited) === 0 && /xfce4-panel/i.test(tree) && /xfdesktop/i.test(tree))
-      return true;
+    const ready = (await check.exited) === 0 && xfceReady(tree, state.settings.geometry);
+    if (ready && positioned) return true;
+    positioned = ready;
     await Bun.sleep(100);
   }
   return false;
@@ -149,11 +155,23 @@ async function displayReady(state: State) {
 
 async function serve(state: State): Promise<void> {
   state.cdp = await startCdpServer(CDP_SOCKET, () => state.relay);
+  if (state.policy.computer) {
+    state.computer = await startComputerServer(
+      COMPUTER_SOCKET,
+      () => {
+        const policy = readPolicy();
+        return !state.stopping && policy.desktop && policy.computer;
+      },
+      computerDriver(state.env),
+    );
+  }
   state.vnc = await startVncHub({
     path: VNC_SOCKET,
     upstream: XVNC_SOCKET,
+    beforeControl: () => state.computer?.drain(),
     onControl: (held) => {
       state.control = held;
+      state.computer?.setControl(held);
       note(state.log, held ? 'manual control started' : 'manual control released');
       state.relay.setControl(held);
     },
@@ -166,15 +184,22 @@ function watchIdle(state: State): ReturnType<typeof setInterval> {
     if (JSON.stringify(readPolicy()) !== JSON.stringify(state.policy))
       return state.finish(0, 'settings changed');
     const { viewers, controllers } = state.vnc?.connections() ?? { viewers: 0, controllers: 0 };
-    if (idle.expired(viewers + controllers + state.relay.clients())) state.finish(0, 'idle');
+    if (
+      idle.expired(
+        viewers + controllers + state.relay.clients() + (state.computer?.activity() ?? 0),
+      )
+    )
+      state.finish(0, 'idle');
   }, IDLE_CHECK_MS);
 }
 
 async function shutdown(state: State): Promise<void> {
+  state.computer?.close();
   state.cdp?.close();
   state.vnc?.close();
   await Promise.all(state.children.map(stopChild));
-  for (const path of [VNC_SOCKET, CDP_SOCKET, XVNC_SOCKET]) rmSync(path, { force: true });
+  for (const path of [VNC_SOCKET, CDP_SOCKET, COMPUTER_SOCKET, XVNC_SOCKET])
+    rmSync(path, { force: true });
 }
 
 async function start(state: State): Promise<boolean> {

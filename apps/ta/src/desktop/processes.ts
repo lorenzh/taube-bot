@@ -152,3 +152,25 @@ export const withParentDeath = (argv: readonly string[]): string[] => [
   '--',
   ...argv,
 ];
+
+// XFCE first creates placeholder windows and positions its panel at the top.
+// Xwininfo lists geometry relative to the frame, followed by absolute coordinates.
+export function xfceReady(tree: string, { width, height }: Geometry) {
+  const lines = tree.split('\n');
+  const desktop = lines.some(
+    (line) => line.includes('"Xfdesktop"') && line.includes(` ${width}x${height}+0+0`),
+  );
+  return (
+    desktop &&
+    lines.some((line) => {
+      if (!line.includes('"Xfce4-panel"')) return false;
+      const match = line.match(/\s(\d+)x(\d+)\+\d+\+\d+\s+\+0\+(\d+)\s*$/);
+      return (
+        match &&
+        Number(match[1]) === width &&
+        Number(match[2]) >= 50 &&
+        Number(match[2]) + Number(match[3]) === height
+      );
+    })
+  );
+}

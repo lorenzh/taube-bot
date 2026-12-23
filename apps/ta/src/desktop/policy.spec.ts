@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readPolicy, requireBrowser } from './policy';
+import { readPolicy, requireBrowser, requireComputer } from './policy';
 
 test('browser automation requires both opt-in and a desktop', () => {
   const enabled = {
@@ -27,4 +27,23 @@ test('browser automation requires both opt-in and a desktop', () => {
   });
   expect(absent.desktop).toBeTrue();
   expect(() => requireBrowser(absent)).toThrow();
+});
+
+test('computer access requires its own opt-in on a valid desktop', () => {
+  const valid = {
+    desktop: true,
+    browser: false,
+    takeover: true,
+    resolution: '1280x800',
+    idleMinutes: 10,
+  };
+  const policy = (fields: object) => readPolicy(() => JSON.stringify({ ...valid, ...fields }));
+  for (const patch of [
+    {},
+    { browser: true },
+    { computer: 'true' },
+    { computer: true, desktop: false },
+  ])
+    expect(() => requireComputer(policy(patch))).toThrow('desktop.computer-disabled');
+  expect(requireComputer(policy({ computer: true })).geometry.width).toBe(1280);
 });

@@ -1,5 +1,6 @@
 import { liveCommand } from './live';
 import { browser } from './browser';
+import { computerCommand } from './computer';
 import { skills } from './skills';
 import { memory } from './memory';
 import { routines } from './routines';
@@ -17,6 +18,7 @@ export const COMMANDS: readonly Command[] = [
   ...memory,
   ...skills,
   ...browser,
+  computerCommand,
   subagents,
   ...routines,
   ...vaultCommands,

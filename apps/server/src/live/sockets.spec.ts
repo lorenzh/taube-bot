@@ -4,7 +4,7 @@ import {
   registerPasskey,
 } from '@taube-bot/auth/server-api/testing';
 import { createLogger, createManualClock } from '@taube-bot/platform/server-kit';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startDatabase } from '../database';
@@ -42,6 +42,7 @@ function fixture() {
       desktop: true,
       terminal: true,
       browser: true,
+      computer: false,
       takeover: true,
       resolution: '1280x800',
       idleMinutes: 10,
@@ -194,18 +195,28 @@ test('saving live settings requires a fresh passkey', async () => {
         .find((line) => line.includes('session_token'))
         ?.split(';')[0] ?? '';
     const url = '/api/live/taube/settings';
-    const body = await (await owner.get(url)).text();
-    const save = () =>
+    const initial = (await (await owner.get(url)).json()) as Record<string, unknown>;
+    expect(initial).toMatchObject({ computer: false, browser: false });
+    const policy = () =>
+      JSON.parse(readFileSync(join(dataDir, 'skills', 'taube', 'live.json'), 'utf8'));
+    const save = (changes: object = { computer: true }) =>
       app.request(url, {
         method: 'PUT',
         headers: { origin, cookie, 'content-type': 'application/json' },
-        body,
+        body: JSON.stringify({ ...initial, ...changes }),
       });
     expect((await save()).status).toBe(403);
+    expect(policy().computer).toBe(false);
     const options = await owner.post('/api/live-auth/options', {});
     const proof = await phone.authenticate((await options.json()) as { challenge: string });
     expect((await owner.post('/api/live-auth/verify', proof)).status).toBe(200);
+    expect((await save({ desktop: false, computer: true })).status).toBe(400);
+    expect((await save({ computer: 'true' })).status).toBe(400);
     expect((await save()).status).toBe(200);
+    expect(await (await owner.get(url)).json()).toMatchObject({ computer: true, browser: false });
+    expect(policy()).toMatchObject({ computer: true, browser: false });
+    expect((await save({ computer: undefined })).status).toBe(200);
+    expect(policy().computer).toBe(false);
   } finally {
     db.$client.close();
     rmSync(dataDir, { recursive: true, force: true });

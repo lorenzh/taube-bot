@@ -47,7 +47,7 @@ function selectionArgs({ model, effort }: Pick<NewSessionInput, 'model' | 'effor
   ];
 }
 
-function mcpArgs(name: 'memory' | 'skills' | 'browser', enabled?: boolean): string[] {
+function mcpArgs(name: 'memory' | 'skills' | 'browser' | 'computer', enabled?: boolean): string[] {
   return enabled
     ? [
         '--mcp-server',
@@ -76,8 +76,9 @@ export function newSessionArgv(input: NewSessionInput): string[] {
     ...selectionArgs(input),
     ...mcpArgs('memory', input.memoryTools),
     ...mcpArgs('skills', input.skillTools),
-    // The desktop browser of the agent container comes with the skill tools.
+    // Desktop servers check the container policy before allowing automation.
     ...mcpArgs('browser', input.skillTools),
+    ...mcpArgs('computer', input.skillTools),
     '--detach',
     '--request-id',
     input.requestId,

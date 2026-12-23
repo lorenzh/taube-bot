@@ -14,6 +14,7 @@ export const SOCKET_MODE = 0o660;
 export interface VncHubOptions {
   readonly path: string;
   readonly upstream: string;
+  beforeControl?(): Promise<void> | undefined;
   onControl(held: boolean): void;
 }
 
@@ -79,10 +80,14 @@ export async function startVncHub(options: VncHubOptions): Promise<VncHub> {
     client.on('error', () => client.destroy());
     const hello = await readHello(client);
     if (!hello || client.destroyed) return void client.destroy();
+    track(hello.mode, 1);
+    if (hello.mode === 'control') {
+      await options.beforeControl?.();
+      if (client.destroyed) return track(hello.mode, -1);
+    }
     const upstream = createConnection(options.upstream);
     open.add(upstream);
     upstream.on('close', () => open.delete(upstream));
-    track(hello.mode, 1);
     if (hello.rest.byteLength > 0) upstream.write(hello.rest);
     pipeBoth(client, upstream, () => track(hello.mode, -1));
   }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { chromiumArgv, desktopEnv, xfceCommands, supervisorLaunch, xvncArgv } from './processes';
+import {
+  xfceReady,
+  chromiumArgv,
+  desktopEnv,
+  xfceCommands,
+  supervisorLaunch,
+  xvncArgv,
+} from './processes';
 
 const SETTINGS = { geometry: { width: 1280, height: 800 }, idleMinutes: 10 };
 const ROOT_ENV = {
@@ -135,4 +142,14 @@ describe('supervisorLaunch', () => {
       supervisorLaunch(SETTINGS, { uid: 1000, env: ROOT_ENV, desktopUid: 1500 }),
     ).toThrow('desktop.wrong-user');
   });
+});
+
+it('waits for the desktop and panel to reach their final geometry', () => {
+  const ready = (tree: string) => xfceReady(tree, SETTINGS.geometry);
+  const desktop = '"Desktop": ("xfdesktop" "Xfdesktop")  1280x800+0+0  +0+0';
+  const panel = '"xfce4-panel": ("xfce4-panel" "Xfce4-panel")  1280x57+0+0  +0+743';
+  expect(ready(desktop + '\n' + panel)).toBe(true);
+  expect(ready(desktop.replace('1280x800', '200x200') + '\n' + panel)).toBe(false);
+  expect(ready(desktop + '\n' + panel.replace('+743', '+0'))).toBe(false);
+  expect(ready(desktop + '\n' + panel.replace('1280x57', '10x10'))).toBe(false);
 });
