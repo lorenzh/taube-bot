@@ -1,4 +1,4 @@
-// Chromium's `--remote-debugging-pipe` and cdp.sock carry JSON messages ended by NUL.
+// Chrome's `--remote-debugging-pipe` and cdp.sock carry JSON messages ended by NUL.
 
 export class FrameTooLarge extends Error {
   override readonly name = 'FrameTooLarge';

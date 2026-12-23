@@ -6,10 +6,12 @@
     <Filename>xfce4-terminal.desktop</Filename>
     <Filename>thunar.desktop</Filename>
     <Filename>org.xfce.mousepad.desktop</Filename>
+    <Filename>taube-browser.desktop</Filename>
   </Include>
   <Layout>
     <Filename>xfce4-terminal.desktop</Filename>
     <Filename>thunar.desktop</Filename>
     <Filename>org.xfce.mousepad.desktop</Filename>
+    <Filename>taube-browser.desktop</Filename>
   </Layout>
 </Menu>

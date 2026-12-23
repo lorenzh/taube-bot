@@ -3,7 +3,7 @@ export const liveEn = {
   resize: 'Resize chat',
   open: 'Open workspace',
   browserActivity: 'Browser activity',
-  browserOff: 'XFCE works without Chromium. To use Chromium, enable Browser in the agent settings.',
+  browserOff: 'XFCE works without Chrome. To use Chrome, enable Browser in the agent settings.',
   activity: 'Activity',
   note: 'Ask the agent to use ta live run -- … to show command output here.',
   terminal: 'Terminal',
@@ -36,7 +36,7 @@ export const liveEn = {
   take: 'Take control',
   release: 'Release control',
   full: 'Full screen',
-  browser: 'Browser (trusted pages only, no Chromium sandbox)',
+  browser: 'Browser (trusted pages only, no Chrome sandbox)',
   takeover: 'Allow manual takeover',
   computer: 'Let the agent control the desktop',
   computerHint:
@@ -53,7 +53,7 @@ export const liveDe = {
   open: 'Arbeitsbereich öffnen',
   browserActivity: 'Browseraktivität',
   browserOff:
-    'XFCE funktioniert ohne Chromium. Aktiviere bei Bedarf den Browser in den Agenteneinstellungen.',
+    'XFCE funktioniert ohne Chrome. Aktiviere bei Bedarf den Browser in den Agenteneinstellungen.',
   activity: 'Aktivität',
   note: 'Bitte den Agenten, mit ta live run -- … die Befehlsausgabe hier zu zeigen.',
   terminal: 'Terminal',
@@ -90,7 +90,7 @@ export const liveDe = {
   take: 'Übernehmen',
   release: 'Freigeben',
   full: 'Vollbild',
-  browser: 'Browser (nur vertrauenswürdige Seiten, ohne Chromium-Sandbox)',
+  browser: 'Browser (nur vertrauenswürdige Seiten, ohne Chrome-Sandbox)',
   takeover: 'Manuelle Übernahme erlauben',
   computer: 'Computersteuerung durch den Agenten',
   computerHint:

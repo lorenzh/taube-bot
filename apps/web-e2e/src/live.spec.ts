@@ -162,7 +162,7 @@ test('Live workspace connects even when the phone never finishes a video decoder
   await expect.poll(() => modes).toEqual(['view']);
 });
 
-test('Desktop automation requires an explicit grant independent of Chromium', async ({ page }) => {
+test('Desktop automation requires an explicit grant independent of Chrome', async ({ page }) => {
   const agent = await createAgent(page, 'Graphical tools');
   const url = '/agents/' + agent.id + '/settings';
   await page.goto(url);

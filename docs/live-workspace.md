@@ -22,11 +22,11 @@ The shell runs as `10001:10001` with a clean environment, history disabled and a
 
 Open **Desktop** to view the XFCE desktop. Choose **Take control** to send input when allowed, then **Release control** to resume viewing. Only one signed-in session can connect to an agent's desktop at a time. Coordinate with the agent before taking over.
 
-XFCE works with Chromium turned off. Use the panel to open Thunar for files, Mousepad for text or XFCE Terminal for a shell. These applications share a private desktop home. **Desktop files are temporary** and disappear when the container is removed. For persistent agent files, use the **Files** and **Terminal** tabs. Desktop applications cannot access `/workspace`.
+XFCE works with Google Chrome turned off. Use the panel to open Thunar for files, Mousepad for text or XFCE Terminal for a shell. These applications share a private desktop home. **Desktop files are temporary** and disappear when the container is removed. For persistent agent files, use the **Files** and **Terminal** tabs. Desktop applications cannot access `/workspace`.
 
 ### Agent control of XFCE
 
-In the agent settings, enable **Let the agent control the desktop** and save with your passkey. Start a new chat session so the backend discovers the tools. The desktop starts on demand, even with Chromium off. Turn this permission off to revoke access through the tools. Changing the live settings can close open desktop programs, so save your work first.
+In the agent settings, enable **Let the agent control the desktop** and save with your passkey. Start a new chat session so the backend discovers the tools. The desktop starts on demand, even with Google Chrome off. Turn this permission off to revoke access through the tools. Changing the live settings can close open desktop programs, so save your work first.
 
 The agent can send screenshots of the entire container desktop to the model. Keep private data off screen. Take control to pause these tools, including screenshots. Already launched applications continue running. This setting governs the MCP tools only. It does not sandbox arbitrary commands inside the agent container or grant access to the host display.
 
@@ -36,7 +36,11 @@ The agent can send screenshots of the entire container desktop to the model. Kee
 
 ### Browser
 
-Chromium is off by default. The agent can use `ta browser mcp` to navigate, inspect, click, type, scroll, switch tabs and capture a screenshot. Enable **Browser** in the agent settings and start a new chat session if an older session lacks the tools. The browser and the viewer share one display. Manual control blocks new commands through the browser tools until you release it. It does not stop scripts already running on a page or other programs in the container.
+Google Chrome is installed on every agent image. It is the default HTTP and HTTPS handler and is off until you enable Browser. The panel icon raises the running window. The agent receives instructions to use the shared browser, avoid headless sessions and pause for owner login. This guidance cannot prevent a program with shell access from installing other software.
+
+The agent can use `ta browser mcp` to navigate, inspect, click, type, scroll, switch tabs and capture a screenshot. Enable **Browser** in the agent settings and start a new chat session if an older session lacks the tools. The browser and the viewer share one display. Manual control blocks new commands through the browser tools until you release it. It does not stop scripts already running on a page or other programs in the container.
+
+For a manual sign-in, choose **Take control** before entering anything. Check the URL and use a low-privilege test account. Release control only when the agent may use the signed-in session. Taking control blocks new tool calls but does not isolate a session from programs running in the container. Sign out when finished.
 
 The display uses local Unix sockets. Clipboard transfer and client-driven resizing are disabled. The browser uses a private debugging pipe and a separate user with Landlock filesystem restrictions. It shares the container network. Keep browser activity free of secrets. Pages, screenshots and tool responses can become part of the chat or model context. Closing the viewer releases control. The desktop stops after the configured idle period with no clients. Its browser profile can persist until the container is removed.
 
@@ -46,7 +50,7 @@ Browse the agent's workspace, preview files as plain text or download them. Prev
 
 ## Settings and operation
 
-In agent settings, choose which workspace features are available. Terminal, desktop and desktop control default to enabled. Browser automation requires explicit opt-in. Chromium runs under a separate user without its own sandbox. Only enable it for trusted sites and avoid signing in or entering secrets. Desktop resolution defaults to 1280×800 and the idle timeout defaults to ten minutes (1–60). Saving requires fresh passkey verification and closes the agent's open workspace connections.
+In agent settings, choose which workspace features are available. Terminal, desktop and desktop control default to enabled. Browser automation requires explicit opt-in. Google Chrome runs under a separate user without its own sandbox. Only enable it for trusted sites and avoid signing in or entering secrets. Desktop resolution defaults to 1280×800 and the idle timeout defaults to ten minutes (1–60). Saving requires fresh passkey verification and closes the agent's open workspace connections.
 
 - Follow [host setup](host-setup.md) to rebuild the agent image and update the server together. Restart the agent to pick up the image. Keep the public origin and HTTPS proxy consistent with the passkey configuration.
 - Forward WebSocket upgrades for `/api/live/:id/terminal` and `/api/live/:id/desktop` as well as `/ws`. Keep the launcher and agent API private. No extra public port is needed.

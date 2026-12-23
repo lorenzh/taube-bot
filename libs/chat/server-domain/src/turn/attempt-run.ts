@@ -88,6 +88,7 @@ function preparePrompt(deps: ChatDependencies, { turn, agent, plan }: AttemptInp
   const decisions = report?.text;
   const header = composePrompt({
     workingMode: agent.workingMode,
+    browserTools: !!deps.context,
     subagents,
     decisions,
     message: '',
@@ -98,6 +99,7 @@ function preparePrompt(deps: ChatDependencies, { turn, agent, plan }: AttemptInp
     decisions,
     subagents,
     workingMode: agent.workingMode,
+    browserTools: !!deps.context,
     handover,
     message,
   });

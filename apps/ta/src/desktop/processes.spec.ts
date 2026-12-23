@@ -55,6 +55,12 @@ describe('xvncArgv', () => {
 describe('chromiumArgv', () => {
   const argv = chromiumArgv(SETTINGS.geometry);
 
+  it('starts the installed Chrome on the visible XFCE display', () => {
+    expect(argv).toContain('/usr/lib/taube-chrome/chrome');
+    expect(argv).toContain('--ozone-platform=x11');
+    expect(argv.some((arg) => arg.startsWith('--headless'))).toBeFalse();
+  });
+
   it('serves CDP only over the inherited pipe, never on a port', () => {
     expect(argv).toContain('--remote-debugging-pipe');
     expect(argv.some((arg) => arg.startsWith('--remote-debugging-port'))).toBe(false);
