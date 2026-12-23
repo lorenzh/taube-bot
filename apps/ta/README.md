@@ -142,7 +142,7 @@ checks the following behavior.
 
 ### Computer tools
 
-`ta computer mcp` runs over stdio. With no opt-in it advertises only
+`ta computer mcp` runs over stdio. The server enables computer control by default. Without a valid policy granting access, the tool server advertises only
 `computer_status`. The supervisor opens `computer.sock` only with the separate
 `computer` permission, which requires a desktop. It checks the policy on each
 call and reserves manual control before connecting a controller. An ongoing action

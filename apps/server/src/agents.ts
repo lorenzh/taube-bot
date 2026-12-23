@@ -8,6 +8,7 @@ import type { Database } from '@taube-bot/platform/db';
 import type { Clock, Logger } from '@taube-bot/platform/server-kit';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { Hono, type MiddlewareHandler } from 'hono';
+import { publishLiveDefaults } from './live/settings';
 
 export const AGENTS_PATH = '/api/agents';
 
@@ -37,7 +38,10 @@ export interface StartedAgents {
  * Other domains register their cleanup with `service.onDelete`.
  */
 export function startAgents({ guard, ...setup }: AgentsStart): StartedAgents {
-  const prepareSkills = (id: AgentId) => skills.prepare(id);
+  const prepareSkills = (id: AgentId) => {
+    skills.prepare(id);
+    publishLiveDefaults(setup.dataDir, id);
+  };
   const service: AgentsService = openAgents({
     ...setup,
     prepareSkills,
