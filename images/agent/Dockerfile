@@ -21,6 +21,11 @@ COPY . .
 RUN bun build apps/ta/src/main.ts --compile --outfile /out/ta \
  && bun build apps/ta/src/desktop/main.ts --compile --outfile /out/taube-live
 
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS computer
+WORKDIR /driver
+COPY images/agent/computer/ ./
+RUN cargo test --release --locked && cargo build --release --locked
+
 FROM node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de
 
 # Versions of the CLIs and adapters (spec §10.3). Change one, then rebuild with
@@ -84,6 +89,7 @@ RUN p=xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml \
 
 COPY --from=ta /out/ta /usr/local/bin/ta
 COPY --from=ta /out/taube-live /usr/local/bin/taube-live
+COPY --from=computer /driver/target/release/taube-computer /usr/local/bin/taube-computer
 
 COPY images/agent/taube-bot-start images/agent/taube-bot-setup /usr/local/bin/
 COPY images/agent/link-skills.mjs /usr/local/lib/taube-bot/link-skills.mjs

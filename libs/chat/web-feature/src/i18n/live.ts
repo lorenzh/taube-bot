@@ -37,7 +37,10 @@ export const liveEn = {
   release: 'Release control',
   full: 'Full screen',
   browser: 'Browser (trusted pages only, no Chromium sandbox)',
-  takeover: 'Allow desktop control',
+  takeover: 'Allow manual takeover',
+  computer: 'Let the agent control the desktop',
+  computerHint:
+    'The agent can send screenshots of its entire desktop to the model and use the mouse and keyboard. These tools pause while you have control.',
   resolution: 'Resolution',
   idle: 'Idle timeout (1–60 min)',
   save: 'Save workspace settings',
@@ -88,7 +91,10 @@ export const liveDe = {
   release: 'Freigeben',
   full: 'Vollbild',
   browser: 'Browser (nur vertrauenswürdige Seiten, ohne Chromium-Sandbox)',
-  takeover: 'Desktop-Steuerung erlauben',
+  takeover: 'Manuelle Übernahme erlauben',
+  computer: 'Computersteuerung durch den Agenten',
+  computerHint:
+    'Der Agent kann Bildschirmfotos seines gesamten Desktops an das Modell senden und Maus und Tastatur bedienen. Solange du die Steuerung übernimmst, pausieren diese Werkzeuge.',
   resolution: 'Auflösung',
   idle: 'Inaktivitätslimit (1–60 Min.)',
   save: 'Arbeitsbereich speichern',

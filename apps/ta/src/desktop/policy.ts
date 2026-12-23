@@ -4,6 +4,7 @@ import * as z from 'zod';
 const schema = z.object({
   desktop: z.boolean(),
   browser: z.boolean(),
+  computer: z.boolean().default(false),
   takeover: z.boolean(),
   resolution: z.enum(['1280x800', '1600x900', '1920x1080']),
   idleMinutes: z.int().min(1).max(60),
@@ -31,5 +32,10 @@ export function readPolicy(read = () => readFileSync('/opt/taube-skills/live.jso
 }
 export function requireBrowser(policy = readPolicy()) {
   if (!policy.desktop || !policy.browser) throw Error('desktop.browser-disabled');
+  return { geometry: geometry[policy.resolution], idleMinutes: policy.idleMinutes };
+}
+
+export function requireComputer(policy = readPolicy()) {
+  if (!policy.desktop || !policy.computer) throw Error('desktop.computer-disabled');
   return { geometry: geometry[policy.resolution], idleMinutes: policy.idleMinutes };
 }

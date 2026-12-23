@@ -20,10 +20,11 @@ const findAnswer = (text: string) =>
     .map((line) => JSON.parse(line) as RpcAnswer)
     .find((message) => message.id === 2);
 
-export async function callBrowserTool(
+export async function callTool(
   container: string,
   tool: string,
   args: object,
+  kind: 'browser' | 'computer' = 'browser',
 ): Promise<ToolAnswer> {
   const messages = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } },
@@ -32,21 +33,18 @@ export async function callBrowserTool(
       jsonrpc: '2.0',
       id: 2,
       method: 'tools/call',
-      params: { name: `browser_${tool}`, arguments: args },
+      params: { name: `${kind}_${tool}`, arguments: args },
     },
   ];
-  const child = Bun.spawn(
-    ['docker', 'exec', '-i', container, '/usr/local/bin/ta', 'browser', 'mcp'],
-    {
-      stdin: new Blob([messages.map((message) => JSON.stringify(message)).join('\n') + '\n']),
-      stdout: 'pipe',
-      stderr: 'inherit',
-    },
-  );
+  const child = Bun.spawn(['docker', 'exec', '-i', container, '/usr/local/bin/ta', kind, 'mcp'], {
+    stdin: new Blob([messages.map((message) => JSON.stringify(message)).join('\n') + '\n']),
+    stdout: 'pipe',
+    stderr: 'inherit',
+  });
   const text = await new Response(child.stdout).text();
   await child.exited;
   const answer = findAnswer(text);
-  if (!answer?.result) throw new Error(`no tool answer: ${text}`);
+  if (!answer?.result) throw new Error(`no tool answer: ${kind}_${tool}`);
   const content = answer.result.content;
   return {
     isError: answer.result.isError,
@@ -54,3 +52,8 @@ export async function callBrowserTool(
     image: content.find((item) => item.type === 'image')?.data,
   };
 }
+
+export const callBrowserTool = (container: string, tool: string, args: object) =>
+  callTool(container, tool, args);
+export const callComputerTool = (container: string, tool: string, args: object) =>
+  callTool(container, tool, args, 'computer');

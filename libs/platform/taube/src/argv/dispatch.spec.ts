@@ -181,10 +181,10 @@ it('registers skill tools independently of memory', () => {
       env: [],
     });
     const both = newSessionArgv({ ...input, memoryTools: true });
-    expect(both.filter((arg) => arg === '--mcp-server')).toHaveLength(3);
+    expect(both.filter((arg) => arg === '--mcp-server')).toHaveLength(4);
   }
 });
-it('registers the desktop browser tools together with skill tools', () => {
+it('registers the desktop browser and computer tools together with skill tools', () => {
   const servers = (args: string[]) =>
     args.flatMap((arg, index) =>
       arg === '--mcp-server' ? [JSON.parse(args[index + 1] ?? '') as Record<string, unknown>] : [],
@@ -194,6 +194,7 @@ it('registers the desktop browser tools together with skill tools', () => {
     expect(servers(args)).toEqual([
       { name: 'skills', command: '/usr/local/bin/ta', args: ['skills', 'mcp'], env: [] },
       { name: 'browser', command: '/usr/local/bin/ta', args: ['browser', 'mcp'], env: [] },
+      { name: 'computer', command: '/usr/local/bin/ta', args: ['computer', 'mcp'], env: [] },
     ]);
     const plain = newSessionArgv({ target, agentId: AGENT, requestId: REQUEST, memoryTools: true });
     expect(servers(plain).map((server) => server['name'])).toEqual(['memory']);

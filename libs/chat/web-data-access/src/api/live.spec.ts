@@ -3,7 +3,8 @@ import { LiveApi } from './live';
 const draft = {
   terminal: true,
   desktop: true,
-  browser: true,
+  browser: false,
+  computer: true,
   takeover: true,
   resolution: '1280x800',
   idleMinutes: 10,

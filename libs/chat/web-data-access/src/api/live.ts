@@ -5,6 +5,7 @@ export interface LiveSettings {
   terminal: boolean;
   desktop: boolean;
   browser: boolean;
+  computer: boolean;
   takeover: boolean;
   resolution: string;
   idleMinutes: number;

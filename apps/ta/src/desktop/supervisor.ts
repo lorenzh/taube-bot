@@ -1,3 +1,4 @@
+import { computerDriver, startComputerServer } from './computer-server';
 import { readPolicy } from './policy';
 import type { ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -9,6 +10,7 @@ import { startCdpServer, type CdpServer } from './cdp-server';
 import { spawnChild, stopChild, waitForPath } from './children';
 import {
   CDP_SOCKET,
+  COMPUTER_SOCKET,
   DISPLAY_NUMBER,
   DESKTOP_HOME,
   PRIVATE_DIR,
@@ -40,6 +42,7 @@ interface State {
   relay: CdpRelay;
   browser?: BrowserProcess;
   cdp?: CdpServer;
+  computer?: Awaited<ReturnType<typeof startComputerServer>>;
   vnc?: VncHub;
   control: boolean;
   stopping: boolean;
@@ -50,7 +53,8 @@ const note = (log: number, text: string) =>
   void writeSync(log, `${new Date().toISOString()} ${text}\n`);
 
 function prepare(): void {
-  for (const path of [VNC_SOCKET, CDP_SOCKET, XVNC_SOCKET]) rmSync(path, { force: true });
+  for (const path of [VNC_SOCKET, CDP_SOCKET, COMPUTER_SOCKET, XVNC_SOCKET])
+    rmSync(path, { force: true });
   rmSync(`/tmp/.X${DISPLAY_NUMBER}-lock`, { force: true });
   rmSync(`/tmp/.X11-unix/X${DISPLAY_NUMBER}`, { force: true });
   rmSync(PRIVATE_DIR + '/bus', { force: true });
@@ -149,11 +153,23 @@ async function displayReady(state: State) {
 
 async function serve(state: State): Promise<void> {
   state.cdp = await startCdpServer(CDP_SOCKET, () => state.relay);
+  if (state.policy.computer) {
+    state.computer = await startComputerServer(
+      COMPUTER_SOCKET,
+      () => {
+        const policy = readPolicy();
+        return !state.stopping && policy.desktop && policy.computer;
+      },
+      computerDriver(state.env),
+    );
+  }
   state.vnc = await startVncHub({
     path: VNC_SOCKET,
     upstream: XVNC_SOCKET,
+    beforeControl: () => state.computer?.drain(),
     onControl: (held) => {
       state.control = held;
+      state.computer?.setControl(held);
       note(state.log, held ? 'manual control started' : 'manual control released');
       state.relay.setControl(held);
     },
@@ -166,15 +182,22 @@ function watchIdle(state: State): ReturnType<typeof setInterval> {
     if (JSON.stringify(readPolicy()) !== JSON.stringify(state.policy))
       return state.finish(0, 'settings changed');
     const { viewers, controllers } = state.vnc?.connections() ?? { viewers: 0, controllers: 0 };
-    if (idle.expired(viewers + controllers + state.relay.clients())) state.finish(0, 'idle');
+    if (
+      idle.expired(
+        viewers + controllers + state.relay.clients() + (state.computer?.activity() ?? 0),
+      )
+    )
+      state.finish(0, 'idle');
   }, IDLE_CHECK_MS);
 }
 
 async function shutdown(state: State): Promise<void> {
+  state.computer?.close();
   state.cdp?.close();
   state.vnc?.close();
   await Promise.all(state.children.map(stopChild));
-  for (const path of [VNC_SOCKET, CDP_SOCKET, XVNC_SOCKET]) rmSync(path, { force: true });
+  for (const path of [VNC_SOCKET, CDP_SOCKET, COMPUTER_SOCKET, XVNC_SOCKET])
+    rmSync(path, { force: true });
 }
 
 async function start(state: State): Promise<boolean> {

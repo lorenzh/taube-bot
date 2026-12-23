@@ -161,3 +161,25 @@ test('Live workspace connects even when the phone never finishes a video decoder
   await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toBeVisible();
   await expect.poll(() => modes).toEqual(['view']);
 });
+
+test('Desktop automation requires an explicit grant independent of Chromium', async ({ page }) => {
+  const agent = await createAgent(page, 'Graphical tools');
+  const url = '/agents/' + agent.id + '/settings';
+  await page.goto(url);
+  const form = page.locator('ta-live-settings');
+  const computer = form.getByRole('checkbox', { name: 'Computersteuerung durch den Agenten' });
+  const browser = form.getByRole('checkbox', { name: /^Browser/ });
+  const desktop = form.getByRole('checkbox', { name: 'Desktop', exact: true });
+  await expect(computer).not.toBeChecked();
+  await computer.check();
+  await expect(browser).not.toBeChecked();
+  await form.getByRole('button', { name: 'Arbeitsbereich speichern' }).click();
+  await expect(form.getByRole('status')).toHaveText('Gespeichert');
+  await page.reload();
+  await expect(computer).toBeChecked();
+  await desktop.uncheck();
+  await expect(computer).toBeDisabled();
+  await expect(computer).not.toBeChecked();
+  await desktop.check();
+  await expect(computer).not.toBeChecked();
+});

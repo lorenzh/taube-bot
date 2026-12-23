@@ -24,6 +24,18 @@ Open **Desktop** to view the XFCE desktop. Choose **Take control** to send input
 
 XFCE works with Chromium turned off. Use the panel to open Thunar for files, Mousepad for text or XFCE Terminal for a shell. These applications share a private desktop home. **Desktop files are temporary** and disappear when the container is removed. For persistent agent files, use the **Files** and **Terminal** tabs. Desktop applications cannot access `/workspace`.
 
+### Agent control of XFCE
+
+In the agent settings, enable **Let the agent control the desktop** and save with your passkey. Start a new chat session so the backend discovers the tools. The desktop starts on demand, even with Chromium off. Turn this permission off to revoke access through the tools. Changing the live settings can close open desktop programs, so save your work first.
+
+The agent can send screenshots of the entire container desktop to the model. Keep private data off screen. Take control to pause these tools, including screenshots. Already launched applications continue running. This setting governs the MCP tools only. It does not sandbox arbitrary commands inside the agent container or grant access to the host display.
+
+- `computer_status` reports availability without starting XFCE.
+- `computer_screenshot` returns a PNG. `computer_move`, `computer_click` and `computer_drag` use pixels from the top left. `computer_scroll` acts at the pointer.
+- `computer_press_key` sends a key or shortcut such as `ctrl+a`. `computer_type` sends up to 256 printable ASCII characters per call. Use the Files tab for documents with other characters.
+
+### Browser
+
 Chromium is off by default. The agent can use `ta browser mcp` to navigate, inspect, click, type, scroll, switch tabs and capture a screenshot. Enable **Browser** in the agent settings and start a new chat session if an older session lacks the tools. The browser and the viewer share one display. Manual control blocks new commands through the browser tools until you release it. It does not stop scripts already running on a page or other programs in the container.
 
 The display uses local Unix sockets. Clipboard transfer and client-driven resizing are disabled. The browser uses a private debugging pipe and a separate user with Landlock filesystem restrictions. It shares the container network. Keep browser activity free of secrets. Pages, screenshots and tool responses can become part of the chat or model context. Closing the viewer releases control. The desktop stops after the configured idle period with no clients. Its browser profile can persist until the container is removed.

@@ -5,7 +5,7 @@ import { cleanEnvironment, desktopProcesses, visibleDesktop, noDesktopProcesses 
 // flags of the launcher's agent template and a fake token. Touches nothing else.
 import { handshake, openBridge, typeKey, type BridgeClient } from './bridge-client';
 import { killExec, removeContainer, sh, SMOKE_PREFIX, startContainer, until } from './docker';
-import { callBrowserTool } from './mcp-client';
+import { callBrowserTool, callComputerTool } from './mcp-client';
 
 const IMAGE = process.env['TAUBE_SMOKE_IMAGE'] ?? '';
 const RUN = crypto.randomUUID().slice(0, 8);
@@ -84,6 +84,28 @@ async function drive() {
   });
 }
 
+async function computer() {
+  await check('computer MCP drives XFCE and captures the entire screen', async () => {
+    const shot = await callComputerTool(MAIN, 'screenshot', {});
+    const png = Buffer.from(shot.image ?? '', 'base64');
+    assert(
+      png.length > 1000 && png.readUInt32BE(16) === 1280 && png.readUInt32BE(20) === 800,
+      'missing desktop PNG',
+    );
+    const outside = await callComputerTool(MAIN, 'click', { x: 1280, y: 0 });
+    assert(outside.isError, 'accepted click outside desktop');
+    for (const [tool, args] of [
+      ['type', { text: 'Test 123!' }],
+      ['press_key', { key: 'ctrl+a' }],
+      ['press_key', { key: 'BackSpace' }],
+    ] as const) {
+      assert(!(await callComputerTool(MAIN, tool, args)).isError, 'input failed');
+      if (tool === 'type') assert((await fieldValue()) === 'Test 123!', 'typing failed');
+    }
+    assert((await fieldValue()) === '', 'key sequence failed');
+  });
+}
+
 const ended = async (bridge: BridgeClient | undefined) =>
   (await Promise.race([bridge?.exited, Bun.sleep(100)])) === undefined ? undefined : true;
 
@@ -97,12 +119,23 @@ async function takeover(viewer: BridgeClient) {
     const blocked = await callBrowserTool(MAIN, 'snapshot', {});
     const code = blocked.value['error'];
     assert(blocked.isError && code === 'desktop.manual-control', JSON.stringify(blocked.value));
+    for (const [tool, args] of [
+      ['screenshot', {}],
+      ['type', { text: 'z' }],
+    ] as const) {
+      const result = await callComputerTool(MAIN, tool, args);
+      assert(
+        result.isError && result.value['error'] === 'desktop.manual-control',
+        'computer action during takeover',
+      );
+    }
     typeKey(controller, 'y');
     await Bun.sleep(1000);
   });
   await check('SIGKILL on the control exec releases control and automation resumes', async () => {
     await killExec(MAIN, control, 'KILL');
     await until('control bridge exit', () => ended(controller), 10_000);
+    assert(!(await callComputerTool(MAIN, 'screenshot', {})).isError, 'computer did not resume');
     const read = async () => (await fieldValue().catch(() => undefined)) ?? undefined;
     const value = await until('tools resume', read, 15_000);
     assert(value === 'y', `field holds ${JSON.stringify(value)}, expected "y"`);
@@ -118,6 +151,22 @@ async function idleShutdown(viewer: BridgeClient, viewId: string) {
     const left = await sh(MAIN, 'ls /run/taube-live');
     assert(!left.stdout.includes('.sock'), left.stdout);
   });
+}
+
+async function computerOnly(container: string) {
+  await sh(
+    container,
+    `echo '{"desktop":true,"browser":false,"computer":true,"takeover":true,"resolution":"1280x800","idleMinutes":1}' >/opt/taube-skills/live.json`,
+  );
+  const shot = await callComputerTool(container, 'screenshot', {});
+  assert(!!shot.image, 'computer did not start without Chromium');
+  const result = await callComputerTool(container, 'click', { x: 271, y: 772 });
+  assert(!result.isError, 'panel click failed');
+  await until(
+    'editor window',
+    async () => ((await sh(container, 'pgrep -x mousepad')).code === 0 ? true : undefined),
+    5000,
+  );
 }
 
 async function capabilities() {
@@ -140,6 +189,9 @@ async function capabilities() {
       'SETGID',
     ]);
     await check('XFCE is visible without browser opt-in with only SETUID and SETGID', async () => {
+      const status = await callComputerTool(minimal, 'status', {});
+      assert(status.value['enabled'] === false, 'desktop automation must be opt-in');
+      await computerOnly(minimal);
       const bridge = openBridge(minimal, 'view', execId('capmin'));
       assert((await bridge.firstLine()) === 'READY', bridge.output());
       try {
@@ -166,7 +218,7 @@ async function main(): Promise<number> {
     await startContainer(IMAGE, MAIN);
     await sh(
       MAIN,
-      `mkdir -p /opt/taube-skills && echo '{"desktop":true,"browser":true,"takeover":true,"resolution":"1280x800","idleMinutes":1}' >/opt/taube-skills/live.json`,
+      `mkdir -p /opt/taube-skills && echo '{"desktop":true,"browser":true,"computer":true,"takeover":true,"resolution":"1280x800","idleMinutes":1}' >/opt/taube-skills/live.json`,
     );
     await installReadProbe();
     const viewId = execId('view');
@@ -177,6 +229,7 @@ async function main(): Promise<number> {
     if (!viewer) return 1;
     await isolation();
     await drive();
+    await computer();
     await takeover(viewer);
     await idleShutdown(viewer, viewId);
     await capabilities();

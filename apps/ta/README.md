@@ -52,7 +52,7 @@ or rejects them in settings.
 ## Desktop and browser
 
 The agent image includes an on-demand XFCE desktop with Xvnc (TigerVNC) and optional Chromium.
-It starts when the server opens a desktop exec or an agent calls a browser tool, and
+It starts when the server opens a desktop exec or an agent calls a browser or computer tool, and
 stops after the configured idle period without clients (ten minutes by default).
 The image builds `src/desktop` as `/usr/local/bin/taube-live`.
 
@@ -70,7 +70,7 @@ policy changes. See [Live workspace](../../docs/live-workspace.md).
 - Xvnc, XFCE, Chromium and the supervisor run as `taube-desktop` (UID 1500),
   started by `setpriv` with no capabilities and a fixed environment. No credential,
   exec ID or root home reaches them. Landlock denies these processes access to `/root`, `/run/taube-bot`, `/workspace` and `/agents` regardless of directory modes.
-- Nothing listens on TCP. VNC and CDP are UNIX sockets in `/run/taube-live` (0660,
+- Nothing listens on TCP. VNC, CDP and computer control use UNIX sockets in `/run/taube-live` (0660,
   group `taube-desktop`, which includes root). The Xvnc socket and the X cookie are in
   `/run/taube-live/private` (0700). X has no TCP or abstract socket.
 - The clipboard is off in Xvnc both ways. The bridge also drops clipboard messages.
@@ -139,3 +139,17 @@ checks the following behavior.
 - release after `SIGKILL`
 - idle shutdown
 - the `--cap-drop ALL` cases.
+
+### Computer tools
+
+`ta computer mcp` runs over stdio. With no opt-in it advertises only
+`computer_status`. The supervisor opens `computer.sock` only with the separate
+`computer` permission, which requires a desktop. It checks the policy on each
+call and reserves manual control before connecting a controller. An ongoing action
+can finish releasing keys, but its result is discarded across handover. Concurrent
+requests fail instead of queuing input.
+
+The fixed Rust helper in `images/agent/computer` runs once per action as the desktop
+user. It reads a validated request on stdin, sends XTEST events or captures the
+local X11 root window, and exits. The agent Docker build runs its locked Cargo
+tests. The final image contains the helper without the Rust toolchain.
