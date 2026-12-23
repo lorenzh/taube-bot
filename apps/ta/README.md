@@ -51,17 +51,23 @@ or rejects them in settings.
 
 ## Desktop and browser
 
-The agent image includes an on-demand X desktop with Xvnc (TigerVNC), Openbox and optional Chromium.
+The agent image includes an on-demand XFCE desktop with Xvnc (TigerVNC) and optional Chromium.
 It starts when the server opens a desktop exec or an agent calls a browser tool, and
 stops after the configured idle period without clients (ten minutes by default).
 The image builds `src/desktop` as `/usr/local/bin/taube-live`.
-The browser requires opt-in in the agent settings. The server publishes the policy
+
+XFCE uses `xfwm4` for window management, `xfdesktop` for the desktop and `xfce4-panel`
+for the panel. Thunar, Mousepad and `xfce4-terminal` run in the dedicated desktop
+environment. Files in `/home/taube-desktop` disappear when the container is removed.
+Use the **Files** and **Terminal** tabs for the agent's persistent `/workspace`.
+
+Chromium requires opt-in in the agent settings. The server publishes the policy
 in the read-only `/opt/taube-skills/live.json` file. The supervisor stops when the
 policy changes. See [Live workspace](../../docs/live-workspace.md).
 
 ### Isolation
 
-- Xvnc, openbox, Chromium and the supervisor run as `taube-desktop` (UID 1500),
+- Xvnc, XFCE, Chromium and the supervisor run as `taube-desktop` (UID 1500),
   started by `setpriv` with no capabilities and a fixed environment. No credential,
   exec ID or root home reaches them. Landlock denies these processes access to `/root`, `/run/taube-bot`, `/workspace` and `/agents` regardless of directory modes.
 - Nothing listens on TCP. VNC and CDP are UNIX sockets in `/run/taube-live` (0660,

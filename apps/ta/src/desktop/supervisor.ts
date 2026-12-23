@@ -10,6 +10,7 @@ import { spawnChild, stopChild, waitForPath } from './children';
 import {
   CDP_SOCKET,
   DISPLAY_NUMBER,
+  DESKTOP_HOME,
   PRIVATE_DIR,
   SUPERVISOR_LOG,
   VNC_SOCKET,
@@ -17,12 +18,12 @@ import {
   XVNC_SOCKET,
 } from './desktop.constants';
 import { createIdleTimer } from './idle';
-import { desktopEnv, openboxArgv, xvncArgv } from './processes';
+import { desktopEnv, xfceCommands, xvncArgv } from './processes';
 import { startVncHub, type VncHub } from './vnc-hub';
 import { xauthorityFile } from './xauth';
 
 // `taube-live supervise`: runs as the desktop user, under the flock of supervisor.lock.
-// Owns Xvnc, openbox and Chromium, serves vnc.sock and cdp.sock, and ends everything
+// Owns Xvnc, XFCE and Chromium, serves vnc.sock and cdp.sock, and ends everything
 // after the idle time without connections, on SIGTERM or when Xvnc ends.
 
 const XVNC_START_MS = 15_000;
@@ -52,6 +53,7 @@ function prepare(): void {
   for (const path of [VNC_SOCKET, CDP_SOCKET, XVNC_SOCKET]) rmSync(path, { force: true });
   rmSync(`/tmp/.X${DISPLAY_NUMBER}-lock`, { force: true });
   rmSync(`/tmp/.X11-unix/X${DISPLAY_NUMBER}`, { force: true });
+  rmSync(PRIVATE_DIR + '/bus', { force: true });
   mkdirSync(PRIVATE_DIR, { recursive: true, mode: 0o700 });
   writeFileSync(XAUTHORITY, xauthorityFile(String(DISPLAY_NUMBER), randomBytes(16)), {
     mode: 0o600,
@@ -96,10 +98,38 @@ async function startX(state: State): Promise<boolean> {
   state.children.push(xvnc);
   if (!(await waitForPath(XVNC_SOCKET, XVNC_START_MS))) return false;
   if (!(await displayReady(state))) return false;
-  const wm = spawnChild(openboxArgv(), state.env, [...stdio]);
-  wm.once('exit', (code) => state.finish(1, `openbox ended (${code})`));
-  state.children.push(wm);
-  return true;
+  return startXfce(state);
+}
+
+function component(state: State, argv: string[]) {
+  const process = spawnChild(argv, state.env, ['ignore', state.log, state.log]);
+  process.once('exit', (code) => state.finish(1, argv[0] + ' exited (' + code + ')'));
+  state.children.push(process);
+}
+
+async function startXfce(state: State) {
+  component(state, [
+    'dbus-daemon',
+    '--session',
+    '--nofork',
+    '--nopidfile',
+    '--address=unix:path=' + PRIVATE_DIR + '/bus',
+  ]);
+  if (!(await waitForPath(PRIVATE_DIR + '/bus', 3000))) return false;
+  for (const command of xfceCommands()) component(state, command);
+  for (let tries = 0; tries < 70 && !state.stopping; tries++) {
+    const check = Bun.spawn(['xwininfo', '-root', '-tree'], {
+      env: state.env,
+      stdout: 'pipe',
+      stderr: 'ignore',
+      timeout: 1000,
+    });
+    const tree = await new Response(check.stdout).text();
+    if ((await check.exited) === 0 && /xfce4-panel/i.test(tree) && /xfdesktop/i.test(tree))
+      return true;
+    await Bun.sleep(100);
+  }
+  return false;
 }
 
 // The RFB socket may exist before X accepts authenticated display connections.
@@ -149,6 +179,7 @@ async function shutdown(state: State): Promise<void> {
 
 async function start(state: State): Promise<boolean> {
   if (!state.policy.desktop) return false;
+  process.chdir(DESKTOP_HOME);
   prepare();
   if (!(await startX(state))) return false;
   if (state.policy.browser) launchBrowser(state);
@@ -181,7 +212,7 @@ export async function supervise(settings: DesktopSettings): Promise<number> {
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
     process.on(signal, () => state.finish(0, signal));
   }
-  if (!(await start(state))) state.finish(1, 'Xvnc did not open its socket');
+  if (!(await start(state))) state.finish(1, 'display startup failed');
   else note(log, 'desktop ready');
   const timer = watchIdle(state);
   const code = await ended;

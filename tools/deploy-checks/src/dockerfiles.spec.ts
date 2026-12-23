@@ -109,8 +109,18 @@ describe('agent desktop', () => {
     expect(final).toMatch(/^COPY --from=ta \/out\/taube-live \/usr\/local\/bin\/taube-live\s*$/m);
   });
 
-  it('installs Xvnc, a window manager and Chromium from Debian', () => {
-    for (const name of ['tigervnc-standalone-server', 'openbox', 'chromium']) {
+  it('installs Xvnc, the XFCE desktop, its applications and Chromium from Debian', () => {
+    for (const name of [
+      'tigervnc-standalone-server',
+      'xfwm4',
+      'xfce4-panel',
+      'xfdesktop4',
+      'xfce4-terminal',
+      'thunar',
+      'mousepad',
+      'dbus-daemon',
+      'chromium',
+    ]) {
       expect(final).toMatch(new RegExp(`apt-get install[^\\n]*(?:\\\\\\n[^\\n]*)*\\b${name}\\b`));
     }
   });

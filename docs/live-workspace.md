@@ -20,9 +20,11 @@ The shell runs as `10001:10001` with a clean environment, history disabled and a
 
 ## Desktop
 
-Open **Desktop** to view the agent display. Choose **Take control** to send input when allowed, then **Release control** to resume viewing. Only one signed-in session can connect to an agent's desktop at a time. Coordinate with the agent before taking over.
+Open **Desktop** to view the XFCE desktop. Choose **Take control** to send input when allowed, then **Release control** to resume viewing. Only one signed-in session can connect to an agent's desktop at a time. Coordinate with the agent before taking over.
 
-The agent can use `ta browser mcp` to navigate, inspect, click, type, scroll, switch tabs and capture a screenshot. Enable **Browser** in the agent settings and start a new chat session if an older session lacks the tools. The browser and the viewer share one display. Manual control blocks new commands through the browser tools until you release it. It does not stop scripts already running on a page or other programs in the container.
+XFCE works with Chromium turned off. Use the panel to open Thunar for files, Mousepad for text or XFCE Terminal for a shell. These applications share a private desktop home. **Desktop files are temporary** and disappear when the container is removed. For persistent agent files, use the **Files** and **Terminal** tabs. Desktop applications cannot access `/workspace`.
+
+Chromium is off by default. The agent can use `ta browser mcp` to navigate, inspect, click, type, scroll, switch tabs and capture a screenshot. Enable **Browser** in the agent settings and start a new chat session if an older session lacks the tools. The browser and the viewer share one display. Manual control blocks new commands through the browser tools until you release it. It does not stop scripts already running on a page or other programs in the container.
 
 The display uses local Unix sockets. Clipboard transfer and client-driven resizing are disabled. The browser uses a private debugging pipe and a separate user with Landlock filesystem restrictions. It shares the container network. Keep browser activity free of secrets. Pages, screenshots and tool responses can become part of the chat or model context. Closing the viewer releases control. The desktop stops after the configured idle period with no clients. Its browser profile can persist until the container is removed.
 
