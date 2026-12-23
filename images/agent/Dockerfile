@@ -37,10 +37,11 @@ ARG GROK_VERSION=1.0.116
 RUN apt-get update \
  && apt-get install --yes --no-install-recommends \
       tini ca-certificates git openssh-client curl jq ripgrep procps less unzip \
-      tigervnc-standalone-server openbox chromium fonts-dejavu-core fonts-liberation \
+      tigervnc-standalone-server x11-utils dbus-daemon xfwm4 xfdesktop4 xfce4-panel xfce4-settings \
+      xfce4-terminal thunar mousepad adwaita-icon-theme librsvg2-common chromium fonts-dejavu-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 
-# On-demand desktop (apps/ta README, "Desktop and browser"): Xvnc, openbox and Chromium
+# On-demand desktop (apps/ta README, "Desktop and browser"): Xvnc, XFCE and Chromium
 # run as taube-desktop, never as root, so the browser cannot read /root or
 # /run/taube-bot. root is in the group to reach the 0660 sockets in /run/taube-live
 # without CAP_DAC_OVERRIDE. Nothing listens on TCP; VNC and CDP are UNIX sockets.
@@ -70,6 +71,16 @@ RUN npm install --global --no-audit \
       "@xai-official/grok@${GROK_VERSION}" \
  && npm cache clean --force \
  && taube --version && claude --version && codex --version && grok --version
+
+# Keep each display private and supply a panel layout before first startup.
+COPY apps/web/public/icons/taube-bot-192.png /usr/share/backgrounds/taube-bot.png
+COPY --chown=1500:1500 images/agent/xfce/ /home/taube-desktop/.config/
+COPY --chown=1500:1500 images/agent/desktop/xfce4-desktop.xml /home/taube-desktop/.config/xfce4/xfconf/xfce-perchannel-xml/
+RUN p=xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml \
+ && mkdir -p "/etc/xdg/$(dirname "$p")" \
+ && sed 's/<channel name="xfce4-panel"/<channel locked="taube-desktop" name="xfce4-panel"/' "/home/taube-desktop/.config/$p" > "/etc/xdg/$p" \
+ && install -d -o taube-desktop -g taube-desktop -m 0700 /home/taube-desktop/Desktop \
+ && dbus-uuidgen --ensure=/etc/machine-id
 
 COPY --from=ta /out/ta /usr/local/bin/ta
 COPY --from=ta /out/taube-live /usr/local/bin/taube-live

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { chromiumArgv, desktopEnv, openboxArgv, supervisorLaunch, xvncArgv } from './processes';
+import { chromiumArgv, desktopEnv, xfceCommands, supervisorLaunch, xvncArgv } from './processes';
 
 const SETTINGS = { geometry: { width: 1280, height: 800 }, idleMinutes: 10 };
 const ROOT_ENV = {
@@ -61,9 +61,14 @@ describe('chromiumArgv', () => {
   });
 });
 
-describe('openboxArgv', () => {
-  it('starts openbox without a session manager', () => {
-    expect(openboxArgv()).toEqual(['openbox', '--sm-disable']);
+describe('xfceCommands', () => {
+  it('starts the XFCE components without compositing or a display manager', () => {
+    expect(xfceCommands()).toEqual([
+      ['xfsettingsd', '--no-daemon'],
+      ['xfwm4', '--compositor=off'],
+      ['xfdesktop'],
+      ['xfce4-panel'],
+    ]);
   });
 });
 
@@ -77,7 +82,12 @@ describe('desktopEnv', () => {
       USER: 'taube-desktop',
       LOGNAME: 'taube-desktop',
       LANG: 'C.UTF-8',
+      GTK_THEME: 'Adwaita:dark',
       DISPLAY: ':1',
+      SHELL: '/bin/bash',
+      XDG_CURRENT_DESKTOP: 'XFCE',
+      XDG_RUNTIME_DIR: '/run/taube-live/private',
+      DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/taube-live/private/bus',
       XAUTHORITY: '/run/taube-live/private/Xauthority',
     });
   });

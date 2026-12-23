@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-terminal" version="1.0">
+  <property name="run-custom-command" type="bool" value="true"/>
+  <property name="custom-command" type="string" value="/bin/bash"/>
+  <property name="font-use-system" type="bool" value="false"/>
+  <property name="font-name" type="string" value="DejaVu Sans Mono 12"/>
+  <property name="color-background" type="string" value="#181b20"/>
+  <property name="color-foreground" type="string" value="#f0f3f6"/>
+  <property name="color-use-theme" type="bool" value="false"/>
+</channel>

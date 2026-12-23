@@ -1,3 +1,4 @@
+import { cleanEnvironment, desktopProcesses, visibleDesktop, noDesktopProcesses } from './xfce';
 // Docker smoke of the on-demand desktop (apps/ta README, "Desktop and browser").
 //   TAUBE_SMOKE_IMAGE=taube-bot/agent:review-<tag> bun nx smoke-desktop deploy-checks
 // Synthetic and offline: containers `taube-desktop-smoke-*` with --network none, the
@@ -45,19 +46,9 @@ async function readyBridge(mode: 'view' | 'control', id: string): Promise<Bridge
 }
 
 async function isolation() {
-  await check('Xvnc, openbox, Chromium and the supervisor run as taube-desktop', async () => {
-    // The root `taube-live desktop` is the bridge: root keeps it killable by the launcher.
-    const ps = await sh(
-      MAIN,
-      'ps -eo user:20,args | grep -E "^\\S+ +(Xvnc|openbox|/usr/lib/chromium|.*taube-live supervise)" | grep -v grep',
-    );
-    const users = new Set(
-      ps.stdout
-        .trim()
-        .split('\n')
-        .map((line) => line.split(/\s+/)[0]),
-    );
-    assert(ps.stdout.trim() !== '' && users.size === 1 && users.has('taube-desktop'), ps.stdout);
+  await check('XFCE, Chromium and the supervisor run as taube-desktop', async () => {
+    await visibleDesktop(MAIN);
+    await desktopProcesses(MAIN, true);
   });
   await check('nothing listens on TCP and X has no abstract socket', async () => {
     const tcp = await sh(MAIN, `awk 'NR>1 && $4=="0A"' /proc/net/tcp /proc/net/tcp6`);
@@ -68,10 +59,7 @@ async function isolation() {
     assert(tcp.stdout.trim() === '' && unix.stdout.trim() === '0', `${tcp.stdout} ${unix.stdout}`);
   });
   await check('desktop processes carry no credentials or exec IDs', async () => {
-    const script =
-      'for p in $(pgrep -u taube-desktop -x "taube-live|Xvnc|openbox|chromium"); do tr "\\0" "\\n" < /proc/$p/environ; done | grep -cE "CLAUDE|TAUBE_BOT|TOKEN" || true';
-    const env = await sh(MAIN, script, 'taube-desktop');
-    assert(env.stdout.trim() === '0', `found ${env.stdout.trim()} secret variables`);
+    await cleanEnvironment(MAIN);
   });
   await check('the desktop denies reads even with permissive directory modes', async () => {
     const read = await sh(MAIN, 'cat /tmp/read-probe');
@@ -126,14 +114,7 @@ async function idleShutdown(viewer: BridgeClient, viewId: string) {
   await check('the desktop stops after the idle time without connections', async () => {
     await killExec(MAIN, viewId, 'TERM');
     viewer.close();
-    await until(
-      'idle shutdown',
-      async () => {
-        const ps = await sh(MAIN, 'pgrep -c Xvnc || true');
-        return ps.stdout.trim() === '0' ? true : undefined;
-      },
-      120_000,
-    );
+    await until('idle shutdown', () => noDesktopProcesses(MAIN), 120_000);
     const left = await sh(MAIN, 'ls /run/taube-live');
     assert(!left.stdout.includes('.sock'), left.stdout);
   });
@@ -158,11 +139,17 @@ async function capabilities() {
       '--cap-add',
       'SETGID',
     ]);
-    await check('cap-drop ALL plus SETUID and SETGID is enough', async () => {
+    await check('XFCE is visible without browser opt-in with only SETUID and SETGID', async () => {
       const bridge = openBridge(minimal, 'view', execId('capmin'));
       assert((await bridge.firstLine()) === 'READY', bridge.output());
-      await handshake(bridge);
-      bridge.close();
+      try {
+        await handshake(bridge);
+        await visibleDesktop(minimal);
+        await desktopProcesses(minimal, false);
+        await cleanEnvironment(minimal);
+      } finally {
+        bridge.close();
+      }
     });
   } finally {
     await removeContainer(none);

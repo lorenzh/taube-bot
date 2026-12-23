@@ -5,6 +5,7 @@ import {
   DISPLAY,
   LOCK_HELD_EXIT,
   RUN_DIR,
+  PRIVATE_DIR,
   SUPERVISOR_LOCK,
   TAUBE_LIVE,
   XAUTHORITY,
@@ -31,8 +32,13 @@ export function xvncArgv(geometry: Geometry): string[] {
   ];
 }
 
-export function openboxArgv(): string[] {
-  return ['openbox', '--sm-disable'];
+export function xfceCommands(): string[][] {
+  return [
+    ['xfsettingsd', '--no-daemon'],
+    ['xfwm4', '--compositor=off'],
+    ['xfdesktop'],
+    ['xfce4-panel'],
+  ];
 }
 
 function fileRules(readOnly: string[], writable: string[]) {
@@ -90,6 +96,11 @@ export function desktopEnv(env: Readonly<Record<string, string | undefined>>) {
     USER: DESKTOP_USER,
     LOGNAME: DESKTOP_USER,
     LANG: 'C.UTF-8',
+    GTK_THEME: 'Adwaita:dark',
+    SHELL: '/bin/bash',
+    XDG_CURRENT_DESKTOP: 'XFCE',
+    XDG_RUNTIME_DIR: PRIVATE_DIR,
+    DBUS_SESSION_BUS_ADDRESS: 'unix:path=' + PRIVATE_DIR + '/bus',
     DISPLAY,
     XAUTHORITY,
   };

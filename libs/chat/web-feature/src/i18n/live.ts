@@ -3,7 +3,7 @@ export const liveEn = {
   resize: 'Resize chat',
   open: 'Open workspace',
   browserActivity: 'Browser activity',
-  browserOff: 'The browser is off. The desktop may be empty.',
+  browserOff: 'XFCE works without Chromium. To use Chromium, enable Browser in the agent settings.',
   activity: 'Activity',
   note: 'Ask the agent to use ta live run -- … to show command output here.',
   terminal: 'Terminal',
@@ -49,7 +49,8 @@ export const liveDe = {
   resize: 'Chatbreite ändern',
   open: 'Arbeitsbereich öffnen',
   browserActivity: 'Browseraktivität',
-  browserOff: 'Der Browser ist aus. Ohne geöffnete Fenster bleibt der Desktop leer.',
+  browserOff:
+    'XFCE funktioniert ohne Chromium. Aktiviere bei Bedarf den Browser in den Agenteneinstellungen.',
   activity: 'Aktivität',
   note: 'Bitte den Agenten, mit ta live run -- … die Befehlsausgabe hier zu zeigen.',
   terminal: 'Terminal',
