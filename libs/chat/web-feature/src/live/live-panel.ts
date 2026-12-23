@@ -1,3 +1,4 @@
+import { LiveStop } from './live-stop';
 import { LiveDivider } from './live-divider';
 import { input, Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -49,7 +50,7 @@ class LiveAccess {
 @Component({
   selector: 'ta-live-workspace',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LiveDivider, LiveAccess, HlmButton, TranslocoPipe, NgIcon, LiveContent],
+  imports: [LiveStop, LiveDivider, LiveAccess, HlmButton, TranslocoPipe, NgIcon, LiveContent],
   providers: [
     provideIcons({
       lucideX,
@@ -74,6 +75,12 @@ export class LivePanel {
   protected readonly label = 'chat.live.';
   protected readonly live = inject(LiveStore);
   protected readonly chat = inject(ChatStore);
+  protected readonly canStop = computed(
+    () =>
+      this.live.phase() === 'ready' &&
+      !!this.live.container() &&
+      this.live.container()?.id === this.chat.agent()?.id,
+  );
   protected readonly selected = signal<string>('activity');
   protected readonly available = computed(() =>
     tabs.filter(({ id }) => id === 'activity' || id === 'files' || this.live.settings()?.[id]),

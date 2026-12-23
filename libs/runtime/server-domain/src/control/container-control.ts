@@ -1,4 +1,4 @@
-import type { ContainerEvent, ContainerStatus } from '@taube-bot/runtime/contracts';
+import type { ContainerEvent, ContainerStatus, StartId } from '@taube-bot/runtime/contracts';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import { createAgentMutex } from '../agent-mutex';
 import {
@@ -6,6 +6,7 @@ import {
   type ContainerSupervisor,
   type RuntimeChange,
 } from '../container-supervisor';
+import { hasActivityBesideTurn } from '../from-running';
 import { resolveIdleMinutes } from '../idle';
 import { createContainerSetupRunner } from './container-setup-runner';
 import { createStarter, type Starter } from './container-starter';
@@ -29,6 +30,9 @@ export interface ContainerControl {
   /** Queue entries, turn and sub-agent events and "Erneut versuchen" come in here (§2.1). */
   dispatch(agentId: AgentId, event: ContainerEvent): void;
   status(agentId: AgentId): ContainerStatus;
+  stopState(agentId: AgentId): 'pending' | 'failed' | undefined;
+  /** Stop only the ready container the owner saw. Wait for the serialized launcher result. */
+  stopIdle(agentId: AgentId, startId: StartId): Promise<'stopped' | 'busy' | 'failed' | 'changed'>;
   /** Answers the agents domain's port `isTurnRunning` (spec §9.1). */
   isTurnRunning(agentId: AgentId): boolean;
   /** The last lines of the agent's last setup script, for the chat (spec §2.2). */
@@ -117,6 +121,27 @@ function storeChange(deps: ControlDependencies, change: RuntimeChange): void {
   deps.onStatusChange?.(change.agentId, change.status);
 }
 
+function manualStop(
+  supervisor: ContainerSupervisor,
+  env: EffectEnv,
+): Pick<ContainerControl, 'stopIdle' | 'stopState'> {
+  const { queue } = env.deps;
+  const stopIdle: ContainerControl['stopIdle'] = async (agentId, startId) => {
+    const status = supervisor.status(agentId);
+    if (status.state === 'starting' || status.state === 'working') return 'busy';
+    if (status.state !== 'ready' || status.startId !== startId) return 'changed';
+    if (hasActivityBesideTurn(status) || queue.waitingPage(agentId, 1).total > 0) return 'busy';
+    if (queue.listSent().some((entry) => entry.agentId === agentId)) return 'busy';
+
+    // No await between checking the exact start and scheduling its stop. A later
+    // request can start the agent again, but that start waits on the same mutex.
+    supervisor.dispatch(agentId, { type: 'idleTimeReached' });
+    if (!(await env.stops.pending(agentId))) return 'failed';
+    return supervisor.status(agentId).state === 'stopped' ? 'stopped' : 'changed';
+  };
+  return { stopIdle, stopState: env.stops.state };
+}
+
 export function createContainerControl(deps: ControlDependencies): ContainerControl {
   const tracker = createStartTracker();
   const tokens = createContainerTokens(deps.repository);
@@ -138,6 +163,7 @@ export function createContainerControl(deps: ControlDependencies): ContainerCont
   return {
     dispatch: supervisor.dispatch,
     status: supervisor.status,
+    ...manualStop(supervisor, effectEnv),
     isTurnRunning: (agentId) => supervisor.status(agentId).state === 'working',
     setupOutput: (agentId) => outputs.get(agentId) ?? [],
     verifyToken: tokens.verify,

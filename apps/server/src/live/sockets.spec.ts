@@ -162,7 +162,7 @@ test('rejects oversized desktop and terminal input before encoding', () => {
   expect(() => liveWire(false, () => undefined).encode('€'.repeat(90000))).toThrow();
 });
 
-test('saving live settings requires a fresh passkey', async () => {
+test('saving live settings and stopping require a fresh passkey', async () => {
   const clock = createManualClock(new Date());
   const dataDir = mkdtempSync(join(tmpdir(), 'live-settings-'));
   const origin = 'https://bot.example.com';
@@ -205,11 +205,24 @@ test('saving live settings requires a fresh passkey', async () => {
         headers: { origin, cookie, 'content-type': 'application/json' },
         body: JSON.stringify({ ...initial, ...changes }),
       });
+    const stop = (input: object) => owner.post('/api/live/taube/stop', input);
+    expect((await stop({ startId: 1 })).status).toBe(403);
     expect((await save()).status).toBe(403);
     expect(policy().computer).toBe(false);
     const options = await owner.post('/api/live-auth/options', {});
     const proof = await phone.authenticate((await options.json()) as { challenge: string });
     expect((await owner.post('/api/live-auth/verify', proof)).status).toBe(200);
+    expect(await (await owner.get('/api/live/taube/status')).json()).toEqual({
+      running: false,
+      authorized: true,
+      startId: null,
+    });
+    expect((await owner.post('/api/live/unknown-agent/stop', { startId: 1 })).status).toBe(404);
+    for (const input of [{}, { startId: 0 }, { startId: '1' }, { startId: 1, force: true }])
+      expect((await stop(input)).status).toBe(400);
+    const stale = await stop({ startId: 1 });
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toEqual({ error: 'changed' });
     expect((await save({ desktop: false, computer: true })).status).toBe(400);
     expect((await save({ computer: 'true' })).status).toBe(400);
     expect((await save()).status).toBe(200);

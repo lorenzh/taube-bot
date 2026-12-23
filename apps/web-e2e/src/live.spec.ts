@@ -16,7 +16,10 @@ test('Live workspace checks the passkey and navigates workspace files without le
   await page.route(base + '/download?*', (route) => route.fulfill({ body: 'Hello' }));
   await page.route(base + '/status', async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), running: true } });
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), running: true, startId: 31 },
+    });
   });
   await page.goto('/agents/' + agent.id);
   await page.getByTestId('live-open').click();
@@ -87,7 +90,7 @@ test('Live workspace switches back to view-only and reports a refused desktop co
 
 async function mockWorkspace(page: Page, base: string) {
   await page.route(base + '/status', (route) =>
-    route.fulfill({ json: { running: true, authorized: true } }),
+    route.fulfill({ json: { running: true, authorized: true, startId: 31 } }),
   );
   await page.route(base + '/activity', (route) =>
     route.fulfill({ json: { requestId: null, tools: [] } }),
@@ -182,4 +185,81 @@ test('Desktop automation requires an explicit grant independent of Chrome', asyn
   await expect(computer).not.toBeChecked();
   await desktop.check();
   await expect(computer).not.toBeChecked();
+});
+
+type StopResult = 'busy' | 'failed' | 'changed' | 'locked' | 'stopped';
+
+async function openRunningContainer(page: Page, responses: StopResult[]) {
+  const agent = await createAgent(page, 'Container controls');
+  const base = '**/api/live/' + agent.id;
+  await mockWorkspace(page, base);
+  const calls: unknown[] = [];
+  let startId: number | null = 31;
+  let authorized = true;
+  await page.route(base + '/status', (route) =>
+    route.fulfill({ json: { running: startId !== null, authorized, startId } }),
+  );
+  await page.route(base + '/stop', (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    calls.push(request.postDataJSON());
+    const error = responses.shift();
+    if (error === 'stopped') {
+      startId = null;
+      return route.fulfill({ status: 204 });
+    }
+    if (error === 'changed') startId = 32;
+    if (error === 'locked') authorized = false;
+    const status = error === 'locked' ? 403 : error === 'failed' ? 503 : 409;
+    return route.fulfill({ status, json: { error } });
+  });
+  await page.goto('/agents/' + agent.id);
+  await page.getByTestId('live-open').click();
+  await page.getByTestId('live-stop').click();
+  return calls;
+}
+
+test('Stopping a running container needs explicit confirmation and returns to Start', async ({
+  page,
+}) => {
+  const calls = await openRunningContainer(page, ['stopped']);
+  await page.getByTestId('live-stop-cancel').click();
+  await expect(page.getByTestId('live-stop-confirm')).toBeHidden();
+  expect(calls).toEqual([]);
+  await page.getByTestId('live-stop').click();
+  await page.getByTestId('live-stop-confirm').click();
+  await expect(page.getByTestId('live-start')).toBeVisible();
+  await expect(page.getByTestId('live-stop')).toBeHidden();
+  expect(calls).toEqual([{ startId: 31 }]);
+  await page.getByTestId('live-close').click();
+  await expect(page.getByTestId('message-input')).toBeVisible();
+});
+
+test('Stop reports a busy agent and a runtime failure without assuming success', async ({
+  page,
+}) => {
+  const calls = await openRunningContainer(page, ['busy', 'failed']);
+  for (const error of ['busy', 'failed']) {
+    await page.getByTestId('live-stop-confirm').click();
+    const alert = page.getByTestId('live-stop-error');
+    await expect(alert).toHaveAttribute('data-error', error);
+    await expect(alert).toBeVisible();
+    await expect(page.getByTestId('live-start')).toBeHidden();
+  }
+  expect(calls).toEqual([{ startId: 31 }, { startId: 31 }]);
+});
+
+test('A replacement container needs a new confirmation and expired verification locks the workspace', async ({
+  page,
+}) => {
+  const calls = await openRunningContainer(page, ['changed', 'locked']);
+  await page.getByTestId('live-stop-confirm').click();
+  await expect(page.getByTestId('live-stop-error')).toHaveAttribute('data-error', 'changed');
+  await page.getByTestId('live-stop-cancel').click();
+  expect(calls).toEqual([{ startId: 31 }]);
+  await page.getByTestId('live-stop').click();
+  await page.getByTestId('live-stop-confirm').click();
+  await expect(page.getByTestId('live-unlock')).toBeVisible();
+  await expect(page.getByTestId('live-stop')).toBeHidden();
+  expect(calls).toEqual([{ startId: 31 }, { startId: 32 }]);
 });

@@ -12,6 +12,7 @@
   >
     <ng-icon [name]="live.expanded()?'lucideMinimize2':'lucideMaximize2'" />
   </button>
+  @if(canStop()){<ta-live-stop />}
   <button
     hlmBtn
     variant="ghost"

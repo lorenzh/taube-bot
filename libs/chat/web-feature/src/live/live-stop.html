@@ -1,0 +1,60 @@
+<button
+  type="button"
+  hlmBtn
+  variant="ghost"
+  class="size-11"
+  data-testid="live-stop"
+  [attr.aria-haspopup]="popup"
+  [disabled]="waiting()"
+  [attr.aria-label]="'chat.live.stop'|transloco"
+  [title]="'chat.live.stop'|transloco"
+  (click)="show(dialog)"
+>
+  <ng-icon name="lucidePower" aria-hidden="true" />
+</button>
+<dialog
+  #dialog
+  aria-labelledby="stop-title"
+  aria-describedby="stop-hint"
+  class="bg-background text-foreground m-auto w-[calc(100%-2rem)] max-w-sm space-y-4 rounded-xl border p-5 shadow-lg backdrop:bg-black/60"
+  (cancel)="live.busy() ? $event.preventDefault() : null"
+>
+  <h3 id="stop-title" class="font-semibold wrap-anywhere">
+    {{'chat.live.stop'|transloco}} · {{chat.agent()?.name}}
+  </h3>
+  <p id="stop-hint" class="text-muted-foreground text-sm">{{'chat.live.stopHint'|transloco}}</p>
+  @if(error(); as reason){
+  <p
+    role="alert"
+    data-testid="live-stop-error"
+    [attr.data-error]="reason"
+    class="text-destructive text-sm"
+  >
+    {{errorKey+reason|transloco}}
+  </p>
+  }
+  <div class="flex flex-wrap justify-end gap-2">
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="h-11"
+      data-testid="live-stop-cancel"
+      [disabled]="live.busy()"
+      (click)="dialog.close()"
+    >
+      {{'chat.live.cancel'|transloco}}
+    </button>
+    <button
+      type="button"
+      hlmBtn
+      variant="destructive"
+      class="h-11"
+      data-testid="live-stop-confirm"
+      [disabled]="live.busy()||error()==='changed'"
+      (click)="confirm()"
+    >
+      {{(live.busy()?'chat.live.stopping':'chat.live.stop')|transloco}}
+    </button>
+  </div>
+</dialog>
