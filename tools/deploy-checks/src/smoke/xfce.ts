@@ -32,7 +32,7 @@ export async function visibleDesktop(container: string) {
 const DISPLAY_PROCESSES = ['Xvnc', 'xfwm4', 'xfdesktop', 'xfce4-panel', 'dbus-daemon'];
 
 export async function desktopProcesses(container: string, browser: boolean) {
-  const processes = browser ? [...DISPLAY_PROCESSES, 'chromium'] : DISPLAY_PROCESSES;
+  const processes = browser ? [...DISPLAY_PROCESSES, 'chrome'] : DISPLAY_PROCESSES;
   for (const name of processes) {
     const pattern = name === 'Xvnc' ? 'Xvnc|Xtigervnc' : name;
     const users = await sh(
@@ -51,8 +51,8 @@ export async function desktopProcesses(container: string, browser: boolean) {
   }
   const supervisor = await sh(container, 'pgrep -u taube-desktop -f "taube-live supervise"');
   if (supervisor.code !== 0) throw Error('missing unprivileged supervisor');
-  if (!browser && (await sh(container, 'pgrep -x chromium')).code !== 1)
-    throw Error('Chromium started without opt-in');
+  if (!browser && (await sh(container, "pgrep -x 'chrome|chromium'")).code !== 1)
+    throw Error('Chrome started without opt-in');
 }
 
 // The probe runs under the same uid, but the synthetic token passed to docker exec

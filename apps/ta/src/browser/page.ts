@@ -59,22 +59,41 @@ async function attach(cdp: Cdp, targetId: string): Promise<Page> {
 const detach = (page: Page) =>
   page.cdp.call('Target.detachFromTarget', { sessionId: page.sessionId }).catch(() => undefined);
 
+function noVisiblePage() {
+  return new BrowserError(
+    'browser.no-visible-page',
+    'Use browser_tabs to explicitly activate a page on the shared desktop.',
+  );
+}
+
 async function visiblePage(cdp: Cdp, ids: readonly string[]): Promise<Page> {
-  let fallback: Page | undefined;
   for (const id of ids) {
     const page = await attach(cdp, id);
-    const state = PageState.safeParse(
-      await page.evaluate(PAGE_STATE_SCRIPT).catch(() => undefined),
-    );
-    if (state.data?.visible) {
-      if (fallback) await detach(fallback);
-      return page;
+    try {
+      const state = PageState.safeParse(await page.evaluate(PAGE_STATE_SCRIPT));
+      if (state.data?.visible) return page;
+    } catch (error) {
+      await detach(page);
+      throw error;
     }
-    if (fallback) await detach(page);
-    else fallback = page;
+    await detach(page);
   }
-  if (!fallback) throw new BrowserError('browser.no-page');
-  return fallback;
+  throw noVisiblePage();
+}
+
+async function focus(page: Page) {
+  await page.cdp.call('Page.bringToFront', {}, page.sessionId);
+  if (!(await pageState(page)).visible) throw noVisiblePage();
+}
+
+export async function activatePage(cdp: Cdp, targetId: string) {
+  await cdp.call('Target.activateTarget', { targetId });
+  const page = await attach(cdp, targetId);
+  try {
+    await focus(page);
+  } finally {
+    await detach(page);
+  }
 }
 
 /** Runs `action` on the visible tab, opening one when the browser has none. */
@@ -88,7 +107,7 @@ export async function withPage<T>(cdp: Cdp, action: (page: Page) => Promise<T>):
   }
   const page = await visiblePage(cdp, ids);
   try {
-    await cdp.call('Page.bringToFront', {}, page.sessionId);
+    await focus(page);
     return await action(page);
   } finally {
     await detach(page);

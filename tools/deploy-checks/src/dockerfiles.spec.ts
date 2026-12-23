@@ -109,7 +109,7 @@ describe('agent desktop', () => {
     expect(final).toMatch(/^COPY --from=ta \/out\/taube-live \/usr\/local\/bin\/taube-live\s*$/m);
   });
 
-  it('installs Xvnc, the XFCE desktop, its applications and Chromium from Debian', () => {
+  it('installs Xvnc, the XFCE desktop, its applications and wmctrl from Debian', () => {
     for (const name of [
       'tigervnc-standalone-server',
       'xfwm4',
@@ -119,10 +119,17 @@ describe('agent desktop', () => {
       'thunar',
       'mousepad',
       'dbus-daemon',
-      'chromium',
+      'wmctrl',
     ]) {
       expect(final).toMatch(new RegExp(`apt-get install[^\\n]*(?:\\\\\\n[^\\n]*)*\\b${name}\\b`));
     }
+  });
+
+  it('ships Chrome and a launcher for its existing desktop window', () => {
+    expect(agent).toContain('google-chrome-stable');
+    expect(final).toContain('/usr/lib/taube-chrome/chrome');
+    expect(final).toContain('/usr/local/lib/taube-bot/browser');
+    expect(final).toContain('/usr/local/bin/taube-browser');
   });
 
   it('runs the desktop as its own unprivileged user with private folders', () => {

@@ -13,7 +13,7 @@ export function summaryFor(
 }
 
 export function isBrowserTool(tool: { title: string; kind: string }) {
-  return /(?:^|[^a-z])(browser|playwright|chromium|puppeteer)(?:[^a-z]|$)/i.test(
+  return /(?:^|[^a-z])(browser|playwright|chrome|chromium|puppeteer)(?:[^a-z]|$)/i.test(
     tool.kind + ' ' + tool.title,
   );
 }

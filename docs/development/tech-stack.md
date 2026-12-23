@@ -48,7 +48,7 @@ Bun is the only runtime. `bunfig.toml` sets `[run] bun = true`, so Nx, the Angul
 | `@losoft/taube/contract`  | installed | Types of the Taube CLI streams (`libs/platform/taube`), in the same version as the CLI in the agent image     |
 | TigerVNC and XFCE         | installed | On-demand display, window manager, desktop, panel, Thunar, Mousepad and XFCE Terminal                         |
 | Rust and x11rb            | installed | Agent image build stage for the opt-in X11 computer tools                                                     |
-| Chromium                  | installed | Opt-in shared browser with private CDP transport and MCP tools                                                |
+| Google Chrome             | installed | Opt-in shared browser with private CDP transport and MCP tools                                                |
 | Docker Engine API         | installed | The launcher calls API v1.44 over `/var/run/docker.sock` with Bun's `fetch`; exec hijacks a raw socket        |
 | Docker, built on the host | installed | Images for server, launcher and agent; the agent image is never pulled from a registry                        |
 

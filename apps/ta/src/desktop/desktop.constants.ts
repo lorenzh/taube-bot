@@ -1,7 +1,7 @@
 // Fixed layout of the on-demand desktop in the agent container. The image creates the
 // user and the folders (images/agent/Dockerfile); nothing here comes from a request.
 
-/** Unprivileged user of Xvnc, the window manager and Chromium; never root. */
+/** Unprivileged user of Xvnc, the window manager and Chrome; never root. */
 export const DESKTOP_USER = 'taube-desktop';
 export const DESKTOP_HOME = '/home/taube-desktop';
 

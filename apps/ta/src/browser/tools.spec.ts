@@ -158,3 +158,42 @@ describe('runBrowserTool', () => {
     expect(closed).toBe(2);
   });
 });
+
+it('never selects a hidden tab as a fallback or types when visibility is unknown', async () => {
+  for (const value of [{ ...STATE, visible: false }, null]) {
+    const { cdp, calls } = fakeCdp({ 'Runtime.evaluate': { result: { value } } });
+    expect(await runBrowserTool('type', { ref: 1, text: 'sample' }, deps(cdp))).toMatchObject({
+      error: 'browser.no-visible-page',
+    });
+    expect(calls.map((c) => c.method)).not.toContain('Page.bringToFront');
+    expect(calls.map((c) => c.method)).not.toContain('Input.insertText');
+    expect(calls.at(-1)?.method).toBe('Target.detachFromTarget');
+  }
+});
+
+it('stops if visibility changes after bringing a tab forward', async () => {
+  const { cdp, calls } = fakeCdp();
+  const call = cdp.call;
+  cdp.call = async (method, params, id) => {
+    if (method === 'Runtime.evaluate' && calls.some((c) => c.method === 'Page.bringToFront'))
+      return { result: { value: { ...STATE, visible: false } } };
+    return call(method, params, id);
+  };
+  expect(await runBrowserTool('screenshot', {}, deps(cdp))).toMatchObject({
+    error: 'browser.no-visible-page',
+  });
+  expect(calls.map((c) => c.method)).not.toContain('Page.captureScreenshot');
+});
+
+it('only activates a listed page explicitly and checks the requested tab came forward', async () => {
+  const { cdp, calls } = fakeCdp();
+  expect(await runBrowserTool('tabs', { activate: 'unknown' }, deps(cdp))).toMatchObject({
+    error: 'browser.no-page',
+  });
+  expect(calls.map((c) => c.method)).not.toContain('Target.activateTarget');
+  expect(await runBrowserTool('tabs', { activate: 'T1' }, deps(cdp))).toMatchObject({
+    tabs: [{ id: 'T1' }],
+  });
+  expect(calls.map((c) => c.method)).toContain('Page.bringToFront');
+  expect(calls.at(-1)?.method).toBe('Target.detachFromTarget');
+});

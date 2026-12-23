@@ -1,0 +1,20 @@
+#!/bin/sh
+# XFCE launcher. The supervisor owns the browser and its private debugging pipe.
+set -eu
+[ "$(id -u)" = 1500 ] || exit 1
+[ "$#" -le 1 ] || exit 1
+case "${1-}" in
+  ''|https://*|http://*) ;;
+  *) exit 1 ;;
+esac
+if ! jq -e '.desktop == true and .browser == true' /opt/taube-skills/live.json >/dev/null 2>&1; then
+  exec xmessage -center -timeout 8 'Enable Browser in the agent settings to use Google Chrome.'
+fi
+# Activate the existing window, even while the owner has taken over from MCP.
+window=$(wmctrl -lx | awk 'tolower($3) ~ /^google-chrome(\.google-chrome)?$/ {print $1; exit}')
+[ -n "$window" ] || exit 1
+wmctrl -i -a "$window"
+[ -n "${1-}" ] || exit 0
+# A desktop HTTP link goes through Chrome's single-instance profile handler.
+exec /usr/local/lib/taube-bot/browser --ozone-platform=x11 --no-sandbox \
+  --user-data-dir=/home/taube-desktop/.config/taube-chromium -- "$1"

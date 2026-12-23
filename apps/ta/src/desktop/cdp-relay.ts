@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { BUSY, MANUAL_CONTROL } from './desktop.constants';
 
-// Between Chromium's single CDP pipe and the `ta browser` clients on cdp.sock. One
+// Between Chrome's single CDP pipe and the `ta browser` clients on cdp.sock. One
 // client is active at a time, the others wait in order; IDs are remapped so a late
 // answer never reaches the wrong client. While the owner controls the desktop, every
 // command is answered with `desktop.manual-control` and never reaches the browser.

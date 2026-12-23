@@ -13,7 +13,7 @@ export interface BrowserProcess {
   send(frame: string): void;
 }
 
-/** Chromium with CDP on fd 3 (commands in) and fd 4 (answers and events out). */
+/** Chrome with CDP on fd 3 (commands in) and fd 4 (answers and events out). */
 export function startBrowser(
   geometry: Geometry,
   env: Record<string, string>,

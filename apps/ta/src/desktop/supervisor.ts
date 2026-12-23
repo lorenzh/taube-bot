@@ -25,7 +25,7 @@ import { startVncHub, type VncHub } from './vnc-hub';
 import { xauthorityFile } from './xauth';
 
 // `taube-live supervise`: runs as the desktop user, under the flock of supervisor.lock.
-// Owns Xvnc, XFCE and Chromium, serves vnc.sock and cdp.sock, and ends everything
+// Owns Xvnc, XFCE and Chrome, serves vnc.sock and cdp.sock, and ends everything
 // after the idle time without connections, on SIGTERM or when Xvnc ends.
 
 const XVNC_START_MS = 15_000;
@@ -87,9 +87,8 @@ function restartBrowser(state: State, how: string): void {
   const now = Date.now();
   state.restarts.push(now);
   const recent = state.restarts.filter((at) => now - at < BROWSER_RESTARTS.windowMs);
-  if (recent.length > BROWSER_RESTARTS.max)
-    return state.finish(1, `chromium keeps ending (${how})`);
-  note(state.log, `chromium ended (${how}), restarting`);
+  if (recent.length > BROWSER_RESTARTS.max) return state.finish(1, `chrome keeps ending (${how})`);
+  note(state.log, `chrome ended (${how}), restarting`);
   state.cdp?.dropClients();
   state.relay = newRelay(state);
   launchBrowser(state);

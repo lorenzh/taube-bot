@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Chrome
+Icon=taube-browser
+Exec=/usr/local/bin/taube-browser
+Terminal=false

@@ -5,6 +5,7 @@ import { cleanEnvironment, desktopProcesses, visibleDesktop, noDesktopProcesses 
 // flags of the launcher's agent template and a fake token. Touches nothing else.
 import { handshake, openBridge, typeKey, type BridgeClient } from './bridge-client';
 import { killExec, removeContainer, sh, SMOKE_PREFIX, startContainer, until } from './docker';
+import { checkBrowserLauncher } from './browser-launcher';
 import { callBrowserTool, callComputerTool } from './mcp-client';
 
 const IMAGE = process.env['TAUBE_SMOKE_IMAGE'] ?? '';
@@ -46,7 +47,7 @@ async function readyBridge(mode: 'view' | 'control', id: string): Promise<Bridge
 }
 
 async function isolation() {
-  await check('XFCE, Chromium and the supervisor run as taube-desktop', async () => {
+  await check('XFCE, Chrome and the supervisor run as taube-desktop', async () => {
     await visibleDesktop(MAIN);
     await desktopProcesses(MAIN, true);
   });
@@ -159,7 +160,7 @@ async function computerOnly(container: string) {
     `echo '{"desktop":true,"browser":false,"computer":true,"takeover":true,"resolution":"1280x800","idleMinutes":1}' >/opt/taube-skills/live.json`,
   );
   const shot = await callComputerTool(container, 'screenshot', {});
-  assert(!!shot.image, 'computer did not start without Chromium');
+  assert(!!shot.image, 'computer did not start without Chrome');
   const result = await callComputerTool(container, 'click', { x: 271, y: 772 });
   assert(!result.isError, 'panel click failed');
   await until(
@@ -231,6 +232,9 @@ async function main(): Promise<number> {
     await drive();
     await computer();
     await takeover(viewer);
+    await check('the panel restores the same visible Chrome window and profile', () =>
+      checkBrowserLauncher(MAIN),
+    );
     await idleShutdown(viewer, viewId);
     await capabilities();
   } finally {

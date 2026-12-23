@@ -1,3 +1,4 @@
+import { VISIBLE_BROWSER } from './turn/prompt';
 import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { createManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId } from '@taube-bot/shared/contracts';
@@ -103,7 +104,7 @@ it('keeps a private session private through native resume and out of later summa
   t.context.store.command(pin);
   await (await begin('Aurora')).finish();
   const hidden = await begin('Confidential weekend', { blank: true });
-  expect(hidden.prompt).toBe('Confidential weekend');
+  expect(hidden.prompt).toBe(VISIBLE_BROWSER + '\n\nConfidential weekend');
   expect((await hidden.inspect())?.mode).toBe('private');
   expect(t.context.tool(AGENT, archive).error).toBe('missing');
   await hidden.finish();
@@ -278,4 +279,18 @@ it('does not recreate a snapshot expired before the answer arrived', async () =>
   expect(await turn.inspect()).toBeUndefined();
   await turn.finish();
   expect(await turn.inspect()).toBeUndefined();
+});
+
+it('keeps visible browser rules in fresh and resumed turns and their inspections', async () => {
+  const fresh = await begin('Check the page');
+  expect(fresh.prompt).toContain('built-in browser MCP');
+  expect(fresh.prompt).toContain('visible XFCE');
+  expect(fresh.prompt).toContain('headless');
+  expect(fresh.prompt).toContain('desktop.manual-control');
+  await fresh.finish();
+  const resumed = await begin('Continue', { resume: 1 });
+  expect(resumed.prompt).toContain(VISIBLE_BROWSER);
+  const blocks = (await resumed.inspect())?.blocks;
+  expect(blocks?.some((b) => b.kind === 'notice' && b.text.includes(VISIBLE_BROWSER))).toBeTrue();
+  await resumed.finish();
 });

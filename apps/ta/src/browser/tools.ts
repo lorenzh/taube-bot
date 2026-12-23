@@ -13,7 +13,7 @@ import {
   type Key,
 } from './actions';
 import { BrowserError, type Cdp } from './cdp-client';
-import { pageTargets, withPage, type Page } from './page';
+import { activatePage, pageTargets, withPage, type Page } from './page';
 
 export interface BrowserDeps {
   /** Starts the desktop when needed and connects to its browser. */
@@ -82,8 +82,12 @@ const onPage: OnPage = {
 };
 
 async function tabs(cdp: Cdp, activate: string | undefined) {
-  if (activate !== undefined) await cdp.call('Target.activateTarget', { targetId: activate });
   const pages = await pageTargets(cdp);
+  if (activate !== undefined) {
+    if (!pages.some((page) => page.targetId === activate))
+      throw new BrowserError('browser.no-page');
+    await activatePage(cdp, activate);
+  }
   return { tabs: pages.map(({ targetId, url, title }) => ({ id: targetId, url, title })) };
 }
 

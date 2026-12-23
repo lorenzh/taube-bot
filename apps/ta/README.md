@@ -51,7 +51,7 @@ or rejects them in settings.
 
 ## Desktop and browser
 
-The agent image includes an on-demand XFCE desktop with Xvnc (TigerVNC) and optional Chromium.
+The agent image includes an on-demand XFCE desktop with Xvnc (TigerVNC) and optional Google Chrome.
 It starts when the server opens a desktop exec or an agent calls a browser or computer tool, and
 stops after the configured idle period without clients (ten minutes by default).
 The image builds `src/desktop` as `/usr/local/bin/taube-live`.
@@ -61,13 +61,13 @@ for the panel. Thunar, Mousepad and `xfce4-terminal` run in the dedicated deskto
 environment. Files in `/home/taube-desktop` disappear when the container is removed.
 Use the **Files** and **Terminal** tabs for the agent's persistent `/workspace`.
 
-Chromium requires opt-in in the agent settings. The server publishes the policy
+Google Chrome requires opt-in in the agent settings. The server publishes the policy
 in the read-only `/opt/taube-skills/live.json` file. The supervisor stops when the
 policy changes. See [Live workspace](../../docs/live-workspace.md).
 
 ### Isolation
 
-- Xvnc, XFCE, Chromium and the supervisor run as `taube-desktop` (UID 1500),
+- Xvnc, XFCE, Google Chrome and the supervisor run as `taube-desktop` (UID 1500),
   started by `setpriv` with no capabilities and a fixed environment. No credential,
   exec ID or root home reaches them. Landlock denies these processes access to `/root`, `/run/taube-bot`, `/workspace` and `/agents` regardless of directory modes.
 - Nothing listens on TCP. VNC, CDP and computer control use UNIX sockets in `/run/taube-live` (0660,
@@ -77,7 +77,7 @@ policy changes. See [Live workspace](../../docs/live-workspace.md).
 - The user switch needs `CAP_SETUID` and `CAP_SETGID`. The agent template keeps
   Docker's default capabilities. With `--cap-drop ALL` the bridge fails before
   `READY` with `desktop.user-switch-failed`. Adding back only those two is enough.
-- Chromium runs with `--no-sandbox`. Docker's seccomp profile blocks user namespaces,
+- Google Chrome runs with `--no-sandbox`. Docker's seccomp profile blocks user namespaces,
   and `no-new-privileges` blocks the setuid sandbox. Landlock limits filesystem access. Use only trusted sites.
 
 ### Server interface
@@ -109,7 +109,7 @@ The server starts the bridge through the launcher with `tty: true`.
 
 ### Browser tools
 
-`ta browser mcp` serves MCP tools for the visible Chromium tab. They use CDP over the
+`ta browser mcp` serves MCP tools for the visible Google Chrome tab. They use CDP over the
 supervisor's socket and the same browser the owner sees. Taube registers them
 together with the skill tools (`skillTools`).
 

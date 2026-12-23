@@ -57,7 +57,7 @@ function fileRules(readOnly: string[], writable: string[]) {
 }
 
 /**
- * Chromium with CDP on file descriptors 3 and 4 only. `--no-sandbox` because Docker's
+ * Chrome with CDP on file descriptors 3 and 4 only. `--no-sandbox` because Docker's
  * seccomp profile forbids user namespaces and `no-new-privileges` the setuid sandbox; the
  * separate desktop user keeps the browser away from the agent's files instead.
  */
@@ -67,7 +67,8 @@ export function chromiumArgv(geometry: Geometry): string[] {
     ...fileRules([], []),
     '--landlock-rule=path-beneath:read-file:' + XAUTHORITY,
     '--',
-    'chromium',
+    '/usr/lib/taube-chrome/chrome',
+    '--ozone-platform=x11',
     '--remote-debugging-pipe',
     `--user-data-dir=${DESKTOP_HOME}/.config/taube-chromium`,
     `--window-size=${geometry.width},${geometry.height}`,

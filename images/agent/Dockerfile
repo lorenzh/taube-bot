@@ -26,6 +26,20 @@ WORKDIR /driver
 COPY images/agent/computer/ ./
 RUN cargo test --release --locked && cargo build --release --locked
 
+FROM node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de AS chrome
+# Use Google's signed stable repository only for the build. Extract the browser
+# without running package scripts or installing an updater in the agent image.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gpg gpg-agent \
+ && curl -fsSL https://dl.google.com/linux/linux_signing_key.pub -o /tmp/google.asc \
+ && gpg --batch --import /tmp/google.asc \
+ && gpg --batch --export EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796 > /etc/apt/keyrings/chrome.gpg \
+ && echo 'deb [signed-by=/etc/apt/keyrings/chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main' >/etc/apt/sources.list.d/chrome.list \
+ && apt-get update --error-on=any \
+ && apt-get download google-chrome-stable \
+ && dpkg-deb -x google-chrome-stable_*.deb /package \
+ && rm -f /package/opt/google/chrome/chrome-sandbox \
+ && test -f /package/opt/google/chrome/product_logo_48.png
+
 FROM node:24.19.0-trixie-slim@sha256:ab3eebe934147fee049b5eb83c570f68c849a13c930bdfa482de99fcdfa3b3de
 
 # Versions of the CLIs and adapters (spec §10.3). Change one, then rebuild with
@@ -43,10 +57,11 @@ RUN apt-get update \
  && apt-get install --yes --no-install-recommends \
       tini ca-certificates git openssh-client curl jq ripgrep procps less unzip \
       tigervnc-standalone-server x11-utils dbus-daemon xfwm4 xfdesktop4 xfce4-panel xfce4-settings \
-      xfce4-terminal thunar mousepad adwaita-icon-theme librsvg2-common chromium fonts-dejavu-core fonts-liberation \
+      xfce4-terminal thunar mousepad adwaita-icon-theme librsvg2-common fonts-dejavu-core fonts-liberation \
+      libasound2t64 libgbm1 libnss3 libvulkan1 libxkbcommon0 libcups2t64 xdg-utils wmctrl desktop-file-utils \
  && rm -rf /var/lib/apt/lists/*
 
-# On-demand desktop (apps/ta README, "Desktop and browser"): Xvnc, XFCE and Chromium
+# On-demand desktop (apps/ta README, "Desktop and browser"): Xvnc, XFCE and Google Chrome
 # run as taube-desktop, never as root, so the browser cannot read /root or
 # /run/taube-bot. root is in the group to reach the 0660 sockets in /run/taube-live
 # without CAP_DAC_OVERRIDE. Nothing listens on TCP; VNC and CDP are UNIX sockets.
@@ -77,6 +92,12 @@ RUN npm install --global --no-audit \
  && npm cache clean --force \
  && taube --version && claude --version && codex --version && grok --version
 
+COPY --from=chrome /package/opt/google/chrome/ /usr/lib/taube-chrome/
+RUN mkdir -p /usr/local/lib/taube-bot /usr/share/pixmaps \
+ && ln -s /usr/lib/taube-chrome/chrome /usr/local/lib/taube-bot/browser \
+ && ln -s /usr/lib/taube-chrome/product_logo_48.png /usr/share/pixmaps/taube-browser.png \
+ && /usr/local/lib/taube-bot/browser --version
+
 # Keep each display private and supply a panel layout before first startup.
 COPY apps/web/public/icons/taube-bot-192.png /usr/share/backgrounds/taube-bot.png
 COPY --chown=1500:1500 images/agent/xfce/ /home/taube-desktop/.config/
@@ -87,6 +108,10 @@ RUN p=xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml \
  && install -d -o taube-desktop -g taube-desktop -m 0700 /home/taube-desktop/Desktop \
  && dbus-uuidgen --ensure=/etc/machine-id
 
+COPY images/agent/desktop/taube-browser.desktop /usr/share/applications/taube-browser.desktop
+COPY images/agent/desktop/taube-browser-helper.desktop /usr/share/xfce4/helpers/taube-browser.desktop
+RUN update-desktop-database /usr/share/applications
+COPY --chmod=0755 images/agent/taube-browser /usr/local/bin/taube-browser
 COPY --from=ta /out/ta /usr/local/bin/ta
 COPY --from=ta /out/taube-live /usr/local/bin/taube-live
 COPY --from=computer /driver/target/release/taube-computer /usr/local/bin/taube-computer
