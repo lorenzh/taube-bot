@@ -58,11 +58,14 @@ describe('ChatPage', () => {
     expect(row?.textContent).toContain('Example');
     expect(row?.getAttribute('aria-current')).toBe('true');
     const click = async (label: string) => {
-      const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
-        (item) => item.textContent?.trim() === label || item.getAttribute('aria-label') === label,
-      );
-      expect(button).toBeDefined();
-      button?.click();
+      const button = await vi.waitFor(() => {
+        const match = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+          (item) => item.textContent?.trim() === label || item.getAttribute('aria-label') === label,
+        );
+        if (!match) throw new Error(`Missing button: ${label}`);
+        return match;
+      });
+      button.click();
       await fixture.whenStable();
     };
     await click('Session-Optionen');
