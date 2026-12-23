@@ -44,3 +44,5 @@ It renders skill files as plain text and sends each selected installation separa
 repository, name and commit. An inherited skill can be disabled or replaced for one agent.
 A local edit copies only SKILL.md. The global list shows requests across all agents. The chat
 refreshes requests from its own agent when it opens and when the running turn changes.
+
+The desktop toolbar renders before the noVNC module loads. The Bun patch for noVNC 1.7.0 keeps optional H.264 negotiation off because the module otherwise awaits a device decoder probe before opening the socket. The desktop uses standard RFB encodings. When upgrading noVNC, run the mobile test with a stalled decoder before removing the patch.

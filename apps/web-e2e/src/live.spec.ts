@@ -138,3 +138,26 @@ test('Live workspace protects settings changes and file access with fresh verifi
   await expect(page.getByTestId('live-start')).toBeVisible();
   expect(await check()).toEqual({ browser: false, files: 200, cache: 'no-store', save: 200 });
 });
+
+test('Live workspace connects even when the phone never finishes a video decoder probe', async ({
+  page,
+}) => {
+  const agent = await createAgent(page, 'Mobile desktop');
+  await mockWorkspace(page, '**/api/live/' + agent.id);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'VideoDecoder', {
+      configurable: true,
+      value: { isConfigSupported: () => new Promise(() => undefined) },
+    });
+  });
+  const modes: string[] = [];
+  page.on('websocket', (socket) => {
+    const url = new URL(socket.url());
+    if (url.pathname.endsWith('/desktop')) modes.push(url.searchParams.get('mode') ?? '');
+  });
+  await page.goto('/agents/' + agent.id);
+  await page.getByTestId('live-open').click();
+  await page.getByTestId('live-desktop').click();
+  await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toBeVisible();
+  await expect.poll(() => modes).toEqual(['view']);
+});

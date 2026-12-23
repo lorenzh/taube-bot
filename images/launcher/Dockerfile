@@ -6,6 +6,7 @@
 FROM oven/bun:1.5.0-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709 AS build
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
+COPY patches/ ./patches/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun build apps/launcher/src/main.ts --target=bun --outfile /out/launcher.js

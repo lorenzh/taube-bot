@@ -7,6 +7,7 @@ FROM oven/bun:1.5.0-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed
 WORKDIR /src
 ENV NX_DAEMON=false NX_NO_CLOUD=true NX_TUI=false CI=true
 COPY package.json bun.lock bunfig.toml ./
+COPY patches/ ./patches/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun nx build web --skip-nx-cache \
