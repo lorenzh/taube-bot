@@ -118,6 +118,7 @@ export const de = {
   turn: 'Zum Chat',
   excluded: 'Ausgelassen',
   toolList: 'Werkzeugaufrufe',
+  redacted: 'Mögliche Zugangsdaten erkannt. Dieser Block ist ausgeblendet.',
   unavailable: 'Für diesen Start liegt kein Kontext vor.',
   refresh: 'Aktualisieren',
   fresh: 'Neue Session',

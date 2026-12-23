@@ -1,48 +1,8 @@
 import { VISIBLE_BROWSER } from './turn/prompt';
 import { afterEach, beforeEach, expect, it } from 'bun:test';
-import { createManualClock } from '@taube-bot/platform/server-kit';
 import { AgentId } from '@taube-bot/shared/contracts';
-import { openContext } from './context/service';
-import { AGENT, freshDatabase, openChatOn, START, until } from './testing/chat-test-setup';
-import { createFakeTaube } from './testing/fake-taube';
-import type { ChatTaube } from './chat-dependencies';
-
-function fixture() {
-  const database = freshDatabase();
-  const clock = createManualClock(START);
-  const fake = createFakeTaube();
-  const context = openContext({
-    db: database.db,
-    now: () => clock.now(),
-    instructions: () => ({
-      global: 'General instructions',
-      agent: 'Local instructions',
-      backend: 'codex',
-    }),
-    running: (id) => {
-      const state = instance.chat.state(id);
-      if (!state.ok) return;
-      return {
-        runningRequestId: state.value.runningRequestId,
-        runningSessionId: state.value.runningSessionId ?? null,
-      };
-    },
-  });
-  const tools: boolean[] = [];
-  const taube: ChatTaube = {
-    ...fake.taube,
-    dispatchNew(req) {
-      tools.push('memoryTools' in req && req.memoryTools === true);
-      return fake.taube.dispatchNew(req);
-    },
-    dispatchFollowUp(req) {
-      tools.push('memoryTools' in req && req.memoryTools === true);
-      return fake.taube.dispatchFollowUp(req);
-    },
-  };
-  const instance = openChatOn({ ...database, clock, taube }, { context });
-  return { ...instance, fake, clock, context, tools };
-}
+import { AGENT, until } from './testing/chat-test-setup';
+import { fixture } from './testing/context-fixture';
 
 let t: ReturnType<typeof fixture>;
 beforeEach(() => {
@@ -293,4 +253,40 @@ it('keeps visible browser rules in fresh and resumed turns and their inspections
   const blocks = (await resumed.inspect())?.blocks;
   expect(blocks?.some((b) => b.kind === 'notice' && b.text.includes(VISIBLE_BROWSER))).toBeTrue();
   await resumed.finish();
+});
+
+it('filters deleted values from the pending excerpt, dispatch and agent summary tools', async () => {
+  await (await begin('Aurora')).finish();
+  const saved = t.context.store.command({ ...pin, text: 'Aurora' }).items[0];
+  if (!saved) throw Error('Missing fixture');
+  const preview = async () =>
+    (await t.context.command({ action: 'preview', agentId: AGENT })).inspection;
+  expect((await preview())?.blocks.some((b) => b.kind === 'fallback')).toBeTrue();
+  t.context.store.command({ action: 'delete', id: saved.id, version: 1 });
+  expect((await preview())?.blocks.some((b) => b.kind === 'fallback')).toBeFalse();
+  const next = await begin('Other');
+  expect(next.prompt).not.toContain('Aurora');
+  expect(t.context.tool(AGENT, archive).items).toHaveLength(0);
+  expect(t.context.tool(AGENT, { action: 'get', id: -1 }).error).toBe('missing');
+  await next.finish();
+});
+
+it('suppresses the cited exchange even when the pending or rejected fact is paraphrased', async () => {
+  const first = await begin('Aurora rides on trains');
+  const suggestion = t.context.tool(AGENT, {
+    action: 'propose',
+    scope: 'agent',
+    key: 'Transport',
+    text: 'Rail travel',
+    sourceId: 1,
+  }).items[0];
+  if (!suggestion) throw Error('Missing proposal');
+  await first.finish();
+  const view = (await t.context.command({ action: 'preview', agentId: AGENT })).inspection;
+  expect(view?.blocks.some((b) => b.kind === 'fallback')).toBeFalse();
+  t.context.store.command({ action: 'reject', id: suggestion.id, version: suggestion.version });
+  const next = await begin('New session');
+  expect(next.prompt).not.toContain('Aurora');
+  expect(t.context.tool(AGENT, archive).items).toHaveLength(0);
+  await next.finish();
 });

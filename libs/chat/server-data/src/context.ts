@@ -1,3 +1,4 @@
+import { searchTerms } from './search-terms';
 import type { Database } from '@taube-bot/platform/db';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import {
@@ -43,20 +44,17 @@ function archive(sql: Database['$client']) {
       return row && decode(row);
     },
     list(agent: string, session: number, offset: number, query: string) {
+      const terms = searchTerms(query).query;
+      if (!terms && query.trim()) return [];
       return sql
         .query<Row, [string, number, string, number]>(
-          `SELECT ${columns} FROM conversation_summaries c JOIN chat_sessions s ON s.id=c.session WHERE s.agent_id=? AND ${session ? 'c.session=?' : '?=0 AND ' + latest} AND instr(lower(coalesce(c.body,'')),lower(?))>0 ORDER BY c.id DESC LIMIT 21 OFFSET ?`,
+          `SELECT ${columns} FROM conversation_summaries c JOIN chat_sessions s ON s.id=c.session WHERE s.agent_id=? AND ${session ? 'c.session=?' : '?=0 AND ' + latest} AND ${terms ? 'c.id IN (SELECT rowid FROM summary_search WHERE summary_search MATCH ?)' : "?=''"} ORDER BY c.id DESC LIMIT 21 OFFSET ?`,
         )
-        .all(agent, session, query, offset)
+        .all(agent, session, terms, offset)
         .map(decode);
     },
     search(agent: string, q: Extract<MemoryTool, { action: 'search' }>, offset: number) {
-      const terms =
-        q.query
-          .match(/[\p{L}\p{M}\p{N}]+/gu)
-          ?.slice(0, 32)
-          .map((w) => '"' + w + '"')
-          .join(' AND ') ?? '';
+      const terms = searchTerms(q.query).query;
       if (!terms && q.query.trim()) return [];
       return sql
         .query<Row, [string, string, string, string, number]>(
@@ -119,12 +117,16 @@ function sources(sql: Database['$client']) {
     },
   };
 }
+// SQLite counts Unicode code points in text, including supplementary characters.
+const boundedText = `CASE WHEN length(m.text)>3000
+ THEN substr(m.text,1,1499) || ' … ' || substr(m.text,-1498)
+ ELSE substr(m.text,1,3000) END`;
 function lines(sql: Database['$client']) {
   return {
     lines(session: number, watermark: number) {
       return sql
         .query<Line, [number, number]>(
-          `SELECT m.id,m.role,substr(m.text,1,3000) AS text FROM chat_messages m WHERE m.chat_session_id=? AND m.id<=? AND m.kind='message' AND m.role IN ('agent','user') AND EXISTS(SELECT 1 FROM chat_messages a WHERE a.request_id=m.request_id AND a.role='agent' AND a.status='complete') ORDER BY m.id DESC LIMIT 32`,
+          `SELECT m.id,m.role,${boundedText} AS text FROM chat_messages m WHERE m.chat_session_id=? AND m.id<=? AND m.kind='message' AND m.role IN ('agent','user') AND EXISTS(SELECT 1 FROM chat_messages a WHERE a.request_id=m.request_id AND a.role='agent' AND a.status='complete') ORDER BY m.id DESC LIMIT 32`,
         )
         .all(session, watermark)
         .reverse();

@@ -77,7 +77,10 @@ test('historical context distinguishes recorded status and source from a preview
       sectionId: 11,
       at: new Date().toISOString(),
       estimatedTokens: 3,
-      blocks: [{ kind: 'memory', label: 'Travel', text: '<b>Rail</b>', tokens: 3 }],
+      blocks: [
+        { kind: 'global', label: 'Global', text: '', tokens: 3, redacted: true },
+        { kind: 'memory', label: 'Travel', text: '<b>Rail</b>', tokens: 3 },
+      ],
       tools: [],
       excluded: ['#1 · age'],
     };
@@ -86,6 +89,9 @@ test('historical context distinguishes recorded status and source from a preview
     });
   });
   await page.goto('/agents/' + id + '/context?request=request-12');
+  await expect(
+    page.getByText('Mögliche Zugangsdaten erkannt. Dieser Block ist ausgeblendet.'),
+  ).toBeVisible();
   await expect(page.getByText('Abgeschlossen', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Zum Abschnitt' })).toHaveAttribute(
     'href',

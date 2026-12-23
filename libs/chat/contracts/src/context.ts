@@ -52,6 +52,7 @@ export const Inspection = z.object({
       label: z.string(),
       text: z.string(),
       tokens: z.number(),
+      redacted: z.boolean().optional(),
     }),
   ),
   excluded: z.array(z.string()),

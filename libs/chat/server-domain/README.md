@@ -22,7 +22,7 @@ Pages, single-message reads and realtime events include section titles and previ
 
 `sessions`, `renameSession` and `deleteSession` operate on a single agent. Delete refuses waiting or sent work and calls `onSessionDelete` in the same transaction. Deleting a conversation removes chat records, messages and runs. It does not erase the workspace, queue records, backups or external backend data. New conversations start without prior messages. Explicit continuation works across pauses on the same backend. Routines are read-only. A failed native resume retries with a bounded handover drawn only from the selected conversation.
 
-`openMemoryStore` provides owner commands, agent tools and prompt candidates. Agent-specific facts override global keys. Approvals and restores require the expected revision. Session removal can detach confirmed facts or erase them with their revisions.
+`openMemoryStore` provides owner commands, agent tools and prompt candidates. Agent-specific facts override global keys. Approvals and restores require the expected revision. Session removal can detach confirmed facts or erase them with their revisions. `suppression(agent)` builds a predicate for one recall operation. It omits summaries and excerpts containing normalized whole values of obsolete or removed facts and unapproved proposals unless an effective active fact explicitly has the same value.
 
 `openContext` coordinates summary generation, guarded archive search, automatic prompt blocks and retained inspections. The chat accepts it through the optional `context` port.
 

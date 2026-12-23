@@ -162,6 +162,13 @@
       "when": 1797977281877,
       "tag": "0022_live",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1798027989074,
+      "tag": "0023_memory_exclusions",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import type { Database } from '@taube-bot/platform/db';
 import type { MemoryItem } from '@taube-bot/chat/contracts';
 import { sql, eq, and, desc, gte, lte, ne } from 'drizzle-orm';
+import { searchTerms } from './search-terms';
 import { memories as m } from './memory.schema';
 
 export interface MemoryFilter {
@@ -14,13 +15,6 @@ export interface MemoryFilter {
   effective?: boolean;
   anyTerm?: boolean;
   pinned?: boolean;
-}
-function terms(query: string, anyTerm: boolean) {
-  const words = query.slice(0, 1024).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-  return words
-    .slice(0, 32)
-    .map((w) => '"' + w + '"')
-    .join(anyTerm ? ' OR ' : ' AND ');
 }
 function filter(input: MemoryFilter) {
   const local = eq(m.scope, input.scope);
@@ -38,18 +32,27 @@ function filter(input: MemoryFilter) {
 }
 
 export function searchMemories(db: Database, input: MemoryFilter, limit: number) {
-  const query = terms(input.query ?? '', !!input.anyTerm);
+  const { terms, query, exact } = searchTerms(input.query ?? '', input.anyTerm);
   if (!query && input.query?.trim()) return [];
-  // Rank visible facts by title hit and recency. Corpus-wide BM25 scores would
+  // Rank by cue coverage, exact title hits and recency. Corpus-wide BM25 scores would
   // let unrelated agents' private words influence the ordering.
   const matched = (terms: string) =>
-    sql`${m.id} IN (SELECT rowid FROM memory_search WHERE memory_search MATCH ${terms})`;
-  const title = matched('key : (' + query + ')');
+    sql`(${m.id} IN (SELECT rowid FROM memory_search WHERE memory_search MATCH ${terms}))`;
+  const ranking = query
+    ? [
+        ...(input.anyTerm && terms.length > 1
+          ? [desc(sql.join(terms.map(matched), sql.raw(' + ')))]
+          : []),
+        desc(matched('key : (' + exact + ')')),
+        desc(matched('key : (' + query + ')')),
+        desc(matched(exact)),
+      ]
+    : [];
   return db
     .select()
     .from(m)
     .where(and(filter(input), query ? matched(query) : undefined))
-    .orderBy(desc(m.pinned), ...(query ? [desc(title)] : []), desc(m.createdAt), desc(m.id))
+    .orderBy(desc(m.pinned), ...ranking, desc(m.createdAt), desc(m.id))
     .limit(limit)
     .offset(input.offset ?? 0)
     .all();
