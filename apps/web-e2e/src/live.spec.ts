@@ -165,7 +165,9 @@ test('Live workspace connects even when the phone never finishes a video decoder
   await expect.poll(() => modes).toEqual(['view']);
 });
 
-test('Desktop automation requires an explicit grant independent of Chrome', async ({ page }) => {
+test('New agents allow desktop automation and remember an opt-out independently of Chrome', async ({
+  page,
+}) => {
   const agent = await createAgent(page, 'Graphical tools');
   const url = '/agents/' + agent.id + '/settings';
   await page.goto(url);
@@ -173,13 +175,18 @@ test('Desktop automation requires an explicit grant independent of Chrome', asyn
   const computer = form.getByRole('checkbox', { name: 'Computersteuerung durch den Agenten' });
   const browser = form.getByRole('checkbox', { name: /^Browser/ });
   const desktop = form.getByRole('checkbox', { name: 'Desktop', exact: true });
-  await expect(computer).not.toBeChecked();
-  await computer.check();
+  await expect(computer).toBeChecked();
   await expect(browser).not.toBeChecked();
+  await computer.uncheck();
+  await browser.check();
+  await expect(computer).not.toBeChecked();
   await form.getByRole('button', { name: 'Arbeitsbereich speichern' }).click();
   await expect(form.getByRole('status')).toHaveText('Gespeichert');
   await page.reload();
-  await expect(computer).toBeChecked();
+  await expect(browser).toBeChecked();
+  await expect(computer).not.toBeChecked();
+  await computer.check();
+  await expect(browser).toBeChecked();
   await desktop.uncheck();
   await expect(computer).toBeDisabled();
   await expect(computer).not.toBeChecked();

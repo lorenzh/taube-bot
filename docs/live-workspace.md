@@ -36,7 +36,7 @@ XFCE works with Google Chrome turned off. Use the panel to open Thunar for files
 
 ### Agent control of XFCE
 
-In the agent settings, enable **Let the agent control the desktop** and save with your passkey. Start a new chat session so the backend discovers the tools. The desktop starts on demand, even with Google Chrome off. Turn this permission off to revoke access through the tools. Changing the live settings can close open desktop programs, so save your work first.
+**Let the agent control the desktop** is on by default for agents without saved workspace settings. Saved settings keep their previous permissions. To revoke access, turn the switch off in the agent settings and save with your passkey. After enabling access, start a new chat session so the backend discovers the tools. The desktop starts on demand, even with Google Chrome off. Changing the live settings can close open desktop programs, so save your work first.
 
 The agent can send screenshots of the entire container desktop to the model. Keep private data off screen. Take control to pause these tools, including screenshots. Already launched applications continue running. This setting governs the MCP tools only. It does not sandbox arbitrary commands inside the agent container or grant access to the host display.
 

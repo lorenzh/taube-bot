@@ -196,10 +196,14 @@ test('saving live settings and stopping require a fresh passkey', async () => {
         ?.split(';')[0] ?? '';
     const url = '/api/live/taube/settings';
     const initial = (await (await owner.get(url)).json()) as Record<string, unknown>;
-    expect(initial).toMatchObject({ computer: false, browser: false });
+    await owner.post('/api/agents', { name: 'Mira', backend: 'codex' });
+    expect(JSON.parse(readFileSync(join(dataDir, 'skills', 'mira', 'live.json'), 'utf8'))).toEqual(
+      initial,
+    );
+    expect(initial).toMatchObject({ computer: true, browser: false });
     const policy = () =>
       JSON.parse(readFileSync(join(dataDir, 'skills', 'taube', 'live.json'), 'utf8'));
-    const save = (changes: object = { computer: true }) =>
+    const save = (changes: object = { computer: false }) =>
       app.request(url, {
         method: 'PUT',
         headers: { origin, cookie, 'content-type': 'application/json' },
@@ -208,7 +212,7 @@ test('saving live settings and stopping require a fresh passkey', async () => {
     const stop = (input: object) => owner.post('/api/live/taube/stop', input);
     expect((await stop({ startId: 1 })).status).toBe(403);
     expect((await save()).status).toBe(403);
-    expect(policy().computer).toBe(false);
+    expect(policy().computer).toBe(true);
     const options = await owner.post('/api/live-auth/options', {});
     const proof = await phone.authenticate((await options.json()) as { challenge: string });
     expect((await owner.post('/api/live-auth/verify', proof)).status).toBe(200);
@@ -226,6 +230,9 @@ test('saving live settings and stopping require a fresh passkey', async () => {
     expect((await save({ desktop: false, computer: true })).status).toBe(400);
     expect((await save({ computer: 'true' })).status).toBe(400);
     expect((await save()).status).toBe(200);
+    expect(await (await owner.get(url)).json()).toMatchObject({ computer: false, browser: false });
+    expect(policy().computer).toBe(false);
+    expect((await save({ computer: true })).status).toBe(200);
     expect(await (await owner.get(url)).json()).toMatchObject({ computer: true, browser: false });
     expect(policy()).toMatchObject({ computer: true, browser: false });
     expect((await save({ computer: undefined })).status).toBe(200);

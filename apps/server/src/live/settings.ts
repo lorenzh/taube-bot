@@ -20,11 +20,15 @@ const defaults: LiveSettings = {
   terminal: true,
   desktop: true,
   browser: false,
-  computer: false,
+  computer: true,
   takeover: true,
   resolution: '1280x800',
   idleMinutes: 10,
 };
+
+export function publishLiveDefaults(dataDir: string, id: AgentId) {
+  publish(dataDir, id, defaults);
+}
 
 function publish(dataDir: string, id: AgentId, settings: LiveSettings) {
   const root = join(dataDir, 'skills');
