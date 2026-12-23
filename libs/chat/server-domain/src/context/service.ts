@@ -2,6 +2,7 @@ import { outcomes } from './outcomes';
 import type {
   ContextCommand,
   ContextResult,
+  Inspection,
   SessionSummary,
   MemoryTool,
 } from '@taube-bot/chat/contracts';
@@ -161,17 +162,31 @@ function scoped(
       return inspection(env, agent, q);
     case 'preview':
       return {
-        inspection: compose(env, {
-          agent,
-          session: 0,
-          request: '',
-          mode: 'preview',
-          message: query,
-        }).view,
+        inspection: diagnosticView(
+          compose(env, {
+            agent,
+            session: 0,
+            request: '',
+            mode: 'preview',
+            message: query,
+          }).view,
+        ),
       };
     default:
       return env.repo.transaction(() => change(env, worker, q));
   }
+}
+// Hide a whole block because a credential may span lines. Never modify the agent handover.
+function diagnosticView(view: Inspection): Inspection {
+  return {
+    ...view,
+    blocks: view.blocks.map((block) => {
+      const hideLabel = sensitive(block.label);
+      if (!hideLabel && !sensitive(block.text)) return block;
+      return { ...block, label: hideLabel ? '' : block.label, text: '', redacted: true };
+    }),
+    excluded: view.excluded.filter((reason) => !sensitive(reason)),
+  };
 }
 function dispatch(env: Environment, input: Inputs) {
   const { repo } = env;
@@ -181,9 +196,9 @@ function dispatch(env: Environment, input: Inputs) {
   if (!state || state.routine) return;
   const mode = state.private ? 'private' : input.mode;
   const selected = compose(env, { ...input, mode });
-  if (repo.settings().retentionDays && !selected.view.blocks.some((b) => sensitive(b.text))) {
+  if (repo.settings().retentionDays) {
     try {
-      repo.transaction(() => repo.record(selected.view, selected.refs));
+      repo.transaction(() => repo.record(diagnosticView(selected.view), selected.refs));
     } catch {
       /* A missing diagnostic snapshot must not block chat. */
     }

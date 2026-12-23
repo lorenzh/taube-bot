@@ -3,8 +3,7 @@ import type { ContextRepository, Reference } from '@taube-bot/chat/server-data';
 import type { AgentId } from '@taube-bot/shared/contracts';
 import type { MemoryStore } from '../memory';
 import { available } from './jobs';
-import { sensitive } from './provider';
-import { cutWithEllipsis } from '../turn/cut-text';
+import { compactExcerpt, sensitive } from './provider';
 
 type Block = Inspection['blocks'][number];
 export interface Inputs {
@@ -79,29 +78,33 @@ function summaryBlock(value: SessionSummary, index: number) {
 function excerpt(repo: ContextRepository, id: number, watermark: number) {
   const lines = repo.lines(id, watermark).slice(-2);
   if (lines.length !== 2 || lines.some((l) => sensitive(l.text))) return;
-  return block(
-    'fallback',
-    '#' + id + ' · pending',
-    '[Excerpt #' +
-      id +
-      '] ' +
-      lines.map((l) => l.role + ': ' + cutWithEllipsis(l.text, 160, '…')).join('\n'),
-  );
+  return {
+    sources: lines.map((l) => l.id),
+    item: block(
+      'fallback',
+      '#' + id + ' · pending',
+      '[Excerpt #' +
+        id +
+        '] ' +
+        lines.map((l) => l.role + ': ' + compactExcerpt(l.text, 160)).join('\n'),
+    ),
+  };
 }
 function addSummary(
   set: Selection,
-  item: Block,
+  { item, sources }: { item: Block; sources: number[] },
   ref: Reference,
-  stale: (value: string) => boolean,
+  stale: (value: string, sources: number[]) => boolean,
 ) {
-  if (stale(item.text.replace(/^\[[^\]]+\] /u, '')))
+  if (stale(item.text.replace(/^\[[^\]]+\] /u, ''), sources))
     set.view.excluded.push(item.label + ' · superseded');
   else set.add(item, ref);
 }
 function summaries({ repo, store }: Environment, set: Selection, agent: string) {
-  const stale = (s: string) => store.superseded(agent, s);
   const { window } = repo.settings();
   const sessions = repo.recent(agent, set.view.sessionId);
+  if (!sessions.length) return;
+  const stale = store.suppression(agent);
   for (const [index, { id, watermark }] of sessions.entries()) {
     if (index >= window) {
       set.view.excluded.push('#' + id + ' · age');
@@ -110,7 +113,12 @@ function summaries({ repo, store }: Environment, set: Selection, agent: string) 
     const value = repo.latest(id);
     const ref = { kind: 'summary' as const, source: id };
     if (value?.text && value.watermark === watermark) {
-      addSummary(set, summaryBlock(value, index), ref, stale);
+      addSummary(
+        set,
+        { item: summaryBlock(value, index), sources: value.text.sources },
+        ref,
+        stale,
+      );
       continue;
     }
     const fallback = index === 0 && repo.pending(id) ? excerpt(repo, id, watermark) : undefined;

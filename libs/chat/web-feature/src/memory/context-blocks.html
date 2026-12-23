@@ -19,6 +19,9 @@
       <span class="text-xs text-muted-foreground whitespace-nowrap">
         · {{display.num(block.tokens)}} {{'memory.unit'|transloco}}</span
       >
+      @if (block.redacted) {
+      <span class="block mt-1 text-xs text-muted-foreground">{{'memory.redacted'|transloco}}</span>
+      }
     </summary>
     <pre class="mt-3 whitespace-pre-wrap font-mono text-xs">{{block.text}}</pre>
   </details>

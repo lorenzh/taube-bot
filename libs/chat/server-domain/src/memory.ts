@@ -1,3 +1,4 @@
+import { forget, normalize, suppression } from './memory-exclusions';
 import { sensitive } from './context/provider';
 import {
   MemoryItem,
@@ -23,32 +24,6 @@ function page(items: MemoryItem[], offset = 0, size = PAGE): MemoryResult {
     error: null,
     nextOffset: items.length > size ? offset + size : null,
   };
-}
-function normalize(value: string) {
-  return value.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
-}
-function includesFact(text: string, value: string) {
-  if (!value) return false;
-  let at = text.indexOf(value);
-  while (at !== -1) {
-    const before = text.slice(0, at);
-    const after = text.slice(at + value.length);
-    if (!/[\p{L}\p{M}\p{N}]$/u.test(before) && !/^[\p{L}\p{M}\p{N}]/u.test(after)) return true;
-    at = text.indexOf(value, at + 1);
-  }
-  return false;
-}
-function superseded(repo: MemoryRepository, agent: string, summary: string) {
-  const text = normalize(summary);
-  const active = new Set<string>();
-  const stale = new Set<string>();
-  for (const fact of repo.factValues(agent)) {
-    const value = normalize(fact.text);
-    if (fact.current) active.add(value);
-    else if (includesFact(text, value)) stale.add(value);
-  }
-  for (const value of stale) if (!active.has(value)) return true;
-  return false;
 }
 function write(repo: MemoryRepository, item: MemoryItem) {
   if (sensitive(item.key + ': ' + item.text)) return fail('invalid');
@@ -134,7 +109,7 @@ function mutation(
   if (current.status === 'pending') {
     if (input.action === 'accept') return accept(repo, current);
     if (input.action === 'reject') {
-      repo.remove(input.id);
+      remove(input.id);
       return page([]);
     }
     return fail('invalid');
@@ -234,11 +209,11 @@ function scopedResult(repo: MemoryRepository, agent: string, input: MemoryTool) 
 export function openMemoryStore(db: Database, onDelete?: (id: number) => void) {
   const repo = memoryRepository(db);
   const remove = (id: number) => {
-    repo.remove(id);
+    forget(repo, id);
     onDelete?.(id);
   };
   return {
-    superseded: (agent: string, summary: string) => superseded(repo, agent, summary),
+    suppression: (agent: string) => suppression(repo, agent),
     command: (input: MemoryCommand) => repo.transaction(() => command(repo, input, remove)),
     tool: (agent: string, input: MemoryTool) =>
       repo.transaction(() => scopedResult(repo, agent, input)),

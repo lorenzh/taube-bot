@@ -36,3 +36,13 @@ export const memoryVersions = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.id, t.version] }), index('version_source').on(t.sourceId)],
 );
+
+export const memoryExclusions = sqliteTable(
+  'memory_exclusions',
+  {
+    scope: text('scope').notNull(),
+    length: integer('length').notNull(),
+    digest: text('digest').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.length, t.digest] })],
+);

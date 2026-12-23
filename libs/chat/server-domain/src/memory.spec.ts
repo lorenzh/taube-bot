@@ -146,30 +146,70 @@ it('boosts key matches and pages only authorized hits, regardless of foreign row
 it('recognizes replaced and archived facts in summaries, independent of pin edits and formatting', () => {
   store.command({ ...record, text: 'Train 17' });
   const summary = 'Booking for TRAIN\n１７.';
-  expect(store.superseded('editor', summary)).toBe(false);
+  expect(store.suppression('editor')(summary)).toBe(false);
   store.command({ ...record, id: 1, version: 1, text: 'Train 17', pinned: true });
-  expect(store.superseded('editor', summary)).toBe(false);
+  expect(store.suppression('editor')(summary)).toBe(false);
   store.command({ ...record, id: 1, version: 2, text: 'Bus 6' });
-  expect(store.superseded('editor', summary)).toBe(true);
-  expect(store.superseded('editor', 'Train 170')).toBe(false);
-  expect(store.superseded('editor', 'Bus 6!')).toBe(false);
+  expect(store.suppression('editor')(summary)).toBe(true);
+  expect(store.suppression('editor')('Train 170')).toBe(false);
+  expect(store.suppression('editor')('Bus 6!')).toBe(false);
   store.command({ action: 'archive', id: 1, version: 3 });
-  expect(store.superseded('editor', 'Bus 6!')).toBe(true);
+  expect(store.suppression('editor')('Bus 6!')).toBe(true);
   store.command({ action: 'restore', id: 1, version: 4, from: 1 });
-  expect(store.superseded('editor', summary)).toBe(false);
+  expect(store.suppression('editor')(summary)).toBe(false);
   store.command({ action: 'delete', id: 1, version: 5 });
-  expect(store.superseded('editor', 'Bus 6!')).toBe(false);
+  expect(store.suppression('editor')('Bus 6!')).toBe(true);
+  expect(store.suppression('other')(summary)).toBe(true);
 });
-it('suppresses overridden globals only for the affected agent and ignores pending suggestions', () => {
+it('suppresses overridden globals and pending suggestions only for the affected agent', () => {
   store = sourced();
   store.command(record);
   store.command({ ...record, key: 'TRAVEL', scope: 'editor', text: 'By bus' });
   store.tool('editor', proposal);
-  expect(store.superseded('editor', 'By rail')).toBe(false);
-  expect(store.superseded('editor', 'By train')).toBe(true);
-  expect(store.superseded('other', 'By train')).toBe(false);
+  expect(store.suppression('editor')('By rail')).toBe(true);
+  expect(store.suppression('editor')('By train')).toBe(true);
+  expect(store.suppression('other')('By train')).toBe(false);
   store.command({ ...record, scope: 'editor', id: 2, version: 1 });
-  expect(store.superseded('editor', 'By train')).toBe(false);
-  expect(store.superseded('editor', 'By bus')).toBe(true);
-  expect(store.superseded('other', 'By bus')).toBe(false);
+  expect(store.suppression('editor')('By train')).toBe(false);
+  expect(store.suppression('editor')('By bus')).toBe(true);
+  expect(store.suppression('other')('By bus')).toBe(false);
+});
+it('filters pending and rejected suggestions only for the proposer until reapproved', () => {
+  store = sourced();
+  store.tool('editor', proposal);
+  for (const phase of ['pending', 'rejected']) {
+    if (phase === 'rejected')
+      expect(store.command({ action: 'reject', id: 1, version: 1 }).error).toBeNull();
+    expect(store.suppression('editor')('Travel BY\nRAIL.')).toBe(true);
+    expect(store.suppression('other')('By rail')).toBe(false);
+    expect(store.suppression('editor')('By railway')).toBe(false);
+  }
+  store.tool('editor', proposal);
+  expect(store.command({ action: 'accept', id: 2, version: 1 }).error).toBeNull();
+  expect(store.suppression('editor')('By rail')).toBe(false);
+});
+it('keeps deletion filters across restarts without retaining values or affecting other scopes', () => {
+  const db = openMemoryDatabase();
+  migrate(db, { migrationsFolder: join(import.meta.dir, '../../../../migrations') });
+  const first = openMemoryStore(db);
+  first.command({ ...record, scope: 'editor', text: 'Ibis 17' });
+  first.command({ action: 'archive', id: 1, version: 1 });
+  first.command({ action: 'delete', id: 1, version: 2 });
+  const reopened = openMemoryStore(db);
+  expect(reopened.suppression('editor')('✅ IBIS １７!')).toBe(true);
+  expect(reopened.suppression('other')('Ibis 17')).toBe(false);
+  expect(reopened.suppression('editor')('Ibis 170')).toBe(false);
+  const rows = db.$client.query('SELECT * FROM memory_exclusions').all();
+  expect(rows).toHaveLength(1);
+  expect(JSON.stringify(rows).toLowerCase()).not.toContain('ibis');
+  db.$client.close();
+});
+it('protects suggested replacements removed with their target', () => {
+  store = sourced();
+  store.command(record);
+  store.tool('editor', { ...proposal, id: 1, version: 1 });
+  store.command({ action: 'delete', id: 1, version: 1 });
+  expect(store.suppression('editor')('By rail')).toBe(true);
+  expect(store.suppression('other')('By rail')).toBe(false);
+  expect(store.suppression('other')('By train')).toBe(true);
 });

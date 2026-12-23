@@ -117,6 +117,7 @@ export const en: Messages<typeof de> = {
   turn: 'Go to chat',
   excluded: 'Excluded',
   toolList: 'Tool calls',
+  redacted: 'Possible credentials detected. This block is hidden.',
   unavailable: 'No context available for this start.',
   refresh: 'Refresh',
   fresh: 'New session',

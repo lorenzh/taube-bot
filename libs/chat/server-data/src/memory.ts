@@ -3,10 +3,44 @@ import type { Database } from '@taube-bot/platform/db';
 import type { MemoryItem } from '@taube-bot/chat/contracts';
 import { and, eq, desc, ne, sql, inArray, or } from 'drizzle-orm';
 import { chatMessages } from './chat-messages.schema';
-import { memories as m, memoryVersions as v } from './memory.schema';
+import { memories as m, memoryExclusions, memoryVersions as v } from './memory.schema';
 import { searchMemories, type MemoryFilter, pinFits } from './memory-search';
 
 export type MemoryRepository = ReturnType<typeof memoryRepository>;
+
+function exclusions(db: Database) {
+  return {
+    removedValues(id: number) {
+      return [
+        ...db
+          .select({
+            scope: m.scope,
+            sourceId: v.sourceId,
+            text: sql<string>`json_extract(${v.data}, '$.text')`,
+          })
+          .from(m)
+          .innerJoin(v, eq(v.id, m.id))
+          .where(eq(m.id, id))
+          .all(),
+        ...db
+          .select({ scope: m.author, sourceId: m.sourceId, text: m.text })
+          .from(m)
+          .where(and(eq(m.status, 'pending'), or(eq(m.id, id), eq(m.targetId, id))))
+          .all(),
+      ];
+    },
+    exclude(row: typeof memoryExclusions.$inferInsert) {
+      db.insert(memoryExclusions).values(row).onConflictDoNothing().run();
+    },
+    excluded(agent: string) {
+      return db
+        .select()
+        .from(memoryExclusions)
+        .where(inArray(memoryExclusions.scope, ['@global', agent]))
+        .all();
+    },
+  };
+}
 
 function deletion(db: Database) {
   const origins = (agent: string, session: number) =>
@@ -52,12 +86,19 @@ function factValues(db: Database, agent: string) {
   const current = sql<number>`${m.status}='active' AND ${v.version}=${m.version}
  AND NOT EXISTS (SELECT 1 FROM memories local WHERE local.scope=${agent}
  AND local.status='active' AND local.normalized=${m.normalized} AND local.id!=${m.id})`;
-  return db
-    .select({ text: sql<string>`json_extract(${v.data}, '$.text')`, current })
+  const versions = db
+    .select({ sourceId: v.sourceId, text: sql<string>`json_extract(${v.data}, '$.text')`, current })
     .from(m)
     .innerJoin(v, eq(v.id, m.id))
     .where(and(inArray(m.scope, ['@global', agent]), ne(m.status, 'pending')))
     .all();
+  // Only the proposing agent knows the text until approval, even for global proposals.
+  const pending = db
+    .select({ sourceId: m.sourceId, text: m.text, current: sql<number>`0` })
+    .from(m)
+    .where(and(eq(m.status, 'pending'), eq(m.author, agent)))
+    .all();
+  return [...versions, ...pending];
 }
 
 function revisions(db: Database) {
@@ -98,6 +139,7 @@ function revisions(db: Database) {
 export function memoryRepository(db: Database) {
   return {
     ...deletion(db),
+    ...exclusions(db),
     factValues: (agent: string) => factValues(db, agent),
     ...revisions(db),
     transaction: <T>(fn: () => T) => db.transaction(fn),

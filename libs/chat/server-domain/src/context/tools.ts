@@ -30,14 +30,33 @@ function item(scope: string, row: SessionSummary): MemoryItem[] {
     },
   ];
 }
+function visible(row: SessionSummary, blocked: (text: string, sources?: number[]) => boolean) {
+  return (
+    row.text &&
+    !blocked(row.text.full, row.text.sources) &&
+    !blocked(row.text.short) &&
+    !blocked(row.text.topic)
+  );
+}
+
 function archive(
   env: Environment,
   agent: string,
   q: Extract<MemoryTool, { action: 'search' }>,
   offset: number,
 ) {
-  if (q.scope === 'global' || q.status === 'archived') return [];
-  return env.repo.search(agent, q, offset).flatMap((row) => item(agent, row));
+  const rows =
+    q.scope === 'global' || q.status === 'archived' ? [] : env.repo.search(agent, q, offset);
+  const blocked = env.store.suppression(agent);
+  // Keep the search cursor in sync with mixed search even on fully suppressed pages.
+  return {
+    items: rows
+      .slice(0, 5)
+      .filter((row) => visible(row, blocked))
+      .flatMap((row) => item(agent, row)),
+    nextOffset: rows.length > 5 ? offset + 5 : null,
+    error: null,
+  };
 }
 function search(
   env: Environment,
@@ -46,20 +65,14 @@ function search(
 ): MemoryResult {
   if (q.type === 'memory') return env.store.tool(agent, q);
   const offset = q.offset ?? 0;
-  if (q.type === 'summary') {
-    const hits = archive(env, agent, q, offset);
-    return {
-      items: hits.slice(0, 5),
-      nextOffset: hits.length > 5 ? offset + 5 : null,
-      error: null,
-    };
-  }
-  const cursor = offset;
-  const facts = env.store.tool(agent, { ...q, offset: cursor });
-  const summaries = archive(env, agent, q, cursor);
-  const items = [...facts.items, ...summaries.slice(0, 5)];
-  const nextOffset = facts.nextOffset !== null || summaries.length > 5 ? cursor + 5 : null;
-  return { items, nextOffset, error: null };
+  const summaries = archive(env, agent, q, offset);
+  if (q.type === 'summary') return summaries;
+  const facts = env.store.tool(agent, q);
+  return {
+    items: [...facts.items, ...summaries.items],
+    nextOffset: facts.nextOffset ?? summaries.nextOffset,
+    error: null,
+  };
 }
 function execute(env: Environment, agent: string, input: MemoryTool): MemoryResult {
   if (input.action === 'search') return search(env, agent, input);
@@ -68,7 +81,9 @@ function execute(env: Environment, agent: string, input: MemoryTool): MemoryResu
   const id = Math.abs(input.id);
   if (input.type === 'memory' || !available(env.repo, agent, id)) return missing;
   const row = env.repo.latest(id);
-  return row?.text && row.watermark === env.repo.watermark(id)
+  return row &&
+    row.watermark === env.repo.watermark(id) &&
+    visible(row, env.store.suppression(agent))
     ? { items: item(agent, row), nextOffset: null, error: null }
     : missing;
 }
