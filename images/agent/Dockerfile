@@ -15,6 +15,7 @@ FROM bun AS ta
 WORKDIR /src
 ENV NX_DAEMON=false NX_NO_CLOUD=true NX_TUI=false CI=true
 COPY package.json bun.lock bunfig.toml ./
+COPY patches/ ./patches/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun build apps/ta/src/main.ts --compile --outfile /out/ta \

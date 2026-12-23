@@ -11,13 +11,14 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HlmButton } from '@taube-bot/shared/helm/button';
 import { ChatStore, LiveApi } from '@taube-bot/chat/web-data-access';
-import RFB from '@novnc/novnc';
+import type RFB from '@novnc/novnc';
+import { RouterLink } from '@angular/router';
 import { LiveStore } from './live-store';
 
 @Component({
   selector: 'ta-live-desktop',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HlmButton, TranslocoPipe],
+  imports: [HlmButton, TranslocoPipe, RouterLink],
   templateUrl: './live-desktop.html',
   host: { class: 'flex min-h-0 flex-1 flex-col bg-background' },
 })
@@ -42,20 +43,44 @@ export class LiveDesktop {
       const control = this.control() && this.allowed();
       const url = this.api.socket(id, 'desktop?mode=' + (control ? 'control' : 'view'));
       this.state.set('connecting');
-      const client = new RFB(this.screen().nativeElement, url);
-      client.viewOnly = !control;
-      client.scaleViewport = true;
-      client.resizeSession = false;
-      const closed = () => this.state.set('disconnected');
-      const ready = () => this.state.set('connected');
-      client.addEventListener('disconnect', closed);
-      client.addEventListener('connect', ready);
-      cleanup(() => {
-        client.removeEventListener('connect', ready);
-        client.removeEventListener('disconnect', closed);
-        client.disconnect();
-      });
+      cleanup(this.connect(url, !!control));
     });
+  }
+  private connect(url: string, control: boolean) {
+    const screen = this.screen().nativeElement;
+    let active = true;
+    let client: RFB | undefined;
+    const closed = () => this.state.set('disconnected');
+    const ready = () => this.state.set('connected');
+    const timeout = setTimeout(() => {
+      active = false;
+      this.state.set('loadFailed');
+    }, 12000);
+    void import('@novnc/novnc')
+      .then(({ default: Viewer }) => {
+        if (!active) return;
+        clearTimeout(timeout);
+        client = new Viewer(screen, url);
+        client.viewOnly = !control;
+        client.scaleViewport = true;
+        client.resizeSession = false;
+        client.addEventListener('disconnect', closed);
+        client.addEventListener('connect', ready);
+      })
+      .catch(() => {
+        clearTimeout(timeout);
+        if (active) this.state.set('loadFailed');
+      });
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      client?.removeEventListener('connect', ready);
+      client?.removeEventListener('disconnect', closed);
+      client?.disconnect();
+    };
+  }
+  protected reload() {
+    window.location.reload();
   }
   protected reconnect() {
     this.retry.update((n) => n + 1);

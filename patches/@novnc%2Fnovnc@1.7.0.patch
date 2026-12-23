@@ -1,0 +1,9 @@
+diff --git a/core/util/browser.js b/core/util/browser.js
+index 63596d211bc3f2ac0c1853d58488dcbb18bd8949..d18c1a67690b9764901357a467be57d6b484fcb3 100644
+--- a/core/util/browser.js
++++ b/core/util/browser.js
+@@ -150,3 +150,3 @@ async function _checkWebCodecsH264DecodeSupport() {
+     return true;
+ }
+-supportsWebCodecsH264Decode = await _checkWebCodecsH264DecodeSupport();
++// Keep H.264 disabled. The desktop must load even when a device decoder stalls.
