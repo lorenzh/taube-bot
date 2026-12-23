@@ -60,12 +60,12 @@ async function stopContainer({ deps, stops }: EffectEnv, agentId: AgentId) {
     const stopped = await deps.launcher.stop(agentContainerName(agentId));
     if (stopped.ok || STOPPED_ALREADY.has(stopped.code)) {
       stops.takeFailed(agentId);
-      return;
+      return true;
     }
     deps.logger.warn('stopping a container failed', { agentId, attempt, code: stopped.code });
   }
   deps.logger.error('the container may still run after its stop', { agentId });
-  stops.markFailed(agentId);
+  return false;
 }
 
 /**
@@ -77,9 +77,17 @@ function stop(env: EffectEnv, agentId: AgentId) {
   env.tokens.revoke(agentId);
   env.tracker.serverStopped(agentId);
   env.contexts.abort(agentId);
+  let stopped = false;
+  const done = serialized(env, agentId, async () => {
+    try {
+      stopped = await stopContainer(env, agentId);
+    } finally {
+      if (!stopped) env.stops.markFailed(agentId);
+    }
+  });
   env.stops.track(
     agentId,
-    serialized(env, agentId, () => stopContainer(env, agentId)),
+    done.then(() => stopped),
   );
 }
 

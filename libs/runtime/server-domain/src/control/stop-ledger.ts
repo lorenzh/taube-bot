@@ -8,7 +8,10 @@ import type { AgentId } from '@taube-bot/shared/contracts';
  */
 export interface StopLedger {
   /** Records a stop that runs; it is forgotten once it settles. */
-  track(agentId: AgentId, stop: Promise<void>): void;
+  track(agentId: AgentId, stop: Promise<boolean>): void;
+  /** A logical stop precedes Docker confirmation. */
+  state(agentId: AgentId): 'pending' | 'failed' | undefined;
+  pending(agentId: AgentId): Promise<boolean> | undefined;
   /** Settles when the stops of other agents that run now have settled, or on abort. */
   othersStopped(agentId: AgentId, signal: AbortSignal): Promise<void>;
   /** All attempts to stop the agent's container failed. */
@@ -25,19 +28,20 @@ function untilAbort(signal: AbortSignal): Promise<void> {
 }
 
 export function createStopLedger(): StopLedger {
-  const running = new Map<Promise<void>, AgentId>();
+  const running = new Map<AgentId, Promise<boolean>>();
   const failed = new Set<AgentId>();
   return {
     track(agentId, stop) {
-      const settled = stop.then(
-        () => undefined,
-        () => undefined,
-      );
-      running.set(settled, agentId);
-      void settled.then(() => running.delete(settled));
+      const settled = stop.catch(() => false);
+      running.set(agentId, settled);
+      void settled.then(() => {
+        if (running.get(agentId) === settled) running.delete(agentId);
+      });
     },
+    state: (id) => (running.has(id) ? 'pending' : failed.has(id) ? 'failed' : undefined),
+    pending: (agentId) => running.get(agentId),
     async othersStopped(agentId, signal) {
-      const others = [...running].filter(([, owner]) => owner !== agentId).map(([stop]) => stop);
+      const others = [...running].filter(([owner]) => owner !== agentId).map(([, stop]) => stop);
       if (others.length === 0) return;
       // A start the server ends meanwhile does not wait for the stop of another agent.
       await Promise.race([Promise.all(others), untilAbort(signal)]);

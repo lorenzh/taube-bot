@@ -22,7 +22,13 @@ import { getSystemTimeZone } from '@taube-bot/shared/util';
 export type ServerRuntime = ChatRuntime &
   Pick<
     ContainerControl,
-    'isTurnRunning' | 'onAgentDeleted' | 'close' | 'reconcile' | 'verifyToken'
+    | 'isTurnRunning'
+    | 'stopIdle'
+    | 'stopState'
+    | 'onAgentDeleted'
+    | 'close'
+    | 'reconcile'
+    | 'verifyToken'
   >;
 
 export interface RuntimeStart {
@@ -67,6 +73,8 @@ const stoppedRuntime: ServerRuntime = {
   setupOutput: () => [],
   dispatch: () => undefined,
   isTurnRunning: () => false,
+  stopState: () => undefined,
+  stopIdle: async () => 'changed',
   onAgentDeleted: async () => undefined,
   close: () => undefined,
   reconcile: async () => undefined,

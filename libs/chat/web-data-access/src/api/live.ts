@@ -29,7 +29,7 @@ export interface Listing {
 }
 
 const base = (id: string) => '/api/live/' + encodeURIComponent(id) + '/';
-async function request(path: string, signal: AbortSignal, body?: unknown, method = 'POST') {
+async function send(path: string, signal: AbortSignal, body?: unknown, method = 'POST') {
   const init: RequestInit = { signal, cache: 'no-store', redirect: 'error' };
   if (body !== undefined)
     Object.assign(init, {
@@ -37,7 +37,10 @@ async function request(path: string, signal: AbortSignal, body?: unknown, method
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-  const response = await fetch(path, init);
+  return fetch(path, init);
+}
+async function request(path: string, signal: AbortSignal, body?: unknown, method = 'POST') {
+  const response = await send(path, signal, body, method);
   if (!response.ok) throw new Error(String(response.status));
   return response;
 }
@@ -55,7 +58,12 @@ export class LiveApi {
   async status(
     id: string,
     signal: AbortSignal,
-  ): Promise<{ authorized: boolean; running: boolean }> {
+  ): Promise<{
+    authorized: boolean;
+    running: boolean;
+    startId: number | null;
+    stopState?: 'pending' | 'failed';
+  }> {
     return (await request(base(id) + 'status', signal)).json();
   }
   async settings(id: string, signal: AbortSignal, value?: LiveSettings): Promise<LiveSettings> {
@@ -72,6 +80,20 @@ export class LiveApi {
   }
   async start(id: string, signal: AbortSignal) {
     await request(base(id) + 'start', signal, {});
+  }
+  async stop(
+    id: string,
+    startId: number,
+    signal: AbortSignal,
+  ): Promise<'stopped' | 'locked' | 'changed' | 'busy' | 'failed'> {
+    const response = await send(base(id) + 'stop', signal, { startId });
+    if (response.status === 204) return 'stopped';
+    if (response.status === 403) return 'locked';
+    if (response.status === 409) {
+      const { error }: { error: unknown } = await response.json();
+      if (error === 'busy' || error === 'changed') return error;
+    }
+    return 'failed';
   }
   async close(id: string, tab: number, signal: AbortSignal) {
     await request(base(id) + 'close', signal, { tab });

@@ -4,6 +4,16 @@ In an agent chat, select the monitor icon (**Open workspace**). Verify your pass
 
 Verification lasts ten minutes in the current signed-in session. Verify again when prompted. Revoking the session or restarting the server ends access. Avoid entering secrets in the workspace or leaving it open on an unattended device.
 
+## Stop a container
+
+In the open workspace, choose **Stop container** and confirm. Save your work first. Stopping closes the agent's terminals and desktop. Temporary desktop files can be lost. The agent, chat history and persistent workspace files remain available.
+
+If the launcher cannot confirm the stop, the container may still be running. The server retries the stop before the next start.
+
+The stop is temporary. The next job starts the container automatically. To start it yourself, choose **Start container** in the workspace.
+
+If the agent is busy, wait for the job to finish before trying again. A confirmation applies only to the container you selected. If it has been replaced, cancel the dialog and check the new container before confirming again. Verify your passkey again if prompted.
+
 ## Activity
 
 **Activity** shows the streaming answer and up to 30 recent tool calls. The chat card keeps the last observed summary in memory and collapses after the turn. Brief calls can finish between refreshes. Taube supplies tool titles, status and times. The live view shows recognized command names and operations or a tool category. The CLI tool events omit stdout and stderr.

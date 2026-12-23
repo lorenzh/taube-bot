@@ -1,6 +1,7 @@
 import { upgradeWebSocket } from '@hono/bun';
 import { readLiveActivity } from '@taube-bot/chat/server-domain';
 import { hasAllowedOrigin } from '@taube-bot/platform/server-kit';
+import { StartId } from '@taube-bot/runtime/contracts';
 import { AgentId } from '@taube-bot/shared/contracts';
 import type { AuthEnv } from '@taube-bot/auth/server-api';
 import { Hono, type MiddlewareHandler, type Context } from 'hono';
@@ -73,10 +74,12 @@ function upgrade(c: Context<Env>, live: Live) {
     settings,
     launcher,
     session,
-    fresh: () => access.fresh(session),
+    fresh: () => current(runtime, agent) === startId && access.fresh(session),
     authorized: async () =>
       current(runtime, agent) === startId && (await access.authorized(headers)),
-    touch: () => runtime.dispatch(agent, { type: 'liveRequested' }),
+    touch: () => {
+      if (current(runtime, agent) === startId) runtime.dispatch(agent, { type: 'liveRequested' });
+    },
   });
   return upgradeWebSocket(c, events).catch(() => c.body(null, 426));
 }
@@ -90,12 +93,16 @@ function guarded(routes: Hono<Env>, live: Live) {
     c.header('Cache-Control', 'no-store');
     return next();
   });
-  routes.get('/:id/status', async (c) =>
-    c.json({
-      authorized: await access.authorized(c.req.raw.headers),
-      running: current(runtime, c.var.liveAgent) !== null,
-    }),
-  );
+  routes.get('/:id/status', async (c) => {
+    const authorized = await access.authorized(c.req.raw.headers);
+    const startId = current(runtime, c.var.liveAgent);
+    return c.json({
+      authorized,
+      running: startId !== null,
+      startId,
+      stopState: runtime.stopState(c.var.liveAgent),
+    });
+  });
   routes.get('/:id/settings', (c) => c.json(settings.get(c.var.liveAgent)));
   routes.use('/:id/*', async (c, next) => {
     if (!(await access.authorized(c.req.raw.headers))) return c.body(null, 403);
@@ -123,6 +130,7 @@ export function liveRoutes(options: Options) {
   const routes = new Hono<Env>();
   routes.use('*', bodyLimit({ maxSize: 8192 }));
   guarded(routes, live);
+  routes.post('/:id/stop', (c) => stop(live, c));
   routes.post('/:id/start', async (c) =>
     (await start(live, c.var.liveAgent, c.req.raw.signal))
       ? c.json({ running: true })
@@ -142,6 +150,26 @@ export function liveRoutes(options: Options) {
     '/api/live': new Hono().route('/', routes),
     '/api/live-auth': new Hono().route('/', access.routes),
   };
+}
+
+async function stop(live: Live, c: Context<Env>) {
+  const input = z
+    .strictObject({ startId: StartId })
+    .safeParse(await c.req.json().catch(() => null));
+  if (!input.success) return c.body(null, 400);
+  const agent = c.var.liveAgent;
+  if (!live.access.fresh(c.var.authSession.sessionId)) return c.body(null, 403);
+  if (current(live.runtime, agent) !== input.data.startId) return c.json({ error: 'changed' }, 409);
+  const outcome = live.runtime.stopIdle(agent, input.data.startId);
+  // Admission moves the runtime to stopped synchronously. End only this
+  // generation's bridges before a queued restart can attach another one.
+  if (live.runtime.status(agent).state === 'stopped') {
+    live.sockets.close(agent);
+    live.output.clear(agent);
+  }
+  const result = await outcome;
+  if (result === 'stopped') return c.body(null, 204);
+  return c.json({ error: result }, result === 'failed' ? 503 : 409);
 }
 
 function activity(live: Live, c: Context<Env>) {

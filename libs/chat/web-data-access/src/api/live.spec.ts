@@ -13,7 +13,9 @@ const draft = {
 function setup(authorized: boolean) {
   const api = new LiveApi();
   const controller = new AbortController();
-  const status = vi.spyOn(api, 'status').mockResolvedValue({ authorized, running: false });
+  const status = vi
+    .spyOn(api, 'status')
+    .mockResolvedValue({ authorized, running: false, startId: null });
   const unlock = vi.spyOn(api, 'unlock').mockResolvedValue(undefined);
   const send = vi.fn().mockResolvedValue({ ok: true, json: async () => draft });
   vi.stubGlobal('fetch', send);
@@ -54,5 +56,35 @@ describe('live workspace preferences', () => {
     unlock.mockImplementation(async () => controller.abort());
     await expect(api.settings('writer', controller.signal, draft)).rejects.toThrow();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('stopping an agent container', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('posts the selected start id and only accepts a 204 as stopped', async () => {
+    const {
+      api,
+      send,
+      controller: { signal },
+    } = setup(true);
+    send.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await api.stop('writer', 42, signal)).toBe('stopped');
+    expect(send).toHaveBeenCalledWith(
+      '/api/live/writer/stop',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ startId: 42 }), signal }),
+    );
+    send.mockResolvedValueOnce(new Response(null, { status: 200 }));
+    expect(await api.stop('writer', 42, signal)).toBe('failed');
+  });
+  it.each([
+    [409, 'busy', 'busy'],
+    [409, 'changed', 'changed'],
+    [409, 'unexpected', 'failed'],
+    [403, '', 'locked'],
+    [503, 'busy', 'failed'],
+  ] as const)('maps %s %s to %s', async (status, error, result) => {
+    const { api, send, controller } = setup(true);
+    send.mockResolvedValueOnce(Response.json({ error }, { status }));
+    expect(await api.stop('writer', 42, controller.signal)).toBe(result);
   });
 });
